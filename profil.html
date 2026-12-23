@@ -3,290 +3,351 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>DockCrush - Ton profil</title>
+<title>DockCrush - Profil</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
-body{background:#0a0a1a;font-family:sans-serif;color:#fff}
-.app{min-height:100vh;min-height:100dvh;overflow-y:auto;padding-bottom:100px}
-.app::-webkit-scrollbar{display:none}
-.top{text-align:center;padding:24px 20px 16px;background:linear-gradient(180deg,#1a0a2e,#0a0a1a)}
-.top h1{font-size:20px;font-weight:900}
+body{background:#0a0a1a;font-family:sans-serif;color:#fff;overflow:hidden}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.top{text-align:center;padding:16px 20px 10px;background:rgba(10,10,26,0.95);border-bottom:1px solid rgba(255,80,100,0.08);flex-shrink:0}
+.top h1{font-size:16px;font-weight:900}
 .top h1 em{font-style:normal;background:linear-gradient(135deg,#ff6b6b,#ee5a24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.top p{font-size:10px;color:rgba(255,150,150,0.4);margin-top:4px;letter-spacing:2px}
-.step-bar{display:flex;gap:3px;padding:0 20px;margin-bottom:20px}
+.step-bar{display:flex;gap:3px;padding:8px 20px 0;flex-shrink:0}
 .step-dot{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.08);transition:.3s}
 .step-dot.done{background:linear-gradient(90deg,#ff6b6b,#ee5a24)}
-.step-dot.current{background:rgba(255,100,100,0.3)}
+.step-dot.now{background:rgba(255,100,100,0.3)}
 
-.question-card{margin:0 16px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,80,100,0.1);border-radius:16px;padding:24px 20px;min-height:300px;display:none}
-.question-card.show{display:block;animation:cardIn .3s ease}
-@keyframes cardIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
-.q-emoji{font-size:48px;text-align:center;margin-bottom:12px}
-.q-title{font-size:18px;font-weight:900;text-align:center;margin-bottom:4px;line-height:1.3}
-.q-sub{font-size:11px;color:rgba(255,150,150,0.4);text-align:center;margin-bottom:20px;font-style:italic}
+.game-zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:hidden;position:relative}
+.game-zone canvas{image-rendering:pixelated}
 
-.q-input{width:100%;padding:14px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,80,100,0.12);border-radius:10px;color:#fff;font-size:16px;font-weight:700;text-align:center;font-family:sans-serif;margin-bottom:12px}
-.q-input:focus{outline:none;border-color:rgba(255,80,100,0.35)}
-.q-input::placeholder{color:rgba(255,255,255,0.12)}
+.game-title{font-size:14px;font-weight:900;text-align:center;margin-bottom:4px;color:rgba(255,255,255,0.9)}
+.game-sub{font-size:10px;color:rgba(255,150,150,0.4);text-align:center;margin-bottom:16px;font-style:italic}
+.game-score{font-size:20px;font-weight:900;text-align:center;margin-bottom:8px;min-height:28px}
+.game-result{font-size:12px;color:rgba(255,150,150,0.5);text-align:center;min-height:18px;font-weight:600;margin-top:8px}
 
-.q-options{display:flex;flex-direction:column;gap:8px}
-.q-opt{padding:14px 16px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.06);border-radius:12px;cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:12px}
-.q-opt:active{transform:scale(.98)}
-.q-opt.selected{border-color:rgba(255,100,100,0.4);background:rgba(255,80,100,0.08)}
-.q-opt .emo{font-size:24px;flex-shrink:0}
-.q-opt .txt{flex:1}
-.q-opt .txt .main{font-size:13px;font-weight:800}
-.q-opt .txt .desc{font-size:9px;color:rgba(255,255,255,0.3);margin-top:2px}
-
-/* SLIDER */
-.slider-zone{text-align:center;padding:10px 0}
-.slider-val{font-size:48px;font-weight:900;margin-bottom:4px}
-.slider-label{font-size:11px;color:rgba(255,150,150,0.4);margin-bottom:12px}
-input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,0.08);outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ff6b6b,#ee5a24);cursor:pointer;box-shadow:0 2px 10px rgba(255,80,60,0.3)}
-
-/* MINIGAME */
-.minigame{text-align:center;padding:10px 0}
-.mg-instruction{font-size:12px;color:rgba(255,150,150,0.5);margin-bottom:12px}
-.mg-target{font-size:60px;margin-bottom:16px;transition:.15s}
-.mg-score{font-size:14px;font-weight:800;color:#ff6b6b;margin-bottom:8px}
-.mg-btn{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#ff6b6b,#ee5a24);border:none;color:#fff;font-size:28px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(255,80,60,0.3);transition:.1s}
-.mg-btn:active{transform:scale(.92);box-shadow:0 2px 10px rgba(255,80,60,0.2)}
-
-/* THIS OR THAT */
-.tot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.tot-opt{padding:16px 10px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.06);border-radius:12px;text-align:center;cursor:pointer;transition:.15s}
-.tot-opt:active{transform:scale(.96)}
-.tot-opt.selected{border-color:rgba(255,100,100,0.4);background:rgba(255,80,100,0.08)}
-.tot-opt .emo{font-size:30px;margin-bottom:4px}
-.tot-opt .nm{font-size:11px;font-weight:800}
-.tot-vs{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a0a2e;border:2px solid rgba(255,80,100,0.3);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#ff6b6b;z-index:2}
-
-.result-text{text-align:center;font-size:12px;color:rgba(255,150,150,0.5);margin-top:12px;min-height:20px;font-weight:600}
-
-/* NAV */
-.nav-fixed{position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:linear-gradient(0deg,rgba(10,10,26,1),rgba(10,10,26,0.95) 80%,transparent);z-index:50;display:flex;gap:10px}
-.nav-btn{flex:1;padding:14px;border-radius:10px;border:none;font-size:14px;font-weight:800;cursor:pointer;text-align:center;transition:.15s;font-family:sans-serif}
+.nav{padding:12px 16px;background:rgba(10,10,26,0.95);border-top:1px solid rgba(255,80,100,0.08);flex-shrink:0}
+.nav-btn{width:100%;padding:14px;border-radius:10px;border:none;font-size:14px;font-weight:800;cursor:pointer;text-align:center;font-family:sans-serif;background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;box-shadow:0 4px 15px rgba(255,80,60,0.25)}
 .nav-btn:active{transform:scale(.97)}
-.nav-prev{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5)}
-.nav-next{background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;box-shadow:0 4px 15px rgba(255,80,60,0.25)}
-.nav-next:disabled{opacity:.4;box-shadow:none}
+.nav-btn:disabled{opacity:.35;box-shadow:none}
+
+/* MINI JEUX STYLES */
+.tap-zone{width:140px;height:140px;border-radius:50%;background:linear-gradient(135deg,#ff6b6b,#ee5a24);display:flex;align-items:center;justify-content:center;font-size:50px;cursor:pointer;box-shadow:0 6px 30px rgba(255,80,60,0.3);transition:transform .08s;-webkit-tap-highlight-color:transparent;user-select:none}
+.tap-zone:active{transform:scale(.92)}
+.tap-zone.done{background:#333;box-shadow:none;cursor:default}
+
+.catch-area{width:100%;height:280px;position:relative;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);overflow:hidden;touch-action:none}
+.falling{position:absolute;font-size:30px;cursor:pointer;transition:none;user-select:none;-webkit-tap-highlight-color:transparent}
+
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:300px}
+.mem-card{aspect-ratio:1;border-radius:10px;background:linear-gradient(135deg,#2a1a3a,#1a2a4a);border:1.5px solid rgba(255,80,100,0.1);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:.2s;-webkit-tap-highlight-color:transparent;user-select:none}
+.mem-card:active{transform:scale(.95)}
+.mem-card.flipped{background:rgba(255,255,255,0.06);border-color:rgba(255,80,100,0.3)}
+.mem-card.matched{background:rgba(255,80,100,0.1);border-color:rgba(255,80,100,0.4);opacity:.6}
+.mem-card .face{display:none}
+.mem-card.flipped .face,.mem-card.matched .face{display:block}
+
+.quiz-opts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px}
+.qo{padding:14px 16px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.06);border-radius:12px;cursor:pointer;transition:.15s;font-size:13px;font-weight:700;display:flex;gap:10px;align-items:center;-webkit-tap-highlight-color:transparent}
+.qo:active{transform:scale(.98)}
+.qo.right{border-color:#44dd88;background:rgba(68,221,136,0.1)}
+.qo.wrong{border-color:#ff4466;background:rgba(255,68,102,0.1)}
+.qo .letter{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+
+.reflex-zone{width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:rgba(255,255,255,0.3);cursor:pointer;transition:background .15s;user-select:none;-webkit-tap-highlight-color:transparent}
+.reflex-zone.go{background:linear-gradient(135deg,#ff6b6b,#ee5a24) !important;color:#fff;border-color:#ff6b6b;box-shadow:0 0 30px rgba(255,80,60,0.3)}
+
+.swipe-choice{display:flex;gap:16px;width:100%;max-width:340px}
+.sw-btn{flex:1;padding:20px 10px;border-radius:14px;border:1.5px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.03);text-align:center;cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}
+.sw-btn:active{transform:scale(.96)}
+.sw-btn.picked{border-color:rgba(255,80,100,0.4);background:rgba(255,80,100,0.08)}
+.sw-btn .emo{font-size:40px;margin-bottom:6px}
+.sw-btn .nm{font-size:12px;font-weight:800}
 </style>
 </head>
 <body>
-<div class="app" id="app">
-<div class="top">
-<h1>Cree ton profil <em>DockCrush</em></h1>
-<p id="welcome">Reponds aux questions...</p>
-</div>
+<div class="app">
+<div class="top"><h1>Dock<em>Crush</em> - Ton profil</h1></div>
 <div class="step-bar" id="steps"></div>
-<div id="cards"></div>
-</div>
-
-<div class="nav-fixed">
-<button class="nav-btn nav-prev" id="btn-prev" onclick="prev()">Retour</button>
-<button class="nav-btn nav-next" id="btn-next" onclick="next()">Suivant</button>
+<div class="game-zone" id="zone"></div>
+<div class="nav"><button class="nav-btn" id="btn" onclick="nextStep()" disabled>Suivant</button></div>
 </div>
 
 <script>
 if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
 var SB='https://zpfkekiavlfphialvphi.supabase.co',SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98';
 var sb=supabase.createClient(SB,SK);
-var userId=null;
-sb.auth.getSession().then(function(r){
-if(!r.data.session){location.href='index.html';return}
-userId=r.data.session.user.id;
-var u=r.data.session.user;
-var p=u.user_metadata&&u.user_metadata.pseudo?u.user_metadata.pseudo:u.email;
-document.getElementById('welcome').textContent=p+', montre nous qui tu es';
-});
+sb.auth.getSession().then(function(r){if(!r.data.session)location.href='index.html'});
 
-var answers={};
-var QUESTIONS=[
-{id:'pseudo',type:'input',emoji:'&#128075;',title:'Comment on t\'appelle ?',sub:'Pas ton vrai nom hein, on est pas fous',placeholder:'Ton blaze de lover',result:function(v){return'"'+v+'" c\'est... un choix.'}},
-{id:'age',type:'slider',emoji:'&#128116;',title:'T\'as quel age ?',sub:'On juge pas... enfin si un peu',min:16,max:99,start:25,labels:function(v){return v<20?'Bebe':''+v<30?'Dans la force de l\'age':v<50?'Pas mal conserve':v<70?'Vintage':'Legendaire'},result:function(v){return v<20?'T\'es un bebe ! Reviens dans 10 ans':v<30?'Age parfait pour faire des betises':v<50?'L\'age de raison... ou pas':'Respect l\'ancien !'}},
-{id:'situation',type:'options',emoji:'&#128148;',title:'Pourquoi t\'es celibataire ?',sub:'Sois honnete, personne te juge (en fait si)',options:[
-{emo:'&#128557;',main:'Mon ex est fou/folle',desc:'L\'excuse classique'},
-{emo:'&#128526;',main:'Je suis trop beau/belle',desc:'La modestie, connais pas'},
-{emo:'&#128564;',main:'J\'ai pas le temps',desc:'Netflix se regarde pas tout seul'},
-{emo:'&#129300;',main:'Je sais pas',desc:'Ca fait 15 ans que je cherche'}
-]},
-{id:'thisorthat1',type:'thisorthat',emoji:'&#9876;&#65039;',title:'Le grand debat',sub:'Ta reponse en dit long sur toi',optA:{emo:'&#127835;',name:'Pastis'},optB:{emo:'&#127866;',name:'Ricard'},result:function(v){return v==='A'?'Un vrai de vrai !':'Ah ouais, un rebelle...'}},
-{id:'tap',type:'minigame',emoji:'&#128170;',title:'Test de motivation',sub:'Tape le coeur le plus vite possible en 5 secondes',target:'&#10084;&#65039;',result:function(v){return v<10?'Mou du genou... '+v+' taps':v<20?'Pas mal ! '+v+' taps':v<30?'MACHINE ! '+v+' taps':'SURHUMAIN !! '+v+' taps'}},
-{id:'thisorthat2',type:'thisorthat',emoji:'&#127860;',title:'Question de survie',sub:'Y\'a qu\'une bonne reponse',optA:{emo:'&#127829;',name:'Pizza'},optB:{emo:'&#127828;',name:'Panini'},result:function(v){return v==='A'?'Pizza... Acceptable.':'PANINI ! T\'es de Marseille toi !'}},
-{id:'drapeau',type:'options',emoji:'&#128681;',title:'C\'est quoi ton plus gros red flag ?',sub:'Celui que tu assumes a moitie',options:[
-{emo:'&#128241;',main:'Je reponds jamais aux messages',desc:'Mode avion permanent'},
-{emo:'&#128164;',main:'Je ronfle comme un tracteur',desc:'Les voisins confirment'},
-{emo:'&#127836;',main:'Je mange tes frites',desc:'Sans demander en plus'},
-{emo:'&#129323;',main:'Je parle de mon ex',desc:'Genre... tout le temps'}
-]},
-{id:'thisorthat3',type:'thisorthat',emoji:'&#127754;',title:'Rendez-vous ideal',sub:'Choisis bien...',optA:{emo:'&#127958;&#65039;',name:'Plage au Prado'},optB:{emo:'&#127860;',name:'Resto au Panier'},result:function(v){return v==='A'?'Sable, soleil et sel dans les yeux. Romantique.':'Bonne bouffe et ruelles. T\'as du gout.'}},
-{id:'bio',type:'input',emoji:'&#128172;',title:'Ta bio en une phrase',sub:'Celle qui va faire craquer (ou fuir)',placeholder:'Ex: Je suis comme le pastis, faut me diluer',result:function(v){return v.length<10?'Court mais mysterieux':'Pas mal ! Ca va plaire... ou pas'}},
-{id:'fin',type:'options',emoji:'&#127881;',title:'Derniere question : t\'es pret(e) ?',sub:'Pas de retour en arriere apres ca',options:[
-{emo:'&#128293;',main:'JE SUIS PRET(E)',desc:'Let\'s gooooo'},
-{emo:'&#128556;',main:'J\'ai un peu peur',desc:'Normal, c\'est l\'amour'},
-{emo:'&#129325;',main:'Non mais j\'y vais quand meme',desc:'L\'esprit marseillais'}
-]}
+var cur=0,scores={},btn=document.getElementById('btn');
+
+var GAMES=[
+// 0 - TAP SPEED
+{title:'Test de force',sub:'Tape le coeur 30 fois le plus vite possible !',
+build:function(z){
+z.innerHTML='<div class="game-title">Test de force</div><div class="game-sub">Tape le coeur 30 fois !</div><div class="game-score" id="g-score">0 / 30</div><div style="display:flex;justify-content:center;margin:16px 0"><div class="tap-zone" id="g-tap" onclick="tapHeart()">&#10084;&#65039;</div></div><div class="game-result" id="g-res"></div>';
+tapN=0;tapStart=0;tapDone=false;btn.disabled=true;btn.textContent='Tape !';
+}},
+
+// 1 - CATCH FALLING OBJECTS
+{title:'Attrape les pastis',sub:'Tape sur les pastis, evite les brocolis !',
+build:function(z){
+z.innerHTML='<div class="game-title">Attrape-pastis</div><div class="game-sub">Tape les pastis, evite les brocolis !</div><div class="game-score" id="g-score">Score: 0</div><div class="catch-area" id="g-catch"></div><div class="game-result" id="g-res"></div>';
+catchScore=0;catchLives=3;catchDone=false;btn.disabled=true;btn.textContent='Joue !';
+startCatch();
+}},
+
+// 2 - MEMORY
+{title:'Memory de l\'amour',sub:'Trouve les paires. Ta memoire de poisson rouge va parler.',
+build:function(z){
+var emojis=['&#128149;','&#128149;','&#128148;','&#128148;','&#127867;','&#127867;','&#128008;','&#128008;','&#127829;','&#127829;','&#128054;','&#128054;'];
+emojis.sort(function(){return Math.random()-0.5});
+var html='<div class="game-title">Memory</div><div class="game-sub">Trouve les 6 paires</div><div class="game-score" id="g-score">0 / 6 paires</div><div class="memory-grid" id="g-mem">';
+emojis.forEach(function(e,i){html+='<div class="mem-card" onclick="flipCard('+i+',this)"><span class="face">'+e+'</span></div>'});
+html+='</div><div class="game-result" id="g-res"></div>';
+z.innerHTML=html;
+memFlipped=[];memMatched=0;memMoves=0;memBusy=false;btn.disabled=true;btn.textContent='Joue !';
+}},
+
+// 3 - QUIZ ABSURDE
+{title:'Quiz du fada',sub:'Y a qu\'une bonne reponse... ou pas',
+build:function(z){
+quizQ=[
+{q:'Combien de pattes a un chat marseillais ?',opts:['4','Ca depend du pastis','Les chats de Marseille VOLENT','Chat ? C\'est un rat'],correct:1},
+{q:'Quelle est la capitale du 13 ?',opts:['Paris lol','Le Vieux-Port','Le bar du coin','Y\'en a pas, on est independants'],correct:3},
+{q:'Comment draguer une mouette ?',opts:['Avec des frites','Tu dragues PAS une mouette','Un regard intense','Tu lui montres ton panini'],correct:0}
+];
+quizI=0;quizRight=0;
+showQuiz(z);
+}},
+
+// 4 - REFLEX TEST
+{title:'Test de reflexes',sub:'Tape quand ca devient ROUGE. Pas avant !',
+build:function(z){
+z.innerHTML='<div class="game-title">Reflexes</div><div class="game-sub">Attends le rouge puis TAPE !</div><div class="game-score" id="g-score">Pret ?</div><div style="display:flex;justify-content:center;margin:16px 0"><div class="reflex-zone" id="g-ref" onclick="reflexTap()">Attends...</div></div><div class="game-result" id="g-res"></div>';
+reflexState='wait';reflexStart=0;reflexBest=9999;reflexRound=0;reflexTotal=3;
+btn.disabled=true;btn.textContent='Joue !';
+startReflex();
+}},
+
+// 5 - THIS OR THAT RAPIDE
+{title:'Ca ou ca ?',sub:'Reponds vite, reflechis pas !',
+build:function(z){
+totQs=[
+{a:{e:'&#127835;',n:'Pastis a 8h'},b:{e:'&#9749;',n:'Cafe a 8h'}},
+{a:{e:'&#128007;',n:'Dater un lapin'},b:{e:'&#128056;',n:'Dater un poulpe'}},
+{a:{e:'&#128690;',n:'Velo sans selle'},b:{e:'&#128663;',n:'Voiture sans volant'}},
+{a:{e:'&#129424;',n:'Bagarre un kangourou'},b:{e:'&#129413;',n:'Negocier avec un requin'}},
+{a:{e:'&#127836;',n:'Que des pates a vie'},b:{e:'&#129386;',n:'Que du riz a vie'}},
+];
+totI=0;totResults=[];
+showTot(z);
+}}
 ];
 
-var current=0;
-
-function buildSteps(){
-var sb2=document.getElementById('steps');sb2.innerHTML='';
-for(var i=0;i<QUESTIONS.length;i++){
-var d=document.createElement('div');d.className='step-dot';d.id='dot-'+i;sb2.appendChild(d);
-}}
-
-function buildCards(){
-var container=document.getElementById('cards');container.innerHTML='';
-QUESTIONS.forEach(function(q,i){
-var card=document.createElement('div');card.className='question-card';card.id='q-'+i;
-var html='<div class="q-emoji">'+q.emoji+'</div><div class="q-title">'+q.title+'</div><div class="q-sub">'+q.sub+'</div>';
-
-if(q.type==='input'){
-html+='<input class="q-input" id="inp-'+q.id+'" placeholder="'+q.placeholder+'" oninput="checkReady()">';
-}else if(q.type==='slider'){
-html+='<div class="slider-zone"><div class="slider-val" id="sv-'+q.id+'">'+q.start+'</div>';
-html+='<div class="slider-label" id="sl-'+q.id+'"></div>';
-html+='<input type="range" min="'+q.min+'" max="'+q.max+'" value="'+q.start+'" oninput="onSlide(\''+q.id+'\',this.value)"></div>';
-}else if(q.type==='options'){
-html+='<div class="q-options" id="opts-'+q.id+'">';
-q.options.forEach(function(o,j){
-html+='<div class="q-opt" onclick="pickOpt(\''+q.id+'\','+j+',this)"><div class="emo">'+o.emo+'</div><div class="txt"><div class="main">'+o.main+'</div><div class="desc">'+o.desc+'</div></div></div>';
-});
-html+='</div>';
-}else if(q.type==='thisorthat'){
-html+='<div style="position:relative"><div class="tot"><div class="tot-opt" onclick="pickTot(\''+q.id+'\',\'A\',this)"><div class="emo">'+q.optA.emo+'</div><div class="nm">'+q.optA.name+'</div></div>';
-html+='<div class="tot-opt" onclick="pickTot(\''+q.id+'\',\'B\',this)"><div class="emo">'+q.optB.emo+'</div><div class="nm">'+q.optB.name+'</div></div></div>';
-html+='<div class="tot-vs">VS</div></div>';
-}else if(q.type==='minigame'){
-html+='<div class="minigame" id="mg-'+q.id+'"><div class="mg-instruction">Appuie le plus vite possible !</div>';
-html+='<div class="mg-target" id="mgt-'+q.id+'">'+q.target+'</div>';
-html+='<div class="mg-score" id="mgs-'+q.id+'">0 taps</div>';
-html+='<button class="mg-btn" id="mgb-'+q.id+'" onclick="tapGame(\''+q.id+'\')">GO</button></div>';
-}
-
-html+='<div class="result-text" id="res-'+q.id+'"></div>';
-card.innerHTML=html;
-container.appendChild(card);
-});
-}
-
-function showStep(i){
-document.querySelectorAll('.question-card').forEach(function(c){c.classList.remove('show')});
-document.querySelectorAll('.step-dot').forEach(function(d,j){
-d.className='step-dot'+(j<i?' done':j===i?' current':'');
-});
-document.getElementById('q-'+i).classList.add('show');
-document.getElementById('btn-prev').style.display=i===0?'none':'block';
-document.getElementById('btn-next').textContent=i===QUESTIONS.length-1?'Commencer a swiper !':'Suivant';
-
-// Reset minigame if needed
-var q=QUESTIONS[i];
-if(q.type==='minigame'&&!answers[q.id]){
-tapCount=0;tapRunning=false;
-document.getElementById('mgs-'+q.id).textContent='0 taps';
-document.getElementById('mgb-'+q.id).textContent='GO';
-document.getElementById('mgt-'+q.id).style.transform='';
+// === TAP HEART ===
+var tapN=0,tapStart=0,tapDone=false;
+function tapHeart(){
+if(tapDone)return;
+if(tapN===0)tapStart=Date.now();
+tapN++;
+document.getElementById('g-score').textContent=tapN+' / 30';
+document.getElementById('g-tap').style.transform='scale('+(1+tapN*0.008)+')';
+if(tapN>=30){
+tapDone=true;
+var t=((Date.now()-tapStart)/1000).toFixed(1);
+scores.tap=t;
+document.getElementById('g-tap').classList.add('done');
+document.getElementById('g-tap').innerHTML='&#9989;';
+var msg=t<4?'SURHUMAIN ! '+t+'s !!':t<6?'Rapide ! '+t+'s':t<9?'Pas mal... '+t+'s':'Mon grand-pere tape plus vite. '+t+'s';
+document.getElementById('g-res').textContent=msg;
+btn.disabled=false;btn.textContent='Suivant';
 }
 }
 
-function next(){
-var q=QUESTIONS[current];
-// Save input answers
-if(q.type==='input'){
-var v=document.getElementById('inp-'+q.id).value.trim();
-if(!v){return}
-answers[q.id]=v;
-showResult(q,v);
-}else if(q.type==='slider'){
-answers[q.id]=parseInt(document.getElementById('sv-'+q.id).textContent);
-showResult(q,answers[q.id]);
+// === CATCH ===
+var catchScore=0,catchLives=3,catchDone=false,catchTimer=null;
+function startCatch(){
+var area=document.getElementById('g-catch');
+var items=['&#127867;','&#127867;','&#127867;','&#127867;','&#129382;','&#127867;','&#129382;','&#127867;'];
+var dropped=0,maxDrops=20;
+catchTimer=setInterval(function(){
+if(catchDone||dropped>=maxDrops){clearInterval(catchTimer);endCatch();return}
+dropped++;
+var item=items[Math.floor(Math.random()*items.length)];
+var isBad=item==='&#129382;';
+var el=document.createElement('div');
+el.className='falling';
+el.innerHTML=item;
+el.style.left=Math.floor(Math.random()*85)+'%';
+el.style.top='-40px';
+area.appendChild(el);
+var y=-40;
+var fall=setInterval(function(){
+y+=3;el.style.top=y+'px';
+if(y>280){clearInterval(fall);el.remove();if(!isBad&&!catchDone){catchLives--;updateCatchScore();if(catchLives<=0){catchDone=true;clearInterval(catchTimer);endCatch()}}}
+},30);
+el.onclick=function(){
+clearInterval(fall);
+if(isBad){catchScore=Math.max(0,catchScore-3);el.innerHTML='&#128165;'}
+else{catchScore+=1;el.innerHTML='&#11088;'}
+el.style.transition='.2s';el.style.opacity='0';el.style.transform='scale(1.5)';
+setTimeout(function(){el.remove()},200);
+updateCatchScore();
+};
+},600);
+}
+function updateCatchScore(){
+var hearts='';for(var i=0;i<catchLives;i++)hearts+='&#10084;&#65039;';
+document.getElementById('g-score').innerHTML='Score: '+catchScore+' '+hearts;
+}
+function endCatch(){
+catchDone=true;scores.catch=catchScore;
+var msg=catchScore<5?'T\'as attrape '+catchScore+' pastis... sobre':catchScore<12?catchScore+' pastis ! Pas mal':catchScore+' pastis !! ALCOOLIQUE';
+document.getElementById('g-res').textContent=msg;
+btn.disabled=false;btn.textContent='Suivant';
 }
 
-if(!answers[q.id]&&q.type!=='slider')return;
-
-if(current<QUESTIONS.length-1){
-current++;
-showStep(current);
-window.scrollTo(0,0);
+// === MEMORY ===
+var memFlipped=[],memMatched=0,memMoves=0,memBusy=false;
+function flipCard(i,el){
+if(memBusy||el.classList.contains('flipped')||el.classList.contains('matched'))return;
+el.classList.add('flipped');
+memFlipped.push({i:i,el:el,val:el.querySelector('.face').innerHTML});
+if(memFlipped.length===2){
+memMoves++;memBusy=true;
+var a=memFlipped[0],b=memFlipped[1];
+if(a.val===b.val){
+a.el.classList.add('matched');b.el.classList.add('matched');
+memMatched++;memFlipped=[];memBusy=false;
+document.getElementById('g-score').textContent=memMatched+' / 6 paires';
+if(memMatched===6){
+scores.memory=memMoves;
+var msg=memMoves<10?'En '+memMoves+' coups ! Genie !':memMoves<16?memMoves+' coups, bien joue':memMoves+' coups... poisson rouge confirmed';
+document.getElementById('g-res').textContent=msg;
+btn.disabled=false;btn.textContent='Suivant';
+}
 }else{
-// FINI → go au jeu
-location.href='jeu.html';
+setTimeout(function(){a.el.classList.remove('flipped');b.el.classList.remove('flipped');memFlipped=[];memBusy=false},600);
 }
 }
-
-function prev(){
-if(current>0){current--;showStep(current)}
 }
 
-function pickOpt(id,j,el){
-el.parentElement.querySelectorAll('.q-opt').forEach(function(o){o.classList.remove('selected')});
-el.classList.add('selected');
-answers[id]=j;
-var q=QUESTIONS.find(function(x){return x.id===id});
-if(q.result)showResult(q,j);
-}
-
-function pickTot(id,v,el){
-el.parentElement.querySelectorAll('.tot-opt').forEach(function(o){o.classList.remove('selected')});
-el.classList.add('selected');
-answers[id]=v;
-var q=QUESTIONS.find(function(x){return x.id===id});
-if(q.result)showResult(q,v);
-}
-
-function onSlide(id,v){
-document.getElementById('sv-'+id).textContent=v;
-var q=QUESTIONS.find(function(x){return x.id===id});
-answers[id]=parseInt(v);
-if(q.labels){
-var label=q.labels(parseInt(v));
-document.getElementById('sl-'+id).textContent=label;
-}
-if(q.result)showResult(q,parseInt(v));
-}
-
-var tapCount=0,tapRunning=false,tapTimer=null;
-function tapGame(id){
-if(!tapRunning){
-tapRunning=true;tapCount=0;
-document.getElementById('mgb-'+id).textContent='TAP!';
-document.getElementById('mgs-'+id).textContent='0 taps - GO GO GO !';
-tapTimer=setTimeout(function(){
-tapRunning=false;
-answers[id]=tapCount;
-document.getElementById('mgb-'+id).textContent='Fini !';
-var q=QUESTIONS.find(function(x){return x.id===id});
-showResult(q,tapCount);
-},5000);
+// === QUIZ ===
+var quizQ=[],quizI=0,quizRight=0,quizBusy=false;
+function showQuiz(z){
+if(quizI>=quizQ.length){
+scores.quiz=quizRight;
+var msg=quizRight===3?'3/3 ! T\'es un VRAI marseillais !':quizRight===2?'2/3 pas mal, t\'as presque le niveau':''+quizRight+'/3... t\'es de Paris ou quoi ?';
+z.innerHTML='<div class="game-title">Quiz termine !</div><div class="game-score" style="font-size:48px">'+quizRight+'/3</div><div class="game-result">'+msg+'</div>';
+btn.disabled=false;btn.textContent='Suivant';
 return;
 }
-if(!tapRunning)return;
-tapCount++;
-document.getElementById('mgs-'+id).textContent=tapCount+' taps';
-document.getElementById('mgt-'+id).style.transform='scale('+(1+tapCount*0.02)+')';
+var q=quizQ[quizI];
+var html='<div class="game-title">Quiz du fada ('+(quizI+1)+'/3)</div><div class="game-sub">'+q.q+'</div><div class="quiz-opts" id="g-quiz">';
+var letters=['A','B','C','D'];
+q.opts.forEach(function(o,j){
+html+='<div class="qo" onclick="pickQuiz('+j+')"><div class="letter">'+letters[j]+'</div><div>'+o+'</div></div>';
+});
+html+='</div><div class="game-result" id="g-res"></div>';
+z.innerHTML=html;quizBusy=false;
+}
+function pickQuiz(j){
+if(quizBusy)return;quizBusy=true;
+var q=quizQ[quizI];
+var opts=document.querySelectorAll('#g-quiz .qo');
+opts[j].classList.add(j===q.correct?'right':'wrong');
+if(j===q.correct){opts[j].classList.add('right');quizRight++;document.getElementById('g-res').textContent='OUI ! Bien joue !'}
+else{opts[j].classList.add('wrong');opts[q.correct].classList.add('right');document.getElementById('g-res').textContent='Non ! La reponse c\'etait: '+q.opts[q.correct]}
+setTimeout(function(){quizI++;showQuiz(document.getElementById('zone'))},1500);
 }
 
-function showResult(q,v){
-var el=document.getElementById('res-'+q.id);
-if(q.result)el.textContent=q.result(v);
+// === REFLEX ===
+var reflexState='wait',reflexStart=0,reflexBest=9999,reflexRound=0,reflexTotal=3,reflexTimeout=null;
+function startReflex(){
+reflexState='wait';
+var el=document.getElementById('g-ref');
+el.classList.remove('go');el.textContent='Attends...';
+document.getElementById('g-score').textContent='Round '+(reflexRound+1)+'/'+reflexTotal;
+reflexTimeout=setTimeout(function(){
+reflexState='go';reflexStart=Date.now();
+el.classList.add('go');el.textContent='TAPE !';
+},1500+Math.random()*3000);
+}
+function reflexTap(){
+var el=document.getElementById('g-ref');
+if(reflexState==='wait'){
+clearTimeout(reflexTimeout);
+document.getElementById('g-res').textContent='TROP TOT ! On recommence...';
+el.textContent='Tricheur !';
+setTimeout(startReflex,1000);
+return;
+}
+if(reflexState==='go'){
+var ms=Date.now()-reflexStart;
+if(ms<reflexBest)reflexBest=ms;
+reflexRound++;
+document.getElementById('g-res').textContent=ms+'ms !';
+el.classList.remove('go');el.textContent=ms+'ms';
+if(reflexRound>=reflexTotal){
+scores.reflex=reflexBest;
+var msg=reflexBest<200?'ECLAIR ! '+reflexBest+'ms':reflexBest<350?'Rapide ! '+reflexBest+'ms':reflexBest<500?'Correct... '+reflexBest+'ms':'Tu dormais ? '+reflexBest+'ms';
+document.getElementById('g-score').textContent='Meilleur: '+reflexBest+'ms';
+document.getElementById('g-res').textContent=msg;
+reflexState='done';
+btn.disabled=false;btn.textContent='Suivant';
+}else{
+reflexState='done';
+setTimeout(startReflex,1000);
+}
+}
 }
 
-function checkReady(){}
+// === THIS OR THAT ===
+var totQs=[],totI=0,totResults=[];
+function showTot(z){
+if(totI>=totQs.length){
+scores.tot=totResults;
+z.innerHTML='<div class="game-title">C\'est note !</div><div class="game-score" style="font-size:28px">Profil analyse</div><div class="game-result">On sait TOUT de toi maintenant</div>';
+btn.disabled=false;btn.textContent='Voir mes matchs !';
+return;
+}
+var q=totQs[totI];
+var html='<div class="game-title">Ca ou ca ? ('+(totI+1)+'/'+totQs.length+')</div><div class="game-sub">Reflechis pas, tape !</div>';
+html+='<div class="swipe-choice"><div class="sw-btn" onclick="pickTot(\'a\',this)"><div class="emo">'+q.a.e+'</div><div class="nm">'+q.a.n+'</div></div>';
+html+='<div class="sw-btn" onclick="pickTot(\'b\',this)"><div class="emo">'+q.b.e+'</div><div class="nm">'+q.b.n+'</div></div></div>';
+html+='<div class="game-result" id="g-res"></div>';
+z.innerHTML=html;
+}
+function pickTot(v,el){
+el.classList.add('picked');
+totResults.push(v);
+var msgs=['Interessant...','Hmm ok...','On juge pas (en fait si)','C\'est note !','Wow.'];
+document.getElementById('g-res').textContent=msgs[totI%msgs.length];
+totI++;
+setTimeout(function(){showTot(document.getElementById('zone'))},800);
+}
+
+// === NAVIGATION ===
+function buildSteps(){
+var sb2=document.getElementById('steps');sb2.innerHTML='';
+for(var i=0;i<GAMES.length;i++){var d=document.createElement('div');d.className='step-dot';d.id='dot-'+i;sb2.appendChild(d)}
+}
+
+function showGame(i){
+document.querySelectorAll('.step-dot').forEach(function(d,j){d.className='step-dot'+(j<i?' done':j===i?' now':'')});
+GAMES[i].build(document.getElementById('zone'));
+}
+
+function nextStep(){
+cur++;
+if(cur>=GAMES.length){location.href='jeu.html';return}
+showGame(cur);
+window.scrollTo(0,0);
+}
 
 buildSteps();
-buildCards();
-showStep(0);
-
-// Init slider label
-QUESTIONS.forEach(function(q){
-if(q.type==='slider'&&q.labels){
-document.getElementById('sl-'+q.id).textContent=q.labels(q.start);
-}
-});
+showGame(0);
 </script>
 </body>
 </html>
