@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Battledock : Creation de heros</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#08081a;font-family:sans-serif;color:#fff}
+.app{min-height:100vh;min-height:100dvh;overflow-y:auto;padding-bottom:40px}
+.app::-webkit-scrollbar{display:none}
+.top{text-align:center;padding:30px 20px 10px;background:linear-gradient(180deg,#101840,#08081a)}
+.top h1{font-size:22px;font-weight:900;margin-bottom:4px}
+.top h1 em{font-style:normal;background:linear-gradient(135deg,#ff4455,#ff8844,#ffcc44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.top p{font-size:11px;color:rgba(150,190,255,0.4);letter-spacing:2px}
+.preview{display:flex;justify-content:center;padding:20px 0;position:relative}
+.hero{position:relative;width:120px;height:200px}
+.h-cape{position:absolute;top:35px;left:10px;width:100px;height:130px;border-radius:0 0 50px 50px;opacity:0.8;transition:.3s}
+.h-head{position:absolute;top:0;left:35px;width:50px;height:50px;border-radius:50%;background:#e8c8a0;border:3px solid #08081a;z-index:2}
+.h-mask{position:absolute;top:12px;left:0;width:50px;height:22px;border-radius:10px;z-index:3;transition:.3s}
+.h-eyes{position:absolute;top:18px;left:10px;display:flex;gap:10px;z-index:4}
+.h-eye{width:10px;height:6px;background:#fff;border-radius:3px}
+.h-torso{position:absolute;top:48px;left:25px;width:70px;height:70px;border-radius:10px;z-index:1;border:3px solid rgba(0,0,0,0.2);transition:.3s}
+.h-emblem{position:absolute;top:15px;left:50%;transform:translateX(-50%);font-size:28px;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5))}
+.h-belt{position:absolute;top:112px;left:28px;width:64px;height:10px;background:#ffcc44;border-radius:3px;z-index:2;border:2px solid #cc9900}
+.h-legs{position:absolute;top:120px;left:30px;display:flex;gap:8px;z-index:1}
+.h-leg{width:26px;height:65px;border-radius:0 0 8px 8px;transition:.3s}
+.h-arms{position:absolute;top:55px;left:10px;width:100px;height:50px}
+.h-arm{position:absolute;width:18px;height:55px;border-radius:8px;transition:.3s}
+.h-arm-l{left:0;transform:rotate(15deg)}
+.h-arm-r{right:0;transform:rotate(-15deg)}
+.h-boots{position:absolute;top:175px;left:28px;display:flex;gap:4px;z-index:2}
+.h-boot{width:28px;height:20px;border-radius:4px 4px 8px 8px;border:2px solid rgba(0,0,0,0.2);transition:.3s}
+.sec{padding:14px 20px}
+.sec-t{font-size:10px;color:rgba(150,190,255,0.4);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;font-weight:700}
+.name-in{width:100%;padding:12px 14px;background:rgba(255,255,255,0.05);border:2px solid rgba(100,160,255,0.1);border-radius:10px;color:#fff;font-size:18px;font-weight:800;text-align:center;font-family:sans-serif}
+.name-in:focus{outline:none;border-color:rgba(100,160,255,0.3)}
+.name-in::placeholder{color:rgba(255,255,255,0.12)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{padding:11px;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.05);border-radius:10px;text-align:center;cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}
+.opt:active{transform:scale(0.96)}
+.opt.on{border-color:rgba(100,160,255,0.4);background:rgba(100,160,255,0.08)}
+.opt .ic{font-size:22px;margin-bottom:3px}
+.opt .nm{font-size:11px;font-weight:800}
+.opt .ds{font-size:8px;color:rgba(255,255,255,0.3);margin-top:2px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.cb{width:38px;height:38px;border-radius:10px;border:3px solid transparent;cursor:pointer;transition:.15s}
+.cb:active{transform:scale(0.9)}
+.cb.on{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,0.2)}
+.go{margin:20px;padding:16px;background:linear-gradient(135deg,#3366cc,#5588ee);border:none;border-radius:12px;color:#fff;font-size:18px;font-weight:900;cursor:pointer;text-align:center;letter-spacing:1px;box-shadow:0 4px 15px rgba(60,100,220,0.3);width:calc(100% - 40px)}
+.go:active{transform:scale(0.97)}
+.deco{position:absolute;top:12px;right:16px;font-size:10px;color:rgba(255,255,255,0.3);cursor:pointer;padding:6px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;z-index:20}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="deco" onclick="logout()">Deconnexion</div>
+<div class="top">
+<h1>Cree ton <em>Super Heros</em></h1>
+<p id="welcome">Bienvenue</p>
+</div>
+
+<div class="preview">
+<div class="hero">
+<div class="h-cape" id="cape" style="background:#aa1111"></div>
+<div class="h-head"><div class="h-mask" id="mask" style="background:#cc2222"></div><div class="h-eyes"><div class="h-eye"></div><div class="h-eye"></div></div></div>
+<div class="h-torso" id="torso" style="background:#cc2222"><div class="h-emblem" id="emblem">S</div></div>
+<div class="h-belt"></div>
+<div class="h-arms"><div class="h-arm h-arm-l" id="arm-l" style="background:#cc2222"></div><div class="h-arm h-arm-r" id="arm-r" style="background:#cc2222"></div></div>
+<div class="h-legs"><div class="h-leg" id="leg-l" style="background:#8f1818"></div><div class="h-leg" id="leg-r" style="background:#8f1818"></div></div>
+<div class="h-boots"><div class="h-boot" id="boot-l" style="background:#cc2222"></div><div class="h-boot" id="boot-r" style="background:#cc2222"></div></div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-t">Nom de heros</div>
+<input class="name-in" id="hname" type="text" placeholder="Captain Pastis" maxlength="20">
+</div>
+
+<div class="sec">
+<div class="sec-t">Super pouvoir</div>
+<div class="grid" id="powers">
+<div class="opt on" data-p="force" onclick="pickP(this)"><div class="ic">S</div><div class="nm">Force brute</div><div class="ds">Souleve des immeubles</div></div>
+<div class="opt" data-p="vitesse" onclick="pickP(this)"><div class="ic">Z</div><div class="nm">Vitesse</div><div class="ds">Plus rapide que le mistral</div></div>
+<div class="opt" data-p="feu" onclick="pickP(this)"><div class="ic">F</div><div class="nm">Feu</div><div class="ds">Crame tout sur son passage</div></div>
+<div class="opt" data-p="psy" onclick="pickP(this)"><div class="ic">P</div><div class="nm">Telekinesie</div><div class="ds">Bouge les trucs par la pensee</div></div>
+<div class="opt" data-p="glace" onclick="pickP(this)"><div class="ic">G</div><div class="nm">Glace</div><div class="ds">Gele le Vieux Port</div></div>
+<div class="opt" data-p="vol" onclick="pickP(this)"><div class="ic">V</div><div class="nm">Vol</div><div class="ds">Au dessus de la Bonne Mere</div></div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-t">Couleur du costume</div>
+<div class="colors" id="cols">
+<div class="cb on" style="background:#cc2222" data-c="#cc2222" onclick="pickC(this)"></div>
+<div class="cb" style="background:#2255cc" data-c="#2255cc" onclick="pickC(this)"></div>
+<div class="cb" style="background:#22aa44" data-c="#22aa44" onclick="pickC(this)"></div>
+<div class="cb" style="background:#8833bb" data-c="#8833bb" onclick="pickC(this)"></div>
+<div class="cb" style="background:#222" data-c="#222222" onclick="pickC(this)"></div>
+<div class="cb" style="background:#cc8800" data-c="#cc8800" onclick="pickC(this)"></div>
+<div class="cb" style="background:#cc2288" data-c="#cc2288" onclick="pickC(this)"></div>
+<div class="cb" style="background:#22aacc" data-c="#22aacc" onclick="pickC(this)"></div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-t">Couleur de la cape</div>
+<div class="colors" id="capes">
+<div class="cb on" style="background:#aa1111" data-c="#aa1111" onclick="pickK(this)"></div>
+<div class="cb" style="background:#1a1a44" data-c="#1a1a44" onclick="pickK(this)"></div>
+<div class="cb" style="background:#1a4422" data-c="#1a4422" onclick="pickK(this)"></div>
+<div class="cb" style="background:#441a44" data-c="#441a44" onclick="pickK(this)"></div>
+<div class="cb" style="background:#111" data-c="#111111" onclick="pickK(this)"></div>
+<div class="cb" style="background:#cccc22" data-c="#cccc22" onclick="pickK(this)"></div>
+</div>
+</div>
+
+<button class="go" onclick="valider()">C'EST PARTI !</button>
+</div>
+
+<script>
+if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
+
+var SB='https://zpfkekiavlfphialvphi.supabase.co';
+var SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98';
+var sb=supabase.createClient(SB,SK);
+var hero={power:'force',color:'#cc2222',cape:'#aa1111'};
+var emblems={force:'S',vitesse:'Z',feu:'F',psy:'P',glace:'G',vol:'V'};
+
+sb.auth.getSession().then(function(r){
+if(!r.data.session){location.href='index.html';return}
+var u=r.data.session.user;
+var p=u.user_metadata&&u.user_metadata.pseudo?u.user_metadata.pseudo:u.email;
+document.getElementById('welcome').textContent='Bienvenue '+p;
+});
+
+function darken(h,f){var r=parseInt(h.substr(1,2),16),g=parseInt(h.substr(3,2),16),b=parseInt(h.substr(5,2),16);return'rgb('+Math.floor(r*(1-f))+','+Math.floor(g*(1-f))+','+Math.floor(b*(1-f))+')'}
+
+function update(){
+var c=hero.color,dk=darken(c,0.3);
+document.getElementById('cape').style.background=hero.cape;
+document.getElementById('mask').style.background=c;
+document.getElementById('torso').style.background=c;
+document.getElementById('arm-l').style.background=c;
+document.getElementById('arm-r').style.background=c;
+document.getElementById('leg-l').style.background=dk;
+document.getElementById('leg-r').style.background=dk;
+document.getElementById('boot-l').style.background=c;
+document.getElementById('boot-r').style.background=c;
+document.getElementById('emblem').textContent=emblems[hero.power]||'S';
+}
+
+function pickP(el){document.querySelectorAll('#powers .opt').forEach(function(o){o.classList.remove('on')});el.classList.add('on');hero.power=el.dataset.p;update()}
+function pickC(el){document.querySelectorAll('#cols .cb').forEach(function(o){o.classList.remove('on')});el.classList.add('on');hero.color=el.dataset.c;update()}
+function pickK(el){document.querySelectorAll('#capes .cb').forEach(function(o){o.classList.remove('on')});el.classList.add('on');hero.cape=el.dataset.c;update()}
+
+function valider(){
+var name=document.getElementById('hname').value.trim()||'Captain Pastis';
+alert('Bienvenue '+name+' ! Le jeu arrive bientot...');
+}
+
+async function logout(){await sb.auth.signOut();location.href='index.html'}
+</script>
+</body>
+</html>
