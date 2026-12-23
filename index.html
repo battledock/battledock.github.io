@@ -1,553 +1,246 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n);});}).catch(function(){});}</script>
-
-<script src="maintenance.js?v=7ecffd5c"></script>
-
-<link rel="preconnect" href="https://esm.sh" crossorigin>
-<link rel="preconnect" href="https://zpfkekiavlfphialvphi.supabase.co" crossorigin>
-<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
-<script>
-/* LE NUMÉRO DE VERSION, lu au plus tôt. Sans lui, le navigateur ressert la
-   copie de jeu.html qu'il a en cache et le joueur reste bloqué sur une
-   ancienne version sans comprendre pourquoi. */
-/* LE FILET : le dernier numero connu. Sans lui, un joueur qui touche
-   « jouer » avant que version.json soit revenu partait vers « jeu.html »
-   sans numero — et le navigateur ressortait sa copie en cache. */
-window.__VJEU=(function(){try{return localStorage.getItem('bdl.v')||'';}catch(e){return '';}})();
-try{fetch('version.json?t='+Date.now(),{cache:'no-store'})
-.then(function(r){return r.json();})
-.then(function(d){if(d&&d.v){window.__VJEU=d.v;try{localStorage.setItem('bdl.v',d.v);}catch(e){}
-var l=document.createElement('link');l.rel='prefetch';
-l.href='spawn.html?v='+encodeURIComponent(d.v);document.head.appendChild(l);}})
-.catch(function(){});}catch(e){}
-/* toutes les entrées dans le jeu passent par ici */
-window.allerAuJeu=function(){
-location.href='spawn.html'+(window.__VJEU?('?v='+encodeURIComponent(window.__VJEU)):'');};
-</script>
-<style id="pasDeSelection">*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}</style>
-<script>(function(){var champ=function(t){return t&&t.closest&&t.closest('input,textarea,[contenteditable="true"]');};
-['selectstart','copy','cut','contextmenu','dragstart'].forEach(function(k){document.addEventListener(k,function(e){if(!champ(e.target))e.preventDefault();},{capture:true});});})();</script>
-
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<script>(function(){
-var MA_VERSION='2026-11-01-0903';
-/* LE DRAPEAU EST PAR PAGE. Il etait commun a tout le site : des que
-   index.html s'etait recharge une fois pour la version du jour, il
-   ecrivait « bdl.version.vue = <version> », et jeu.html — reste en
-   cache sur une vieille version — lisait ce meme drapeau, croyait
-   s'etre deja recharge, et ne se rechargeait jamais. On jouait une
-   ancienne version pour toujours, dans cet onglet. */
-var cle='bdl.version.vue:'+location.pathname.split('?')[0];
-function verifier(){
-fetch('version.json?t='+Date.now(),{cache:'no-store'})
-.then(function(r){return r.json();})
-.then(function(d){
-if(!d||!d.v)return;
-try{localStorage.setItem('bdl.v',d.v);}catch(e){}
-if(d.v===MA_VERSION)return;
-var deja=null;
-try{deja=sessionStorage.getItem(cle);}catch(e){}
-if(deja===d.v)return;
-try{sessionStorage.setItem(cle,d.v);}catch(e){}
-var u=location.pathname.split('?')[0]+'?v='+encodeURIComponent(d.v);
-location.replace(u);
-})
-.catch(function(){});
-}
-verifier();
-var vu=Date.now();
-document.addEventListener('visibilitychange',function(){
-if(document.visibilityState!=='visible')return;
-if(Date.now()-vu<60000)return;
-vu=Date.now();verifier();
-});
-})();</script>
-
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<style>html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
-<script>(function(){var non=function(e){e.preventDefault();};
-['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,non,{passive:false});});
-document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
-window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
-document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0)e.preventDefault();});})();</script>
-<meta name="theme-color" content="#0b110d">
-<title>Battle Dock</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Battledock : Super Heros</title>
 <style>
-@font-face{font-family:'Lilita One';src:url('assets/fonts/lilita-one-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-700-normal.woff2') format('woff2');font-weight:400 700;font-display:swap}
-@font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0e1420;color:#3a2e1c;
-font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-#pre{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.voile{position:fixed;inset:0;pointer-events:none;
-background:linear-gradient(180deg,rgba(10,14,40,.26),rgba(0,0,0,0) 44%,rgba(18,14,6,.50))}
-
-/* BLOC CENTRAL */
-.bloc{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;
-justify-content:center;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
-overflow-y:auto}
-#ecran-choix,#ecran-form,#ecran-maintenance{display:flex;flex-direction:column;align-items:center;width:100%}
-
-h1{font-family:'Lilita One','Baloo 2',sans-serif;font-weight:400;
-font-size:clamp(34px,min(13vw,10vh),78px);line-height:.98;color:#fff;text-align:center;
-letter-spacing:.5px;margin:0;
-text-shadow:0 0 8px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.7),0 4px 12px rgba(5,12,34,.6)}
-.filet{font:800 11px 'Baloo 2',sans-serif;letter-spacing:5px;color:rgba(255,255,255,.9);
-text-shadow:0 0 6px rgba(0,0,0,.8),0 1px 0 rgba(0,0,0,.6);margin-bottom:2px;height:auto;width:auto;background:none}
-.filet::after{content:'BIENVENUE AU PORT'}
-.pied{font:700 12px 'Baloo 2',sans-serif;color:rgba(255,255,255,.8);
-text-shadow:0 0 5px rgba(0,0,0,.8),0 1px 0 rgba(0,0,0,.5);margin-top:12px;text-align:center}
-
-/* ÉCRAN CHOIX : boutons verre */
-.choix-btns{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;margin-top:10px}
-.btn-bois{width:100%;padding:14px 20px;border:0;border-radius:14px;cursor:pointer;
-text-align:center;
-background:rgba(255,255,255,.15);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-border:1px solid rgba(255,255,255,.22);
-box-shadow:0 4px 20px rgba(0,0,0,.2)}
-.btn-bois:active{transform:translateY(1px);box-shadow:0 2px 10px rgba(0,0,0,.2);
-background:rgba(255,255,255,.22)}
-.bois-titre{display:block;font:400 20px 'Lilita One','Baloo 2',sans-serif;color:#fff;
-text-shadow:0 0 6px rgba(0,0,0,.5);letter-spacing:.5px}
-.bois-sous{display:block;font:700 12px 'Baloo 2',sans-serif;color:rgba(255,255,255,.7);
-margin-top:2px}
-
-
-/* ÉCRAN FORMULAIRE — une question à la fois, plein écran sur le port */
-#ecran-form{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:stretch;
-padding:calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
-background:linear-gradient(180deg,rgba(10,14,40,.45),rgba(0,0,0,.30) 50%,rgba(10,10,20,.72))}
-#ecran-form>*{width:100%;max-width:460px;margin-left:auto;margin-right:auto}
-.pas-haut{display:flex;align-items:center;gap:12px}
-.rond{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.28);color:#fff;cursor:pointer;
-background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.2)}
-.rond svg{width:22px;height:22px}.rond:active{transform:scale(.94);background:rgba(255,255,255,.26)}
-.prog{flex:1;display:flex;gap:6px}.prog i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25);transition:background .3s}
-.prog i.on{background:#ffb848}
-.pas-q{margin-top:auto;margin-bottom:auto;padding:10px 0}
-.pas-q small{display:block;font:800 11px 'Baloo 2',sans-serif;letter-spacing:4px;text-transform:uppercase;
-color:rgba(255,255,255,.8);text-shadow:0 0 6px rgba(0,0,0,.7)}
-.pas-q h2{font:400 clamp(28px,8.4vw,40px)/1.08 'Lilita One','Baloo 2',sans-serif;color:#fff;margin:8px 0 18px;letter-spacing:.3px;
-text-shadow:0 0 8px rgba(0,0,0,.6),0 2px 0 rgba(0,0,0,.45)}
-.champ{margin-bottom:12px;position:relative}
-.champ i{display:none;position:absolute;left:18px;top:9px;z-index:1;font:800 10px 'Baloo 2',sans-serif;font-style:normal;
-letter-spacing:1.3px;text-transform:uppercase;color:#9a8a6a}
-.champ input{width:100%;height:62px;background:rgba(255,255,255,.96);border:0;border-radius:16px;padding:0 50px 0 18px;
-font:700 19px 'Baloo 2',sans-serif;color:#3a2e1c;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-.champ input::placeholder{color:#b8ab93;font-weight:600}
-.champ input:focus{outline:0;box-shadow:0 0 0 3px #ffb848,0 8px 30px rgba(0,0,0,.3)}
-.duo .champ i{display:block}.duo .champ input{padding-top:16px}
-.oeil{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:#a7987c;padding:6px}
-.aide{font:700 13px 'Baloo 2',sans-serif;color:rgba(255,255,255,.85);text-shadow:0 0 6px rgba(0,0,0,.7);min-height:18px}
-.oubli{display:block;margin:2px 2px 0 auto;background:none;border:0;font:700 14px 'Baloo 2',sans-serif;color:#ffd27a;
-text-shadow:0 0 6px rgba(0,0,0,.7);cursor:pointer}
-.msg{min-height:20px;margin-top:8px;font:700 14px 'Baloo 2',sans-serif;color:#ffb4a0;text-shadow:0 0 6px rgba(0,0,0,.8)}
-.msg.ok{color:#9ff0b4}
-.valider{width:100%;height:60px;border:0;border-radius:16px;cursor:pointer;
-font:400 25px 'Lilita One','Baloo 2',sans-serif;letter-spacing:.5px;color:#4a2406;
-background:linear-gradient(#ffb848,#e8871e);box-shadow:0 4px 0 #a8550c,0 10px 24px rgba(0,0,0,.35)}
-.valider:active{transform:translateY(2px);box-shadow:0 2px 0 #a8550c,0 6px 14px rgba(0,0,0,.3)}
-.valider:disabled{opacity:.75}
-@media (orientation:landscape) and (max-height:560px){.pas-q h2{font-size:26px;margin:4px 0 10px}.champ input{height:50px}.valider{height:50px}}
-
-/* ÉCRAN MAINTENANCE */
-#ecran-maintenance{display:none;gap:0;width:100%;max-width:100%;
-padding:24px 16px calc(24px + env(safe-area-inset-bottom));
-position:relative;z-index:2;min-height:100vh;min-height:100dvh;
-justify-content:center;box-sizing:border-box}
-#ecran-maintenance>*{max-width:400px;width:100%;margin-left:auto;margin-right:auto}
-.mt-head{text-align:center;margin-bottom:24px}
-.mt-head .mt-label{font:800 10px 'Baloo 2',sans-serif;letter-spacing:5px;color:#d4a05a}
-.mt-head .mt-titre{font:400 20px 'Lilita One',sans-serif;color:#ffd9a0;
-text-shadow:0 2px 6px rgba(0,0,0,.5);margin-top:6px;line-height:1.3}
-.mt-lettre{position:relative;background:rgba(255,255,255,.03);border-radius:14px;
-padding:20px 16px;margin-bottom:16px;border:1px solid rgba(255,255,255,.06)}
-.mt-lettre-tag{position:absolute;top:-8px;left:16px;background:#0f1729;padding:0 8px;
-font:800 10px 'Baloo 2',sans-serif;letter-spacing:2px;color:rgba(255,255,255,.3)}
-.mt-lettre p{font:400 13px 'Baloo 2',sans-serif;color:rgba(255,255,255,.75);line-height:1.7;margin:0}
-.mt-lettre .mt-sig{color:#ffc078;margin-top:12px}
-.mt-icones{display:flex;gap:8px;margin-bottom:16px}
-.mt-icones>div{flex:1;background:rgba(255,255,255,.04);border-radius:10px;
-padding:12px 8px;text-align:center}
-.mt-icones .mt-ico{font-size:18px;margin-bottom:4px}
-.mt-icones .mt-ico-txt{font:700 11px 'Baloo 2',sans-serif}
-.mt-pied{text-align:center;font:700 11px 'Baloo 2',sans-serif;color:rgba(255,255,255,.25)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:#08081a;font-family:sans-serif}
+.page{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden}
+.sky{position:absolute;inset:0;background:linear-gradient(180deg,#04041a 0%,#08082a 10%,#0c1040 20%,#101855 30%,#142060 38%,#182868 45%,#1c3070 52%,#1e3575 58%,#203a7a 64%,#1a3570 70%,#153060 76%,#102550 82%,#0c1a3a 88%,#081028 94%,#04081a 100%)}
+.city{position:absolute;bottom:0;left:0;width:100%;height:100%}
+.stars{position:absolute;inset:0}
+.s{position:absolute;background:rgba(200,210,255,0.5);border-radius:50%;animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:.7}}
+.ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;z-index:10;padding:0 24px}
+.sp1{flex:1}
+.sp2{flex:0.12}
+.sub{font-size:11px;color:rgba(255,255,255,0.55);letter-spacing:7px;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,0.8);margin-bottom:8px;font-weight:700}
+.ti{font-size:34px;font-weight:900;color:#fff;text-shadow:0 0 40px rgba(80,140,255,0.3),0 3px 0 rgba(0,0,0,0.4);letter-spacing:1px;text-align:center;line-height:1.15;margin-bottom:4px}
+.ti span{background:linear-gradient(135deg,#ff4455,#ff8844,#ffcc44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ti2{font-size:11px;font-weight:700;color:rgba(100,160,255,0.5);letter-spacing:4px;margin-bottom:28px;text-shadow:0 1px 6px rgba(0,0,0,0.5)}
+.btn{width:100%;max-width:340px;padding:16px 24px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(100,160,255,0.15);border-radius:12px;text-align:center;cursor:pointer;margin-bottom:12px;transition:all 0.15s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(0.97)}
+.b1{background:rgba(60,100,200,0.25)}
+.b2{background:rgba(40,60,120,0.2)}
+.btn h2{font-size:17px;font-weight:900;color:#fff;margin:0 0 3px;text-shadow:0 1px 4px rgba(0,0,0,0.4)}
+.btn p{font-size:11px;color:rgba(150,190,255,0.5);font-weight:700;margin:0}
+.bot{font-size:10px;color:rgba(150,190,255,0.25);margin-top:12px;text-shadow:0 1px 4px rgba(0,0,0,0.4);font-weight:700;text-align:center;font-style:italic}
 </style>
-<script src="retour.js?v=6c72c050"></script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/lilita-one-latin-400-normal.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/baloo-2-latin-800-normal.woff2">
-<link rel="stylesheet" href="responsive.css?v=caca6b41">
 </head>
 <body>
-<canvas id="pre"></canvas>
-<div class="voile"></div>
+<div class="page">
+<div class="sky"></div>
 
-<div class="bloc" id="bloc">
-
-  <!-- ÉCRAN 1 : CHOIX -->
-  <div id="ecran-choix">
-    <div class="filet"></div>
-    <h1>Battle Dock</h1>
-    <div id="invit" style="display:none;margin:-4px 0 14px;padding:10px 14px;border-radius:14px;background:linear-gradient(#fff6c8,#f0c860);color:#3a1a04;font-weight:800;text-align:center;box-shadow:0 4px 0 #8a5a14,0 8px 18px rgba(0,0,0,.3);line-height:1.3">🎁 Un ami t’invite au port !<br><span style="font-weight:900;font-size:1.15em">5 000 € offerts</span> à ton arrivée</div>
-    <div class="choix-btns">
-      <button class="btn-bois" id="btn-nouveau">
-        <span class="bois-titre">Nouveau joueur</span>
-        <span class="bois-sous">Inscription</span>
-      </button>
-      <button class="btn-bois" id="btn-connecter">
-        <span class="bois-titre">Déjà inscrit ?</span>
-        <span class="bois-sous">Se connecter</span>
-      </button>
-    </div>
-    <div class="pied">But du jeu : devenir directeur du port !</div>
-  </div>
-
-  <!-- ÉCRAN 2 : FORMULAIRE, une question à la fois -->
-  <div id="ecran-form" style="display:none">
-    <div class="pas-haut">
-      <button class="rond" id="retour-choix" aria-label="Retour">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-      <div class="prog" id="prog"><i></i><i></i><i></i></div>
-    </div>
-    <div class="pas-q">
-      <small id="etiquette">Déjà inscrit</small>
-      <h2 id="question">Content de te revoir&nbsp;!</h2>
-      <div id="titre-form" hidden>Connexion</div>
-      <div class="champ" id="bloc-nom"><i>ton nom</i>
-        <input id="pseudo" maxlength="18" autocomplete="nickname" placeholder="Sans nom" enterkeyhint="next"></div>
-      <div class="champ" id="bloc-email"><i>ton adresse</i>
-        <input id="email" type="email" autocomplete="email" placeholder="toi@exemple.fr" enterkeyhint="next"></div>
-      <div class="champ" id="bloc-mdp"><i>ton mot de passe</i>
-        <input id="mdp" type="password" autocomplete="current-password" placeholder="••••••••" enterkeyhint="go">
-        <button class="oeil" id="oeil" aria-label="Afficher">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
-        </button>
-      </div>
-      <div class="aide" id="aide"></div>
-      <button class="oubli" id="oubli">Mot de passe oublié ?</button>
-      <div class="msg" id="msg"></div>
-    </div>
-    <button class="valider" id="valider"><span id="valTexte">Embarquer</span></button>
-  </div>
-
-  <!-- ÉCRAN 3 : MAINTENANCE -->
-  <div id="ecran-maintenance">
-    <div class="mt-head">
-      <div class="mt-label">BATTLE DOCK</div>
-      <div class="mt-titre">Le port ferme ses portes…<br>pour mieux les rouvrir</div>
-    </div>
-    <div class="mt-lettre">
-      <div class="mt-lettre-tag">MESSAGE DU CAPITAINE</div>
-      <p>Moussaillons,</p>
-      <p style="margin-top:10px">Le port est en travaux. On reconstruit les quais, on repeint les coques et on prépare de nouvelles batailles navales.</p>
-      <p style="margin-top:10px">Vos comptes, vos gains et votre progression sont en sécurité. Quand les portes rouvriront, tout sera là — en mieux.</p>
-      <p class="mt-sig">— Le Capitaine</p>
-    </div>
-    <div class="mt-icones">
-      <div><div class="mt-ico">🔒</div><div class="mt-ico-txt" style="color:#5dca7a">Compte safe</div></div>
-      <div><div class="mt-ico">💰</div><div class="mt-ico-txt" style="color:#ffc078">Gains gardés</div></div>
-      <div><div class="mt-ico">⚓</div><div class="mt-ico-txt" style="color:#8ba0e0">Nouveau jeu</div></div>
-    </div>
-    <button id="btn-ancien-jeu" style="margin-top:18px;padding:14px 28px;border:none;border-radius:10px;background:linear-gradient(#ffb848,#e8871e);color:#fff;font-weight:bold;font-size:16px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35);letter-spacing:.5px" onclick="location.href='jeu.html'+(window.__VJEU?('?v='+encodeURIComponent(window.__VJEU)):'')">Continuer dans l'ancien jeu</button>
-    <div class="mt-pied">Données sauvegardées — on revient bientôt</div>
-  </div>
-
+<div class="stars">
+<div class="s" style="top:3%;left:8%;width:2px;height:2px"></div>
+<div class="s" style="top:7%;left:25%;width:1px;height:1px;animation-delay:.5s"></div>
+<div class="s" style="top:4%;left:45%;width:2px;height:2px;animation-delay:1.1s"></div>
+<div class="s" style="top:9%;left:60%;width:1px;height:1px;animation-delay:.3s"></div>
+<div class="s" style="top:6%;left:80%;width:2px;height:2px;animation-delay:1.6s"></div>
+<div class="s" style="top:12%;left:15%;width:1px;height:1px;animation-delay:2s"></div>
+<div class="s" style="top:11%;left:70%;width:1px;height:1px;animation-delay:.8s"></div>
+<div class="s" style="top:2%;left:92%;width:1px;height:1px;animation-delay:1.3s"></div>
+<div class="s" style="top:15%;left:38%;width:2px;height:2px;animation-delay:.6s"></div>
+<div class="s" style="top:8%;left:52%;width:1px;height:1px;animation-delay:1.9s"></div>
+<div class="s" style="top:14%;left:88%;width:1px;height:1px;animation-delay:.2s"></div>
+<div class="s" style="top:5%;left:35%;width:1px;height:1px;animation-delay:2.3s"></div>
 </div>
 
-<script>/* LE PARRAINAGE : le lien d'un ami (?p=code) est gardé jusqu'à l'entrée dans le jeu,
-   où le serveur le vérifie et verse la prime de bienvenue */
-(()=>{const c=((new URLSearchParams(location.search).get('p')||'').toLowerCase().match(/^[0-9a-f]{8}/)||[''])[0];if(c){try{if(!localStorage.getItem('bd_parrain_fini'))localStorage.setItem('bd_parrain',c);}catch(x){}const v=document.getElementById('invit');if(v)v.style.display='';}})();</script>
-<script type="module">import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const sb=createClient('https://zpfkekiavlfphialvphi.supabase.co',
-'sb_publishable__dfR2lEOwKjhhtavvJEvGw_KVACZnHP');
-const $=id=>document.getElementById(id);
-let mode='co';
-const afficher=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg on '+(k||'');};
-const cacher=()=>{$('msg').className='msg';$('msg').textContent='';};
-/* LES ÉTAPES : l'inscription pose une question à la fois, la connexion tient sur un écran */
-const ETAPES={in:[
-  {bloc:'bloc-nom',q:'Comment on t’appelle\u00a0?',aide:'C’est le nom que verront les autres dockers.'},
-  {bloc:'bloc-email',q:'Quelle est ton adresse\u00a0?',aide:'Elle sert seulement à retrouver ton compte.'},
-  {bloc:'bloc-mdp',q:'Choisis un mot de passe',aide:'8 caractères minimum.'}]};
-let etape=0;
-function montrerEtape(){
-const co=mode==='co',E=ETAPES.in[etape];
-$('ecran-form').classList.toggle('duo',co);
-$('prog').style.visibility=co?'hidden':'visible';
-[...$('prog').children].forEach((b,i)=>b.classList.toggle('on',!co&&i<=etape));
-$('etiquette').textContent=co?'Déjà inscrit':'Nouveau joueur · '+(etape+1)+' sur 3';
-$('question').textContent=co?'Content de te revoir\u00a0!':E.q;
-$('aide').textContent=co?'':E.aide;
-$('bloc-nom').style.display=!co&&etape===0?'':'none';
-$('bloc-email').style.display=co||etape===1?'':'none';
-$('bloc-mdp').style.display=co||etape===2?'':'none';
-$('oubli').style.display=co?'block':'none';
-$('valTexte').textContent=co?'Embarquer':(etape<2?'Continuer':'Rejoindre le port');
-$('mdp').autocomplete=co?'current-password':'new-password';
-const champ=co?($('email').value?$('mdp'):$('email')):$(E.bloc).querySelector('input');
-setTimeout(()=>{try{champ.focus({preventScroll:true});}catch(x){}},60);
-}
-function montrerForm(m){
-mode=m;etape=0;cacher();
-$('ecran-choix').style.display='none';
-$('ecran-form').style.display='';
-$('titre-form').textContent=m==='co'?'Connexion':'Inscription';
-montrerEtape();
-}
-function montrerChoix(){
-cacher();
-$('ecran-form').style.display='none';
-$('ecran-choix').style.display='';
-}
-$('btn-nouveau').onclick=()=>montrerForm('in');
-$('btn-connecter').onclick=()=>{
-sb.auth.getSession().then(({data})=>{if(data&&data.session)allerAuJeu();else montrerForm('co');});
-};
-$('retour-choix').onclick=()=>{cacher();if(mode==='in'&&etape>0){etape--;montrerEtape();}else montrerChoix();};
-$('oeil').onclick=()=>{const c=$('mdp');c.type=c.type==='password'?'text':'password';};
-$('valider').onclick=async()=>{
-const email=$('email').value.trim(), mdp=$('mdp').value, nom=$('pseudo').value.trim()||'Sans nom';
-/* inscription : on avance d'une question tant qu'on n'est pas au bout */
-if(mode==='in'&&etape<2){
-  if(etape===1&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return afficher('Cette adresse ne semble pas complète.','err');
-  cacher();etape++;montrerEtape();return;}
-if(!email||!mdp)return afficher('Il manque l’adresse ou le mot de passe.','err');
-if(mode==='in'&&mdp.length<8)return afficher('Le mot de passe doit faire au moins 8 caractères.','err');
-const b=$('valider');b.disabled=true;const av=b.textContent;b.textContent='Un instant…';cacher();
-try{
-if(mode==='co'){
-const {error}=await sb.auth.signInWithPassword({email,password:mdp});
-if(error)throw error;allerAuJeu();
-}else{
-const {data,error}=await sb.auth.signUp({email,password:mdp,options:{data:{nom}}});
-if(error)throw error;
-try{localStorage.setItem('bdl.nom',nom);}catch(x){}
-if(data.session){allerAuJeu();return;}
-montrerForm('co');
-afficher('Compte créé. Confirme ton adresse par e-mail, puis reviens.','ok');
-}
-}catch(err){
-const t=(err&&err.message)||'';
-afficher(/Invalid login/i.test(t)?'Adresse ou mot de passe incorrect.':
-/already registered/i.test(t)?'Cette adresse a déjà un survivant.':
-'Ça n’a pas marché : '+t,'err');
-}finally{b.disabled=false;b.textContent=av;}
-};
-$('oubli').onclick=async()=>{
-const email=$('email').value.trim();
-if(!email)return afficher('Écris ton adresse, je t’envoie un lien.','err');
-const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
-afficher(error?('Échec : '+error.message):'Lien de réinitialisation envoyé.',error?'err':'ok');
-};
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&$('ecran-form').style.display!=='none')$('valider').click();});
-/* LA RECONNEXION DEMANDEE PAR UNE SALLE. Le casino ou l'arcade envoyaient ici
-   un joueur dont la session ne passait plus ; mais l'accueil voyait encore
-   une session dans le téléphone et le renvoyait aussitôt sur le port. Le
-   joueur tournait en rond : « ça me remet sur le port ». Avec ?reco=1, on
-   efface la session locale, on montre le formulaire, et après la connexion
-   on le ramène dans la salle d'où il venait. */
-const Q=new URLSearchParams(location.search);
+<canvas id="cv"></canvas>
 
-const RECO=Q.get('reco')==='1';
-const RETOUR=(()=>{const r=Q.get('retour')||'';return /^[a-z_]+\.html$/.test(r)?r:'';})();
-/* RETOUR — si le joueur vient d'une salle, on le ramène là-bas */
-if(RETOUR){window.allerAuJeu=function(){location.href=RETOUR+'?v='+encodeURIComponent(window.__VJEU||Date.now());};}
-if(RECO){try{sb.auth.signOut({scope:'local'});}catch(x){}
-  montrerForm('co');
-  try{afficher('Reconnecte-toi : même adresse, même mot de passe. Tu reviens ensuite où tu étais.','ok');}catch(x){}}
-/* sans ?reco, on reste sur l'écran de choix — la session sera
-   vérifiée au clic sur « Se connecter » */</script>
-<script>const $=(i)=>document.getElementById(i);
-/* ================= LE PORT AU LEVER DU JOUR =================
-   Le décor de l'accueil est dessiné à la grille, comme les écrans de
-   chargement du jeu : un « pixel » vaut U points, et U grandit avec
-   l'écran, si bien que l'image reste franche du téléphone à la tablette,
-   debout comme couchée. Un seul canvas (#pre) redessine tout chaque
-   frame ; translate() sub-pixel rend les dérives fluides. */
-function al(n){var v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);}
-function Pix(g,U){return function(x,y,w,h,c){if(w<=0||h<=0)return;g.fillStyle=c;
-  g.fillRect(Math.round(x)*U,Math.round(y)*U,Math.max(1,Math.round(w))*U,Math.max(1,Math.round(h))*U);};}
-function disque(P,cx,cy,r,c){for(var y=-r;y<=r;y++){var w=Math.round(Math.sqrt(Math.max(0,r*r-y*y)));if(w>0)P(cx-w,cy+y,w*2,1,c);}}
-function ciel(P,Wu,hz,B){
-  for(var i=0;i<B.length;i++){var y0=Math.round(hz*i/B.length),y1=Math.round(hz*(i+1)/B.length);
-    P(0,y0,Wu,y1-y0,B[i]);
-    if(i)for(var x=0;x<Wu;x++)if(al(x*3.1+i*7)<0.42)P(x,y0,1,1,B[i-1]);}}
-function soleil(P,cx,cy,r){
-  for(var k=3;k>=1;k--)disque(P,cx,cy,r+k*Math.max(1,Math.round(r*0.5)),'rgba(255,214,140,'+[0.10,0.18,0.30][k-1]+')');
-  disque(P,cx,cy,r,'#ffe49a');disque(P,cx,cy,r-Math.max(1,Math.round(r*0.3)),'#fff6d8');}
-function nuage(P,x,y,s,c){[[0,1,4,1],[1,0,3,1],[-1,2,7,1],[0,3,5,1]].forEach(function(f){P(x+f[0]*s,y+f[1]*s,f[2]*s,f[3]*s,c);});}
-function mouettes(P,Wu,Hu,s){
-  for(var b=0;b<5;b++){var x=Math.round(Wu*(0.14+b*0.14)),y=Math.round(Hu*(0.10+al(b*3)*0.10));
-    P(x-2*s,y,s,s,'#fbf6ec');P(x-s,y-s,s,s,'#fbf6ec');P(x,y,s,s,'#fbf6ec');P(x+s,y-s,s,s,'#fbf6ec');P(x+2*s,y,s,s,'#fbf6ec');}}
-function mer(P,Wu,hz,bas,s){
-  var B=['#4e7fa8','#44749c','#3b6890','#325c84','#2a5178'];
-  for(var i=0;i<B.length;i++){var y0=hz+Math.round((bas-hz)*i/B.length),y1=hz+Math.round((bas-hz)*(i+1)/B.length);
-    P(0,y0,Wu,y1-y0,B[i]);}
-  P(0,hz,Wu,Math.max(1,s),'#9ec8e0');
-  for(var k=0;k<90;k++){var t=al(k*7.3),x=Math.round(al(k*2.1)*Wu),
-      y=hz+Math.round(Math.pow(t,1.5)*(bas-hz)),L=Math.max(1,Math.round(1+t*4*s));
-    P(x,y,L,Math.max(1,Math.round(s*0.7)),t<0.5?'rgba(220,240,250,.45)':'rgba(255,255,255,.28)');}}
-function colline(P,Wu,hz,s){
-  /* deux plans : la crête lointaine, puis la colline de la Garde */
-  var pas=Math.max(2,Math.round(Wu/30));
-  for(var x=0;x<Wu;x+=pas){var h=Math.round(Math.abs(Math.sin((x/Wu)*3.4+2.1))*s*3)+s;
-    P(x,hz-h,pas,h+2,'#7c7f86');P(x,hz-h,pas,1,'#93959c');}
-  for(var x=0;x<Wu;x+=pas){var h=Math.round(Math.pow(Math.max(0,Math.sin((x/Wu)*2.2+0.55)),1.6)*s*7)+s;
-    P(x,hz-h,pas,h+2,'#5f6e4c');P(x,hz-h,pas,Math.max(1,Math.round(s*0.6)),'#7a8a5e');
-    if(al(x*1.7)<0.22)P(x,hz-h+Math.round(s*0.8),pas,Math.max(1,Math.round(s*0.5)),'#4e5c3e');}}
-function ndg(P,x,sol,s){
-  /* Notre-Dame de la Garde : le soubassement, la nef, le clocher, la Bonne Mère */
-  /* soubassement fort massif */
-  P(x-11*s,sol-6*s,22*s,6*s,'#6e7064');P(x-11*s,sol-6*s,22*s,s,'#8d8f80');
-  P(x-11*s,sol-4*s,s,4*s,'#8d8f80');P(x+10*s,sol-4*s,s,4*s,'#8d8f80');
-  /* nef avec bandes byzantines */
-  for(var r=0;r<6;r++)P(x-8*s,sol-12*s+r*s,16*s,s,r%2?'#b8b0a0':'#e8e2d2');
-  P(x-8*s,sol-12*s,8*s,6*s,'#f2ece0');
-  /* arches nef */
-  P(x-6*s,sol-10*s,2*s,2*s,'#7a7568');P(x-3*s,sol-10*s,2*s,2*s,'#7a7568');
-  P(x,sol-10*s,2*s,2*s,'#7a7568');P(x+3*s,sol-10*s,2*s,2*s,'#7a7568');
-  /* toit nef */
-  P(x-9*s,sol-13*s,18*s,s,'#9a5530');
-  /* contreforts */
-  P(x-8*s,sol-12*s,s,6*s,'#c0b8a4');P(x+7*s,sol-12*s,s,6*s,'#c0b8a4');
-  /* clocher avec bandes */
-  for(var r=0;r<16;r++)P(x-3*s,sol-29*s+r*s,6*s,s,r%2?'#b8b0a0':'#e8e2d2');
-  P(x-3*s,sol-29*s,3*s,16*s,'#f2ece0');
-  /* fenêtres géminées */
-  P(x-s,sol-27*s,s,2*s,'#6b6f66');P(x+s,sol-27*s,s,2*s,'#6b6f66');
-  P(x-s,sol-23*s,s,2*s,'#6b6f66');P(x+s,sol-23*s,s,2*s,'#6b6f66');
-  P(x-s,sol-19*s,s,2*s,'#6b6f66');P(x+s,sol-19*s,s,2*s,'#6b6f66');
-  /* corniche */
-  P(x-4*s,sol-30*s,8*s,s,'#b85e3a');
-  /* coupole dorée */
-  P(x-2*s,sol-32*s,4*s,2*s,'#dab640');P(x-s,sol-33*s,2*s,s,'#f0cf6a');
-  P(x,sol-34*s,s,s,'#f6dc8c');
-  /* piédestal */
-  P(x,sol-35*s,s,s,'#d4c490');
-  /* Bonne Mère stylisée */
-  P(x,sol-39*s,s,4*s,'#daa520');P(x,sol-40*s,s,s,'#f0cf6a');
-  P(x+s,sol-38*s,s,s,'#daa520');P(x-s,sol-39*s,s,s,'#daa520');
-  P(x,sol-41*s,s,s,'#fff0b0');}
-function quai(P,Wu,y,Hu,s){
-  P(0,y,Wu,Hu-y,'#8a8276');
-  for(var r=0;r<Math.ceil((Hu-y)/(2*s));r++){var yy=y+r*2*s;
-    for(var x=(r%2?-s:0);x<Wu;x+=4*s){P(x,yy,4*s-1,2*s-1,r%2?'#938b7e':'#89806f');
-      P(x,yy,4*s-1,Math.max(1,Math.round(s*0.5)),r%2?'#a79e8e':'#9a9183');}}
-  P(0,y,Wu,Math.max(1,s),'#b3a996');P(0,y-Math.max(1,s),Wu,Math.max(1,s),'#5e5950');}
-function bitte(P,x,sol,s){P(x-s,sol-3*s,2*s,3*s,'#3b3f44');P(x-2*s,sol-4*s,4*s,2*s,'#4a4f55');P(x-2*s,sol-4*s,4*s,s,'#646a71');}
-function bateau(P,x,flot,s,coul){
-  P(x-9*s,flot-3*s,18*s,3*s,coul||'#b8442e');P(x-9*s,flot-3*s,18*s,s,'#d6604a');
-  P(x-8*s,flot,16*s,s,'#2a2f34');
-  P(x-4*s,flot-7*s,8*s,4*s,'#f2ebdb');P(x-4*s,flot-7*s,8*s,s,'#fbf6ea');
-  P(x-3*s,flot-6*s,2*s,2*s,'#3a7ab4');P(x+s,flot-6*s,2*s,2*s,'#3a7ab4');
-  P(x+5*s,flot-13*s,s,10*s,'#8a5a30');P(x+5*s,flot-14*s,s,s,'#e8c860');
-  P(x-9*s,flot-4*s,18*s,s,'#1f2428');}
-function grue(P,x,sol,s){
-  P(x-3*s,sol-2*s,6*s,2*s,'#4a4f55');
-  P(x-s,sol-16*s,2*s,14*s,'#d8a030');P(x-s,sol-16*s,s,14*s,'#f0bc50');
-  P(x-8*s,sol-17*s,16*s,s,'#d8a030');P(x-8*s,sol-18*s,3*s,s,'#b8841c');
-  P(x+6*s,sol-17*s,s,5*s,'#8a6a2a');P(x+5*s,sol-12*s,3*s,2*s,'#4a4f55');
-  for(var k=0;k<6;k++)P(x-7*s+k*2*s,sol-16*s,s,s,'#b8841c');}
-function phare(P,x,sol,s){
-  P(x-2*s,sol-12*s,4*s,12*s,'#f2ebdb');
-  for(var k=0;k<3;k++)P(x-2*s,sol-11*s+k*4*s,4*s,2*s,'#c8402e');
-  P(x-3*s,sol-14*s,6*s,2*s,'#3b3f44');P(x-2*s,sol-16*s,4*s,2*s,'#ffe49a');P(x-3*s,sol-17*s,6*s,s,'#3b3f44');}
-function cargo(P,x,flot,s){
-  P(x-14*s,flot-4*s,28*s,4*s,'#2f4a6a');P(x-14*s,flot-4*s,28*s,s,'#3d5e82');
-  P(x+6*s,flot-10*s,6*s,6*s,'#e8e2d4');P(x+7*s,flot-12*s,2*s,2*s,'#c8402e');
-  for(var k=0;k<6;k++)P(x-12*s+k*3*s,flot-7*s,3*s-s*0.4,3*s,['#c8402e','#d8a030','#3a7ab4','#4f9434'][k%4]);}
-function caisses(P,x,sol,s){
-  P(x-5*s,sol-4*s,5*s,4*s,'#a5764a');P(x-5*s,sol-4*s,5*s,s,'#bb8a58');
-  P(x-5*s,sol-2*s,5*s,Math.max(1,Math.round(s*0.6)),'#8a5a30');
-  P(x,sol-5*s,5*s,5*s,'#96683c');P(x,sol-5*s,5*s,s,'#ac7c4c');
-  P(x,sol-3*s,5*s,Math.max(1,Math.round(s*0.6)),'#7a4e28');
-  P(x-3*s,sol-7*s,4*s,3*s,'#b85e3a');P(x-3*s,sol-7*s,4*s,s,'#d07a4e');}
-function tonneau(P,x,sol,s){
-  P(x-2*s,sol-5*s,4*s,5*s,'#8a5a30');P(x-2*s,sol-5*s,s,5*s,'#a5764a');
-  P(x-2*s,sol-4*s,4*s,Math.max(1,Math.round(s*0.7)),'#5e5950');
-  P(x-2*s,sol-2*s,4*s,Math.max(1,Math.round(s*0.7)),'#5e5950');
-  P(x-2*s,sol-5*s,4*s,Math.max(1,Math.round(s*0.6)),'#b3a996');}
-function jetee(P,x,y,s){
-  P(x-6*s,y,12*s,4*s,'#8a8276');P(x-6*s,y,12*s,Math.max(1,s),'#b3a996');
-  for(var k=0;k<4;k++)P(x-6*s+k*3*s,y+s,3*s-1,3*s,k%2?'#938b7e':'#89806f');}
-function scenePort(g,W,H,part,t){
-  t=t||0;
-  var U=Math.max(2,Math.round(Math.min(W,H)/170)),Wu=Math.ceil(W/U),Hu=Math.ceil(H/U),P=Pix(g,U);
-  var bas=Math.round(Hu*(part||1));
-  var hz=Math.round(bas*0.46);
-  var s=Math.max(1,Math.round(Math.min(Wu,bas)/48));
-  ciel(P,Wu,hz,['#2d3f74','#48548f','#7b61a0','#b06c95','#d8826e','#f0a05e','#ffc078','#ffd9a0']);
-  /* soleil — DERRIÈRE les collines */
-  var rise=Math.min(1,t/45);
-  var sunY=hz-Math.round(Hu*0.07)-Math.round(rise*Hu*0.06);
-  soleil(P,Math.round(Wu*0.74),sunY,Math.max(3,Math.round(Hu*0.055)));
-  colline(P,Wu,hz,s);
-  ndg(P,Math.round(Wu*0.30),hz-Math.round(s*4.2),Math.max(1,Math.round(s*0.52)));
-  /* nuages — dérive sub-pixel via translate */
-  var envel=(Wu+20)*U;
-  var d1=(t*0.4)*U,d2=(t*0.2)*U,m1=d1%envel,m2=d2%envel;
-  var nx1=Math.round(Wu*0.12),ny1=Math.round(Hu*0.10),ns1=Math.max(1,Math.round(s*0.9));
-  g.save();g.translate(m1,0);nuage(P,nx1,ny1,ns1,'rgba(255,238,220,.65)');g.restore();
-  g.save();g.translate(m1-envel,0);nuage(P,nx1,ny1,ns1,'rgba(255,238,220,.65)');g.restore();
-  var nx2=Math.round(Wu*0.56),ny2=Math.round(Hu*0.06),ns2=Math.max(1,Math.round(s*0.6));
-  g.save();g.translate(m2,0);nuage(P,nx2,ny2,ns2,'rgba(255,238,220,.5)');g.restore();
-  g.save();g.translate(m2-envel,0);nuage(P,nx2,ny2,ns2,'rgba(255,238,220,.5)');g.restore();
-  var qy=hz+Math.round((bas-hz)*0.62);
-  mer(P,Wu,hz,qy,Math.max(1,Math.round(s*0.6)));
-  /* bateaux — tangage sub-pixel via translate */
-  var bob1=Math.sin(t*0.5)*U*1.2;
-  g.save();g.translate(0,bob1);
-  bateau(P,Math.round(Wu*0.17),qy-Math.round(s*0.5),Math.max(1,Math.round(s*0.8)),'#b8442e');
-  g.restore();
-  cargo(P,Math.round(Wu*0.72),hz+Math.round((qy-hz)*0.24),Math.max(1,Math.round(s*0.40)));
-  var bob2=Math.sin(t*0.6+1)*U*1;
-  g.save();g.translate(0,bob2);
-  bateau(P,Math.round(Wu*0.88),qy-Math.round(s*1.4),Math.max(1,Math.round(s*0.6)),'#2f6a8a');
-  g.restore();
-  jetee(P,Math.round(Wu*0.09),hz+Math.round(s*0.5),Math.max(1,Math.round(s*0.5)));
-  phare(P,Math.round(Wu*0.09),hz+Math.round(s*0.5),Math.max(1,Math.round(s*0.5)));
-  quai(P,Wu,qy,bas,Math.max(1,Math.round(s*0.8)));
-  grue(P,Math.round(Wu*0.62),qy+Math.round(s*1.2),Math.max(1,Math.round(s*0.7)));
-  bitte(P,Math.round(Wu*0.12),qy+Math.round(s*3),Math.max(1,Math.round(s*0.7)));
-  bitte(P,Math.round(Wu*0.50),qy+Math.round(s*3),Math.max(1,Math.round(s*0.7)));
-  bitte(P,Math.round(Wu*0.88),qy+Math.round(s*3),Math.max(1,Math.round(s*0.7)));
-  caisses(P,Math.round(Wu*0.24),qy+Math.round(s*2.2),Math.max(1,Math.round(s*0.55)));
-  tonneau(P,Math.round(Wu*0.33),qy+Math.round(s*2.4),Math.max(1,Math.round(s*0.5)));
-  tonneau(P,Math.round(Wu*0.36),qy+Math.round(s*2.8),Math.max(1,Math.round(s*0.5)));
-  caisses(P,Math.round(Wu*0.76),qy+Math.round(s*2.6),Math.max(1,Math.round(s*0.5)));
-  var lg=g.createLinearGradient(0,0,0,bas*U);
-  lg.addColorStop(0,'rgba(10,14,40,.26)');lg.addColorStop(.5,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(20,16,6,.30)');
-  g.fillStyle=lg;g.fillRect(0,0,W,bas*U);}
+<div class="ui">
+<div class="sp1"></div>
+<div class="sub">Les quais de Marseille</div>
+<div class="ti">Battledock :<br><span>Super Heros</span></div>
+<div class="ti2">DEVIENS UNE LEGENDE</div>
+<div class="btn b1"><h2>Nouveau heros</h2><p>Creer ton personnage</p></div>
+<div class="btn b2"><h2>Deja un heros ?</h2><p>Se connecter</p></div>
+<div class="bot">"Cette ville a besoin de nous"</div>
+<div class="sp2"></div>
+</div>
+</div>
 
-const cv=$('pre');
-let gCtx=null,cW=0,cH=0,cDpr=1;
-function dimensionner(){
- cDpr=Math.min(2,window.devicePixelRatio||1);
- cW=innerWidth;cH=innerHeight;
- cv.width=Math.round(cW*cDpr);cv.height=Math.round(cH*cDpr);
- gCtx=cv.getContext('2d');gCtx.setTransform(cDpr,0,0,cDpr,0,0);
+<script>
+if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
+if(window.caches){caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}
+
+var cv=document.getElementById('cv'),cx=cv.getContext('2d'),W,H,t=0;
+cv.style.position='absolute';cv.style.bottom='0';cv.style.left='0';cv.style.width='100%';cv.style.height='100%';
+cv.style.imageRendering='pixelated';
+
+function resize(){W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight}
+resize();window.addEventListener('resize',function(){resize()});
+
+var SX,SY;
+function sc(){SX=W/380;SY=H/820}
+
+function px(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.floor(x*SX),Math.floor(y*SY),Math.ceil(w*SX)+1,Math.ceil(h*SY)+1)}
+
+function moonGlow(){
+cx.fillStyle='rgba(180,200,255,0.03)';
+cx.beginPath();cx.arc(300*SX,180*SY,80*SX,0,Math.PI*2);cx.fill();
+cx.fillStyle='rgba(180,200,255,0.06)';
+cx.beginPath();cx.arc(300*SX,180*SY,45*SX,0,Math.PI*2);cx.fill();
+cx.fillStyle='rgba(220,230,255,0.7)';
+cx.beginPath();cx.arc(300*SX,180*SY,30*SX,0,Math.PI*2);cx.fill();
+cx.fillStyle='rgba(200,215,245,0.5)';
+cx.beginPath();cx.arc(304*SX,177*SY,28*SX,0,Math.PI*2);cx.fill();
+cx.fillStyle='rgba(180,195,230,0.3)';
+cx.beginPath();cx.arc(292*SX,186*SY,8*SX,0,Math.PI*2);cx.fill();
+cx.fillStyle='rgba(160,175,210,0.2)';
+cx.beginPath();cx.arc(310*SX,172*SY,5*SX,0,Math.PI*2);cx.fill();
 }
-function dessiner(t){
- if(!gCtx)return;
- gCtx.clearRect(0,0,cW,cH);gCtx.imageSmoothingEnabled=false;
- scenePort(gCtx,cW,cH,1,t);
+
+function bld(x,y,w,h,c,wc){
+px(x,y,w,h,c);
+px(x,y,w,2,'rgba(255,255,255,0.03)');
+var cols=Math.floor((w-6)/11);
+var rows=Math.floor((h-8)/13);
+for(var r=0;r<rows;r++){for(var col=0;col<cols;col++){
+var wx=x+4+col*11,wy=y+5+r*13;
+var v=Math.sin(wx*0.7+wy*1.1+t*0.005);
+if(v>0.6)px(wx,wy,7,7,'rgba(255,220,120,0.4)');
+else if(v>0.2)px(wx,wy,7,7,wc||'rgba(80,120,180,0.15)');
+else px(wx,wy,7,7,'rgba(0,0,0,0.15)');
+}}
 }
-let t0=0;
-function boucle(ts){if(!t0)t0=ts;dessiner((ts-t0)/1000);requestAnimationFrame(boucle);}
-let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(dimensionner,120);});
-dimensionner();requestAnimationFrame(boucle);</script>
 
-<!-- (écran maintenance retiré — jeu rouvert) -->
+function buildings(){
+// far layer
+bld(-5,420,50,400,'#0c1225','rgba(60,90,140,0.08)');
+bld(50,390,55,430,'#0a1020','rgba(60,90,140,0.08)');
+bld(110,430,40,390,'#0c1225','rgba(60,90,140,0.08)');
+bld(180,380,60,440,'#0a1020','rgba(60,90,140,0.08)');
+bld(245,410,50,410,'#0c1225','rgba(60,90,140,0.08)');
+bld(300,370,45,450,'#0a1020','rgba(60,90,140,0.08)');
+bld(350,400,35,420,'#0c1225','rgba(60,90,140,0.08)');
 
+// close layer
+bld(-5,500,55,320,'#101830');
+bld(55,470,50,350,'#0e1528');
+bld(110,520,45,300,'#101830');
+bld(160,460,55,360,'#0e1528');
+bld(220,490,48,330,'#101830');
+bld(273,450,52,370,'#0e1528');
+bld(330,480,55,340,'#101830');
+}
+
+function rooftops(){
+// antennes
+px(30,498,2,20,'#1a2540');px(29,495,4,4,'rgba(255,40,40,0.6)');
+px(185,458,2,25,'#1a2540');px(184,455,4,4,'rgba(255,40,40,0.5)');
+px(310,448,2,30,'#1a2540');px(309,445,4,4,'rgba(255,40,40,0.7)');
+// water tanks
+px(70,465,14,10,'#141e35');px(72,462,10,4,'#1a2540');
+px(240,485,14,10,'#141e35');px(242,482,10,4,'#1a2540');
+}
+
+function ground(){
+px(0,720,380,100,'#0a0e1a');
+px(0,718,380,4,'#141e35');
+// street
+px(0,740,380,80,'#0e1220');
+// street lines
+px(20,758,30,2,'rgba(255,200,50,0.15)');
+px(80,758,30,2,'rgba(255,200,50,0.15)');
+px(140,758,30,2,'rgba(255,200,50,0.15)');
+px(200,758,30,2,'rgba(255,200,50,0.15)');
+px(260,758,30,2,'rgba(255,200,50,0.15)');
+px(320,758,30,2,'rgba(255,200,50,0.15)');
+// sidewalk
+px(0,730,380,12,'#121828');
+// lampadaires
+[[60,680],[190,682],[320,678]].forEach(function(l){
+px(l[0],l[1],3,52,'#1a2540');
+px(l[0]-4,l[1],11,3,'#1a2540');
+px(l[0]-3,l[1]+3,4,3,'rgba(255,200,100,0.5)');
+px(l[0]+5,l[1]+3,4,3,'rgba(255,200,100,0.5)');
+cx.fillStyle='rgba(255,200,100,0.03)';
+cx.beginPath();cx.arc((l[0]+1)*SX,(l[1]+10)*SY,20*SX,0,Math.PI*2);cx.fill();
+});
+}
+
+function hero(){
+var hx=190,hy=640;
+var bob=Math.sin(t*0.04)*3;
+hy+=bob;
+// cape
+px(hx-8,hy-15,36,55,'#cc1133');
+px(hx-6,hy+20,32,20,'#aa0e2a');
+px(hx-4,hy+35,10,8,'#aa0e2a');
+px(hx+14,hy+35,10,8,'#aa0e2a');
+// boots
+px(hx+2,hy+30,8,10,'#cc1133');
+px(hx+10,hy+30,8,10,'#cc1133');
+// legs
+px(hx+3,hy+15,7,18,'#1a2a88');
+px(hx+10,hy+15,7,18,'#1a2a88');
+// torso
+px(hx+1,hy-10,18,28,'#2244cc');
+px(hx+2,hy-8,16,2,'rgba(255,255,255,0.08)');
+// emblem
+px(hx+7,hy-4,6,8,'#ffcc22');
+px(hx+8,hy-3,4,6,'#ffaa00');
+// arms
+px(hx-4,hy-8,6,22,'#2244cc');
+px(hx+18,hy-8,6,22,'#2244cc');
+// hands
+px(hx-4,hy+12,5,5,'#e8c8a0');
+px(hx+19,hy+12,5,5,'#e8c8a0');
+// head
+px(hx+3,hy-24,14,16,'#e8c8a0');
+// mask
+px(hx+3,hy-24,14,10,'#2244cc');
+// eyes
+px(hx+5,hy-19,4,3,'#fff');
+px(hx+11,hy-19,4,3,'#fff');
+px(hx+6,hy-18,2,2,'#111');
+px(hx+12,hy-18,2,2,'#111');
+// hair
+px(hx+3,hy-26,14,4,'#3a2a1a');
+// wind effect on cape
+var w=Math.sin(t*0.06)*2;
+px(hx-10+w,hy+25,6,15,'#aa0e2a');
+px(hx+24-w,hy+25,6,15,'#aa0e2a');
+}
+
+function cityGlow(){
+cx.fillStyle='rgba(40,80,180,0.02)';
+cx.fillRect(0,Math.floor(H*0.5),W,Math.floor(H*0.5));
+// window reflections on ground
+[[40,745],[110,748],[250,746],[330,747]].forEach(function(r){
+px(r[0],r[1],8,2,'rgba(255,200,100,0.04)');
+});
+}
+
+function searchlight(){
+var angle=Math.sin(t*0.008)*0.4;
+var bx=100,by=445;
+cx.save();
+cx.translate(bx*SX,by*SY);
+cx.rotate(angle-0.8);
+cx.fillStyle='rgba(255,255,200,0.015)';
+cx.beginPath();cx.moveTo(0,0);cx.lineTo(-40*SX,-300*SY);cx.lineTo(40*SX,-300*SY);cx.closePath();cx.fill();
+cx.restore();
+}
+
+function render(){
+t++;
+cx.clearRect(0,0,W,H);
+sc();
+moonGlow();
+searchlight();
+buildings();
+rooftops();
+ground();
+cityGlow();
+hero();
+requestAnimationFrame(render);
+}
+render();
+</script>
 </body>
 </html>
