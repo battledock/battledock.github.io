@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Battledock : Parodie</title>
+<title>DockCrush</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
@@ -11,30 +12,19 @@ body{background:#0a0a1a;font-family:sans-serif}
 .page{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .bg{position:absolute;inset:0;background:linear-gradient(135deg,#1a0a2e 0%,#0a1a3a 50%,#1a0a2e 100%)}
 .hearts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.h{position:absolute;color:rgba(255,80,120,0.06);font-size:30px;animation:fall linear infinite}
+.h{position:absolute;color:rgba(255,80,120,0.06);animation:fall linear infinite}
 @keyframes fall{0%{transform:translateY(-40px) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(110vh) rotate(360deg);opacity:0}}
 
-.ui{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;flex:1;padding:0 24px;justify-content:center}
-.sp1{flex:1}
-.sp2{flex:.12}
+.ui{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;flex:1;padding:0 24px;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ui::-webkit-scrollbar{display:none}
+.sp1{flex:1;min-height:20px}
+.sp2{flex:.1;min-height:15px}
 
-.logo{position:relative;margin-bottom:6px}
-.logo-fire{font-size:40px;text-align:center;margin-bottom:-10px;filter:drop-shadow(0 0 20px rgba(255,80,60,0.3))}
+.sub{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:5px;text-transform:uppercase;margin-bottom:6px;font-weight:700;text-align:center}
 .ti{font-size:38px;font-weight:900;text-align:center;line-height:1.1;margin-bottom:4px}
 .ti .dock{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,0.3)}
 .ti .tinder{background:linear-gradient(135deg,#ff6b6b,#ee5a24,#ff6348);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.sub{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:5px;text-transform:uppercase;margin-bottom:6px;font-weight:700;text-align:center}
 .tagline{font-size:12px;color:rgba(255,150,150,0.5);font-weight:700;text-align:center;margin-bottom:30px;font-style:italic}
-
-.btn{width:100%;max-width:340px;padding:16px 24px;border-radius:14px;text-align:center;cursor:pointer;margin-bottom:12px;transition:all .15s;-webkit-tap-highlight-color:transparent;border:none}
-.btn:active{transform:scale(.97)}
-.btn-main{background:linear-gradient(135deg,#ff6b6b,#ee5a24);box-shadow:0 4px 20px rgba(255,80,60,0.3)}
-.btn-sec{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1)}
-.btn h2{font-size:17px;font-weight:900;color:#fff;margin:0 0 3px}
-.btn p{font-size:11px;color:rgba(255,255,255,0.5);font-weight:700;margin:0}
-.btn-main p{color:rgba(255,255,255,0.7)}
-
-.bot{font-size:9px;color:rgba(255,255,255,0.2);margin-top:16px;font-weight:700;text-align:center;font-style:italic;line-height:1.5}
 
 .preview{display:flex;gap:12px;justify-content:center;margin-bottom:24px}
 .card-mini{width:70px;height:95px;border-radius:10px;overflow:hidden;position:relative;box-shadow:0 4px 15px rgba(0,0,0,0.3)}
@@ -44,6 +34,33 @@ body{background:#0a0a1a;font-family:sans-serif}
 .cm-bg{position:absolute;inset:0}
 .cm-name{position:absolute;bottom:0;left:0;right:0;padding:4px;background:linear-gradient(0deg,rgba(0,0,0,0.7),transparent);font-size:7px;font-weight:800;color:#fff}
 .cm-age{color:rgba(255,255,255,0.6);font-weight:600}
+
+.btn{width:100%;max-width:340px;padding:16px 24px;border-radius:14px;text-align:center;cursor:pointer;margin-bottom:12px;transition:all .15s;-webkit-tap-highlight-color:transparent;border:none}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(135deg,#ff6b6b,#ee5a24);box-shadow:0 4px 20px rgba(255,80,60,0.3)}
+.btn-sec{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1)}
+.btn h2{font-size:17px;font-weight:900;color:#fff;margin:0 0 3px}
+.btn p{font-size:11px;color:rgba(255,255,255,0.5);font-weight:700;margin:0}
+.btn-main p{color:rgba(255,255,255,0.7)}
+
+.bot{font-size:9px;color:rgba(255,255,255,0.2);margin-top:16px;font-weight:700;text-align:center;font-style:italic;line-height:1.5;margin-bottom:20px}
+
+/* FORMS */
+.box{width:100%;max-width:340px;background:rgba(10,10,30,0.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,80,100,0.1);border-radius:14px;padding:24px 20px;display:none}
+.box.show{display:block}
+.box h3{font-size:20px;font-weight:900;margin-bottom:16px;text-align:center}
+.box label{display:block;font-size:9px;color:rgba(255,150,150,0.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;font-weight:700}
+.box input{width:100%;padding:11px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,80,100,0.12);border-radius:8px;color:#fff;font-size:14px;margin-bottom:12px;font-family:sans-serif}
+.box input:focus{outline:none;border-color:rgba(255,80,100,0.35)}
+.box input::placeholder{color:rgba(255,255,255,0.12)}
+.sub-btn{width:100%;padding:13px;border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:800;cursor:pointer;margin-top:4px;background:linear-gradient(135deg,#ff6b6b,#ee5a24)}
+.sub-btn:active{transform:scale(.97)}
+.back{display:block;text-align:center;margin-top:14px;color:rgba(255,150,150,0.4);font-size:12px;cursor:pointer;font-weight:700}
+.err{background:rgba(200,40,40,0.2);border:1px solid rgba(200,40,40,0.3);border-radius:8px;padding:10px;color:#ff8888;font-size:12px;margin-bottom:12px;display:none;text-align:center;font-weight:600}
+.err.show{display:block}
+.ok{background:rgba(40,160,80,0.2);border:1px solid rgba(40,160,80,0.3);border-radius:8px;padding:10px;color:#88ff88;font-size:12px;margin-bottom:12px;display:none;text-align:center;font-weight:600}
+.ok.show{display:block}
+#screen-index{text-align:center}
 </style>
 </head>
 <body>
@@ -53,28 +70,93 @@ body{background:#0a0a1a;font-family:sans-serif}
 <div class="ui">
 <div class="sp1"></div>
 <div class="sub">Battledock presente</div>
-<div class="logo">
 <div class="ti"><span class="dock">Dock</span><span class="tinder">Crush</span></div>
-</div>
 <div class="tagline">"Swipe, match, et regrette"</div>
 
 <div class="preview">
-<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#4a2a60,#2a4a60)"></div><div class="cm-name">Mamie Suzette<br><span class="cm-age">78 ans - Panier</span></div></div>
-<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#2a1a40,#1a3a50)"></div><div class="cm-name">DJ Pastaga<br><span class="cm-age">34 ans - Vieux Port</span></div></div>
-<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#4a1a30,#3a2a50)"></div><div class="cm-name">Poisson Rouge<br><span class="cm-age">2 ans - Aquarium</span></div></div>
+<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#4a2a60,#2a4a60)"></div><div class="cm-name">Mamie Suzette<br><span class="cm-age">78 ans</span></div></div>
+<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#2a1a40,#1a3a50)"></div><div class="cm-name">DJ Pastaga<br><span class="cm-age">34 ans</span></div></div>
+<div class="card-mini"><div class="cm-bg" style="background:linear-gradient(135deg,#4a1a30,#3a2a50)"></div><div class="cm-name">Poisson Rouge<br><span class="cm-age">2 ans</span></div></div>
 </div>
 
-<div class="btn btn-main" onclick="location.href='jeu.html'"><h2>Commencer a swiper</h2><p>Trouve l'amour (ou pas)</p></div>
-<div class="btn btn-sec" onclick="location.href='jeu.html'"><h2>J'ai deja un compte</h2><p>Reprendre mes matchs</p></div>
+<div id="screen-index">
+<div class="btn btn-main" onclick="show('signup')"><h2>Creer mon profil</h2><p>Trouve l'amour (ou pas)</p></div>
+<div class="btn btn-sec" onclick="show('login')"><h2>J'ai deja un compte</h2><p>Reprendre mes matchs</p></div>
 <div class="bot">"75% des matchs finissent en engueulade"<br>- Statistique 100% inventee</div>
+</div>
+
+<div id="screen-signup" class="box">
+<h3>Inscription</h3>
+<div id="err-s" class="err"></div>
+<div id="ok-s" class="ok"></div>
+<label>Pseudo</label>
+<input type="text" id="s-pseudo" placeholder="Ton blaze">
+<label>Email</label>
+<input type="email" id="s-email" placeholder="toi@marseille.fr">
+<label>Mot de passe</label>
+<input type="password" id="s-pwd" placeholder="Min 6 caracteres">
+<button class="sub-btn" onclick="doSignup()">C'est parti</button>
+<div class="back" onclick="show('index')">Retour</div>
+</div>
+
+<div id="screen-login" class="box">
+<h3>Connexion</h3>
+<div id="err-l" class="err"></div>
+<label>Email</label>
+<input type="email" id="l-email" placeholder="toi@marseille.fr">
+<label>Mot de passe</label>
+<input type="password" id="l-pwd" placeholder="Ton mot de passe">
+<button class="sub-btn" onclick="doLogin()">Entrer</button>
+<div class="back" onclick="show('index')">Retour</div>
+</div>
+
 <div class="sp2"></div>
 </div>
 </div>
+
 <script>
 if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
 if(window.caches){caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}
 
-// Floating hearts
+var SB='https://zpfkekiavlfphialvphi.supabase.co';
+var SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98';
+var sb=supabase.createClient(SB,SK);
+
+sb.auth.getSession().then(function(r){
+if(r.data.session)location.href='profil.html';
+});
+
+function show(w){
+document.getElementById('screen-index').style.display=w==='index'?'block':'none';
+document.getElementById('screen-signup').classList.toggle('show',w==='signup');
+document.getElementById('screen-login').classList.toggle('show',w==='login');
+document.querySelectorAll('.err,.ok').forEach(function(e){e.classList.remove('show')});
+}
+
+async function doSignup(){
+var pseudo=document.getElementById('s-pseudo').value.trim();
+var email=document.getElementById('s-email').value.trim();
+var pwd=document.getElementById('s-pwd').value;
+var err=document.getElementById('err-s'),ok=document.getElementById('ok-s');
+err.classList.remove('show');ok.classList.remove('show');
+if(!pseudo||!email||!pwd){err.textContent='Remplis tout';err.classList.add('show');return}
+if(pwd.length<6){err.textContent='6 caracteres minimum';err.classList.add('show');return}
+var{data,error}=await sb.auth.signUp({email:email,password:pwd,options:{data:{pseudo:pseudo}}});
+if(error){err.textContent=error.message;err.classList.add('show');return}
+if(data.session){location.href='profil.html'}
+else{ok.textContent='Verifie tes mails pour confirmer !';ok.classList.add('show')}
+}
+
+async function doLogin(){
+var email=document.getElementById('l-email').value.trim();
+var pwd=document.getElementById('l-pwd').value;
+var err=document.getElementById('err-l');err.classList.remove('show');
+if(!email||!pwd){err.textContent='Remplis tout';err.classList.add('show');return}
+var{data,error}=await sb.auth.signInWithPassword({email:email,password:pwd});
+if(error){err.textContent=error.message;err.classList.add('show');return}
+location.href='profil.html';
+}
+
 var hc=document.getElementById('hearts');
 for(var i=0;i<12;i++){
 var h=document.createElement('div');h.className='h';h.innerHTML='&#9829;';
