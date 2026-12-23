@@ -1,51 +1,330 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<!-- Le port, et toutes les cartes demandées par l'adresse (?carte=...). La ferme a sa propre page : ferme.html. -->
-<link rel="preload" as="image" href="pre.webp" fetchpriority="high">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<script src="maintenance.js?v=7ecffd5c"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>DockCrush</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:#0a0a1a;font-family:sans-serif;color:#fff}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative}
 
+/* TOP BAR */
+.topbar{display:flex;align-items:center;padding:10px 16px;background:rgba(10,10,26,0.95);border-bottom:1px solid rgba(255,255,255,0.05);flex-shrink:0;gap:12px}
+.topbar .logo{font-size:16px;font-weight:900;flex:1}
+.topbar .logo em{font-style:normal;background:linear-gradient(135deg,#ff6b6b,#ee5a24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.match-count{font-size:10px;color:rgba(255,255,255,0.4);padding:4px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:12px}
 
+/* CARD ZONE */
+.card-zone{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:16px}
+.card{position:absolute;width:calc(100% - 32px);max-width:360px;height:calc(100% - 20px);border-radius:16px;overflow:hidden;background:#1a1a2e;box-shadow:0 8px 40px rgba(0,0,0,0.5);transition:transform .4s ease,opacity .4s ease;touch-action:none;cursor:grab}
+.card.swiping{transition:none}
+.card.gone-left{transform:translateX(-150%) rotate(-30deg);opacity:0}
+.card.gone-right{transform:translateX(150%) rotate(30deg);opacity:0}
+.card-bg{position:absolute;inset:0}
+.card-gradient{position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.4) 40%,transparent)}
+.card-info{position:absolute;bottom:0;left:0;right:0;padding:20px}
+.card-info h2{font-size:24px;font-weight:900;margin-bottom:2px}
+.card-info .age{font-size:14px;color:rgba(255,255,255,0.6);font-weight:600}
+.card-info .loc{font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;font-weight:600}
+.card-info .bio{font-size:12px;color:rgba(255,255,255,0.5);margin-top:8px;line-height:1.5;font-weight:500}
+.card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{padding:4px 10px;background:rgba(255,255,255,0.08);border-radius:12px;font-size:9px;font-weight:700;color:rgba(255,255,255,0.5)}
 
-<link rel="preconnect" href="https://esm.sh" crossorigin>
-<link rel="preconnect" href="https://zpfkekiavlfphialvphi.supabase.co" crossorigin>
-<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
-<link rel="stylesheet" href="moteur.css?v=0bfeb23f">
-<script src="tete.js?v=614b47d6"></script>
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+.stamp{position:absolute;top:40px;padding:8px 16px;border:4px solid;border-radius:8px;font-size:28px;font-weight:900;transform:rotate(-15deg);opacity:0;transition:opacity .15s;pointer-events:none}
+.stamp-like{right:20px;color:#44dd88;border-color:#44dd88;transform:rotate(15deg)}
+.stamp-nope{left:20px;color:#ff4466;border-color:#ff4466}
 
-<meta name="theme-color" content="#72a154">
-<title>Battle Dock</title>
+/* AVATAR PIXEL ART */
+.card-avatar{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%)}
+.card-avatar canvas{image-rendering:pixelated;width:160px;height:200px}
 
+/* BUTTONS */
+.actions{display:flex;gap:16px;justify-content:center;padding:14px 20px;flex-shrink:0;background:rgba(10,10,26,0.95);border-top:1px solid rgba(255,255,255,0.05)}
+.act{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;border:2px solid;font-size:24px;-webkit-tap-highlight-color:transparent}
+.act:active{transform:scale(.9)}
+.act-nope{border-color:rgba(255,68,102,0.3);color:#ff4466;background:rgba(255,68,102,0.06)}
+.act-info{border-color:rgba(100,160,255,0.3);color:#88bbff;background:rgba(100,160,255,0.06);font-size:18px;width:44px;height:44px}
+.act-like{border-color:rgba(68,221,136,0.3);color:#44dd88;background:rgba(68,221,136,0.06)}
+.act-super{border-color:rgba(100,160,255,0.3);color:#5588ff;background:rgba(100,160,255,0.06);font-size:16px;width:44px;height:44px}
 
-<script src="retour.js?v=6c72c050"></script>
-<!-- LE DESSIN DU PERSONNAGE ET LES CARTES POKEDOCK. Classiques, donc
-     joues avant le module : window.Perso doit exister quand une carte
-     se grave, et window.Pokedock quand on ouvre le rayon du Bar. -->
-<script src="session.js?v=082b13c7"></script>
-<script src="personnage.js?v=1471b652"></script>
-<script src="pokedock_hw.js?v=f7b629c6"></script>
-<script src="pokedock.js?v=fee9c87d"></script>
-<script src="courses.js?v=e21a59d3"></script>
-<link rel="stylesheet" href="responsive.css?v=caca6b41">
+/* MATCH POPUP */
+.match-popup{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+.match-popup.show{display:flex}
+.mp-title{font-size:36px;font-weight:900;margin-bottom:4px;background:linear-gradient(135deg,#ff6b6b,#ffcc44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.mp-sub{font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:24px}
+.mp-name{font-size:20px;font-weight:900;margin-bottom:20px}
+.mp-btn{padding:14px 40px;border-radius:30px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:10px;border:none;color:#fff;width:100%;max-width:280px;text-align:center}
+.mp-chat{background:linear-gradient(135deg,#ff6b6b,#ee5a24)}
+.mp-cont{background:rgba(255,255,255,0.08)}
+
+/* CHAT */
+.chat-screen{position:fixed;inset:0;background:#0a0a1a;z-index:200;display:none;flex-direction:column}
+.chat-screen.show{display:flex}
+.chat-top{display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(10,10,26,0.95);border-bottom:1px solid rgba(255,255,255,0.05)}
+.chat-back{font-size:20px;cursor:pointer;color:rgba(255,255,255,0.5);padding:4px}
+.chat-name{font-size:16px;font-weight:900;flex:1}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chat-msgs::-webkit-scrollbar{display:none}
+.msg{max-width:80%;padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.5;font-weight:500;animation:msgIn .3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg-them{background:rgba(255,255,255,0.08);border-radius:16px 16px 16px 4px;align-self:flex-start;color:rgba(255,255,255,0.8)}
+.msg-me{background:linear-gradient(135deg,#2255cc,#4488ee);border-radius:16px 16px 4px 16px;align-self:flex-end}
+.chat-choices{padding:12px 16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.05);background:rgba(10,10,26,0.95)}
+.choice{padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}
+.choice:active{background:rgba(100,160,255,0.15);border-color:rgba(100,160,255,0.3)}
+.typing{align-self:flex-start;padding:10px 18px;background:rgba(255,255,255,0.08);border-radius:16px;font-size:18px;animation:typAnim 1s infinite}
+@keyframes typAnim{0%,100%{opacity:.3}50%{opacity:1}}
+</style>
 </head>
 <body>
-<!-- voile supprimé -->
-<div id="porte">
-  <div class="pCarte" id="pCarte" style="display:none">
-    <h1>Battle Dock</h1>
-    <p>Connecte-toi pour retrouver ton survivant.</p>
-    <button id="p-ok">Se connecter</button>
-  </div>
+<div class="app">
+<div class="topbar">
+<div class="logo">Dock<em>Crush</em></div>
+<div class="match-count" id="mc">0 matchs</div>
 </div>
-<script src="coquille.js?v=6cb3ae61"></script>
-<script type="module" src="moteur.js?v=a839faa6"></script>
+
+<div class="card-zone" id="zone">
+<div class="card" id="card">
+<div class="card-bg" id="card-bg"></div>
+<div class="card-avatar"><canvas id="avatar" width="40" height="50"></canvas></div>
+<div class="card-gradient"></div>
+<div class="stamp stamp-like" id="stamp-like">LIKE</div>
+<div class="stamp stamp-nope" id="stamp-nope">NOPE</div>
+<div class="card-info">
+<h2 id="c-name">...</h2>
+<div class="age" id="c-age">...</div>
+<div class="loc" id="c-loc">...</div>
+<div class="bio" id="c-bio">...</div>
+<div class="card-tags" id="c-tags"></div>
+</div>
+</div>
+</div>
+
+<div class="actions">
+<div class="act act-nope" onclick="swipe('left')">X</div>
+<div class="act act-info" onclick="showInfo()">i</div>
+<div class="act act-like" onclick="swipe('right')">&#9829;</div>
+<div class="act act-super" onclick="superLike()">&#9733;</div>
+</div>
+</div>
+
+<!-- MATCH POPUP -->
+<div class="match-popup" id="match-popup">
+<div class="mp-title">MATCH !</div>
+<div class="mp-sub" id="mp-sub">Vous vous etes likes mutuellement</div>
+<div class="mp-name" id="mp-name">...</div>
+<div class="mp-btn mp-chat" onclick="openChat()">Envoyer un message</div>
+<div class="mp-btn mp-cont" onclick="closeMatch()">Continuer a swiper</div>
+</div>
+
+<!-- CHAT -->
+<div class="chat-screen" id="chat-screen">
+<div class="chat-top">
+<div class="chat-back" onclick="closeChat()">&lt;</div>
+<div class="chat-name" id="chat-name">...</div>
+</div>
+<div class="chat-msgs" id="chat-msgs"></div>
+<div class="chat-choices" id="chat-choices"></div>
+</div>
+
+<script>
+if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
+
+var PROFILES=[
+{name:"Mamie Suzette",age:78,loc:"Le Panier, Marseille",bio:"Reine de la bouillabaisse. Cherche quelqu'un pour porter mes courses. Pas de tatouages SVP.",tags:["Cuisine","Pastis","Petanque","Commerage"],bg:"#3a2050",skin:0,hair:2,hc:4,
+chat:[
+{them:"Oh peucheeere ! T'es mignon toi ! Tu manges bien au moins ?",choices:["Oui Mamie je mange bien !","Non, je vis de pates et de regrets","Je suis au regime"],
+replies:["Bon ! Parce que chez moi y'a pas de regime, y'a que du rab !","QUOI ?! Viens a la maison TOUT DE SUITE. Je vais te faire une ratatouille qui va te remettre d'aplomb !","UN REGIME ?! C'est les gens du Nord qui font ca ! Ici on MANGE !"]},
+{them:"Tu sais faire la vaisselle au moins ? Parce que mon ex, 45 ans de mariage et il a JAMAIS touche une assiette.",choices:["Je suis un pro de la vaisselle","La vaisselle c'est pour les faibles","J'ai un lave-vaisselle"],
+replies:["Enfin un homme bien ! Mon Raymond il savait meme pas ou etait l'evier.","Dehors. DEHORS. Et dis a ta mere que j'ai dit qu'elle t'a mal eleve.","Un lave-vaisselle ?? C'est pas ca qui va te donner des BRAS mon petit !"]},
+]},
+{name:"DJ Pastaga",age:34,loc:"Vieux-Port, Marseille",bio:"DJ le jour, docker la nuit. Mon mix signature : techno + cigales + klaxons. 100% made in 13.",tags:["Musique","Pastis","Ambiance","Bruit"],bg:"#1a2a50",skin:1,hair:1,hc:0,
+chat:[
+{them:"Wesh ! Tu connais la diff entre un bon DJ et un mauvais DJ ? Le mauvais DJ il met du son. Le bon DJ il met du PASTIS.",choices:["Hahaha enorme","C'est nul comme blague","T'as pas un vrai metier ?"],
+replies:["MERCI ! Enfin quelqu'un qui comprend mon art ! Ce soir je te dedis mon set 'Mistral Gagnant Remix Bass Boosted'","Comment ca c'est nul ?? C'est du VECU ! J'ai perdu 3 platines dans des verres de pastis !","Un vrai metier ? Je fais VIBRER le Vieux-Port tous les vendredis ! Les poissons dansent meme !"]},
+{them:"Ce soir c'est DJ set sur le quai. Theme : 'le bruit des mouettes mais en techno'. Tu viens ?",choices:["J'arrive direct !","Ca a l'air horrible","Seulement si y'a du pastis"],
+replies:["ENORME ! Ramene tes tongs et tes boules quies ! Ca va etre LEGENDAIRE","C'est ce qu'ils disaient pour le premier mix. Maintenant ils m'appellent le Mozart du 13e. Bon, un Mozart bourre.","Y'A QUE CA ! J'ai installe une fontaine a pastis a cote du booth !"]},
+]},
+{name:"Poisson Rouge",age:2,loc:"Aquarium, Marseille",bio:"Bloup bloup. Cherche ame soeur ou au minimum quelqu'un qui change mon eau. 3 tours de memoire.",tags:["Natation","Bulles","Oubli","Eau"],bg:"#0a3050",skin:3,hair:4,hc:0,
+chat:[
+{them:"Bloup bloup bloup ?",choices:["Bloup bloup !","T'es un poisson...","Comment tu tapes au clavier ??"],
+replies:["BLOUP ! Enfin quelqu'un qui parle ma langue ! Bloup bloup bloup bloup !","Et alors ? C'est 2026, on juge plus. D'ailleurs t'as deja vu un poisson mentir sur Tinder ? Non.","Avec mes nageoires evidemment. C'est TRES lent. Ca m'a pris 3 jours pour ecrire cette phrase. D'ailleurs c'est quoi Tinder ?"]},
+{them:"Bloup. Tu sais, c'est dur la vie dans un bocal. Chaque tour c'est comme si je redecouvrais le chateau en plastique. CHAQUE. TOUR.",choices:["C'est philosophique en fait","T'as essaye de sortir du bocal ?","Je vais t'acheter un plus grand bocal"],
+replies:["Merci. Personne comprend la profondeur existentielle d'un poisson rouge. 3 secondes de memoire, une eternite de sagesse.","UNE FOIS. J'ai atterri sur le canape. J'ai vu des choses qu'un poisson devrait jamais voir. Le chat m'a regarde. J'ai COMPRIS la chaine alimentaire.","UN PLUS GRAND BOCAL ?? C'est comme dire a un prisonnier 'je t'offre une plus grande cellule'. Mais bon... avec un deuxieme chateau ?"]}
+]},
+{name:"Tonton Bernard",age:62,loc:"La Corniche, Marseille",bio:"Retraite depuis 20 minutes. Expert en opinions non demandees. Je connais tout le monde et tout le monde me connait.",tags:["Opinions","Pastis","Politique","Fort"],bg:"#2a1a30",skin:2,hair:0,hc:1,
+chat:[
+{them:"ECOUTE MOI BIEN. J'ai 62 ans d'experience de la vie. Tu sais ce que c'est 62 ans ? C'est 62 fois le tour du soleil. CA FORCE LE RESPECT.",choices:["Respect Tonton","C'est les maths les plus basiques","T'as fait quoi en 62 ans ?"],
+replies:["MERCI. Enfin quelqu'un qui a de l'education ! Pas comme le petit du 3eme qui m'a dit 'OK boomer'. C'est quoi un boomer d'abord ??","C'est PAS que les maths ! C'est de la SAGESSE ! Einstein il faisait des maths, moi je fais de la PHILOSOPHIE DE COMPTOIR !","Ce que j'ai fait ?? J'ai surveille le quartier pendant 40 ans ! Tu crois que c'est facile de rester assis sur un banc 8h par jour ?? C'EST UN METIER !"]},
+{them:"De mon temps on avait pas de portable. On se parlait EN VRAI. Dans les YEUX. Et on se disait des VRAIES choses. Comme 'passe moi le sel'.",choices:["C'etait mieux avant ?","OK Tonton...","'Passe moi le sel' c'est profond"],
+replies:["EVIDEMMENT ! Avant on savait VIVRE ! On connaissait nos voisins ! Bon, on les aimait pas, mais on les CONNAISSAIT !","'OK Tonton' IL DIT ! C'est exactement ce que dit le petit du 3eme ! Vous etes TOUS pareils ! De MON temps on disait 'oui Monsieur Bernard' !","C'est TRES profond ! Le sel c'est la base de TOUTE relation ! Si tu peux pas passer le sel a quelqu'un, tu peux PAS vivre avec !"]}
+]},
+{name:"La Mouette Kevin",age:5,loc:"Partout, Marseille",bio:"CRIIIII. Je mange des frites. TES frites. Toutes les frites. Ne me regarde pas dans les yeux.",tags:["Vol","Frites","Cris","Chaos"],bg:"#2a3a4a",skin:0,hair:5,hc:4,
+chat:[
+{them:"CRIIIIIIIII !!!",choices:["AAAAAH !","Calme toi Kevin","T'as mange mes frites ??"],
+replies:["HA ! T'as eu peur hein ! C'est MON quai ici ! Chaque frite qui tombe m'appartient ! C'EST LA LOI DE LA MOUETTE !","Me calmer ?? ME CALMER ?? J'ai 247 mouettes sous mes ordres ! On controle le Vieux-Port ! La mafia des mouettes ca te dit quelque chose ??","OUI. Et elles etaient EXCELLENTES. Un peu trop de sel mais qui suis-je pour juger. Je mange aussi des megots quand j'ai un creux."]},
+{them:"Tu sais pourquoi les mouettes crient tout le temps ? Parce qu'on a VU des choses. Des touristes en chaussettes-sandales. DES PIZZAS ANANAS. L'horreur.",choices:["Les mouettes sont les vrais heros","Pizza ananas c'est bon","Je vais te donner des frites"],
+replies:["EXACTEMENT ! On est les GARDIENS de Marseille ! Sans nous, qui volerait les sandwichs des touristes ?? LA VILLE S'EFFONDRERAIT !","TU... QUOI ?? Donne moi ton adresse. J'arrive avec 200 mouettes. On va avoir une DISCUSSION.","DES FRITES ?? OU CA ?? ...pardon j'ai perdu mes moyens. C'est mon point faible. Ca et les paninis. Donne."]}
+]},
+{name:"Le Chat Marcel",age:14,loc:"Sous une voiture, Marseille",bio:"*te fixe avec mepris* Je tolere les humains. A peine. Nourris-moi et je t'ignorerai avec elegance.",tags:["Sieste","Mepris","Thon","Domination"],bg:"#2a2020",skin:4,hair:3,hc:0,
+chat:[
+{them:"*te regarde* *regarde ailleurs* *te regarde* Tu sais que t'es dans MON quartier la ?",choices:["Pardon Marcel","C'est MON quartier","Tu veux des croquettes ?"],
+replies:["Bon. Ca va pour cette fois. Mais la prochaine fois, tu demandes la PERMISSION. Et tu apportes du thon. Du VRAI thon, pas la boite a 1 euro.","TON quartier ? HAHAHAHA. J'ai pisse sur chaque mur, chaque poteau, chaque scooter. C'est CADASTRE. Y'a mes initiales partout. En pipi.","Des croquettes ? Tu me prends pour un DEBUTANT ? J'accepte uniquement le thon frais, le saumon fume, et les excuses sinceres."]}
+]},
+];
+
+var currentIndex=0,matchCount=0,currentMatch=null,chatStep=0;
+var card=document.getElementById('card');
+var startX=0,currentX=0,isDragging=false;
+
+function loadProfile(i){
+if(i>=PROFILES.length){i=0;currentIndex=0}
+var p=PROFILES[i];
+document.getElementById('card-bg').style.background='linear-gradient(180deg,'+p.bg+' 0%,#0a0a1a 100%)';
+document.getElementById('c-name').textContent=p.name;
+document.getElementById('c-age').textContent=p.age+(p.age>10?' ans':' ans (en annees poisson)');
+document.getElementById('c-loc').textContent=p.loc;
+document.getElementById('c-bio').textContent=p.bio;
+var tags=document.getElementById('c-tags');tags.innerHTML='';
+p.tags.forEach(function(t){var d=document.createElement('div');d.className='tag';d.textContent=t;tags.appendChild(d)});
+
+// Draw pixel avatar
+var ac=document.getElementById('avatar').getContext('2d');
+ac.imageSmoothingEnabled=false;ac.clearRect(0,0,40,50);
+var sk=SKINS[p.skin],hc2=HAIRS_C[p.hc];
+// body
+for(var y=22;y<42;y++){for(var x=14;x<26;x++){ac.fillStyle=x<20?'#555':'#444';ac.fillRect(x,y,1,1)}}
+// head
+for(var y=5;y<20;y++){var hw=y<7?4:y<9?6:y<18?7:6;
+for(var x=20-hw;x<20+hw;x++){ac.fillStyle=x<18?sk.s:sk.b;ac.fillRect(x,y,1,1)}}
+// eyes
+ac.fillStyle='#fff';ac.fillRect(16,11,3,2);ac.fillRect(21,11,3,2);
+ac.fillStyle='#222';ac.fillRect(17,11,1,1);ac.fillRect(22,11,1,1);
+// hair
+if(p.hair!==4){
+var hy=p.hair===3?2:4;
+for(var x=14;x<26;x++){for(var y=hy;y<7;y++){ac.fillStyle=hc2;ac.fillRect(x,y,1,1)}}
+if(p.hair===3){for(var y=2;y<10;y++){ac.fillStyle=hc2;ac.fillRect(12,y,1,1);ac.fillRect(27,y,1,1)}}
+}
+// legs
+ac.fillStyle='#335';ac.fillRect(15,42,4,6);ac.fillRect(21,42,4,6);
+
+card.classList.remove('gone-left','gone-right');
+card.style.transform='';card.style.opacity='1';
+}
+
+var SKINS=[{b:'#f5c8a0',s:'#d4a878'},{b:'#dba878',s:'#c08858'},{b:'#c08050',s:'#a06838'},{b:'#8a5a30',s:'#704820'},{b:'#5a3820',s:'#482a15'}];
+var HAIRS_C=['#1a1008','#4a2a10','#cc8833','#dd3322','#e8e0d8'];
+
+// SWIPE
+card.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;isDragging=true;card.classList.add('swiping')});
+card.addEventListener('touchmove',function(e){
+if(!isDragging)return;
+currentX=e.touches[0].clientX-startX;
+card.style.transform='translateX('+currentX+'px) rotate('+(currentX*0.08)+'deg)';
+document.getElementById('stamp-like').style.opacity=currentX>50?Math.min((currentX-50)/80,1):0;
+document.getElementById('stamp-nope').style.opacity=currentX<-50?Math.min((-currentX-50)/80,1):0;
+});
+card.addEventListener('touchend',function(){
+isDragging=false;card.classList.remove('swiping');
+if(currentX>100)swipe('right');
+else if(currentX<-100)swipe('left');
+else{card.style.transform='';document.getElementById('stamp-like').style.opacity=0;document.getElementById('stamp-nope').style.opacity=0}
+currentX=0;
+});
+
+function swipe(dir){
+document.getElementById('stamp-like').style.opacity=0;
+document.getElementById('stamp-nope').style.opacity=0;
+card.classList.add(dir==='right'?'gone-right':'gone-left');
+var isMatch=dir==='right'&&Math.random()>0.3;
+setTimeout(function(){
+if(isMatch){
+matchCount++;
+document.getElementById('mc').textContent=matchCount+' match'+(matchCount>1?'s':'');
+currentMatch=PROFILES[currentIndex];chatStep=0;
+document.getElementById('mp-name').textContent=currentMatch.name;
+document.getElementById('mp-sub').textContent=getMatchPhrase();
+document.getElementById('match-popup').classList.add('show');
+}
+currentIndex++;
+loadProfile(currentIndex);
+},400);
+}
+
+function superLike(){swipe('right')}
+function showInfo(){}
+
+function getMatchPhrase(){
+var phrases=["C'est un match ! Enfin... on verra bien","Wow, vous vous etes likes ! C'est beau... ou pas","Match ! Les regrets commencent maintenant","C'est un match ! Statistiquement ca finira mal","Bravo ! Quelqu'un vous aime. Ou s'est trompe de bouton"];
+return phrases[Math.floor(Math.random()*phrases.length)];
+}
+
+function closeMatch(){document.getElementById('match-popup').classList.remove('show')}
+
+function openChat(){
+document.getElementById('match-popup').classList.remove('show');
+document.getElementById('chat-screen').classList.add('show');
+document.getElementById('chat-name').textContent=currentMatch.name;
+document.getElementById('chat-msgs').innerHTML='';
+document.getElementById('chat-choices').innerHTML='';
+chatStep=0;
+showChatStep();
+}
+
+function showChatStep(){
+if(!currentMatch||!currentMatch.chat||chatStep>=currentMatch.chat.length){
+addMsg("C'etait sympa ! A bientot... ou pas lol",'them');
+document.getElementById('chat-choices').innerHTML='<div class="choice" onclick="closeChat()">Retour aux profils</div>';
+return;
+}
+var step=currentMatch.chat[chatStep];
+// typing indicator
+var msgs=document.getElementById('chat-msgs');
+var typ=document.createElement('div');typ.className='typing';typ.textContent='...';msgs.appendChild(typ);
+msgs.scrollTop=msgs.scrollHeight;
+
+setTimeout(function(){
+typ.remove();
+addMsg(step.them,'them');
+var ch=document.getElementById('chat-choices');ch.innerHTML='';
+step.choices.forEach(function(c,i){
+var d=document.createElement('div');d.className='choice';d.textContent=c;
+d.onclick=function(){pickChoice(i)};
+ch.appendChild(d);
+});
+},1200);
+}
+
+function pickChoice(i){
+var step=currentMatch.chat[chatStep];
+addMsg(step.choices[i],'me');
+document.getElementById('chat-choices').innerHTML='';
+
+// typing
+var msgs=document.getElementById('chat-msgs');
+var typ=document.createElement('div');typ.className='typing';typ.textContent='...';msgs.appendChild(typ);
+msgs.scrollTop=msgs.scrollHeight;
+
+setTimeout(function(){
+typ.remove();
+addMsg(step.replies[i],'them');
+chatStep++;
+setTimeout(showChatStep,800);
+},1500);
+}
+
+function addMsg(text,who){
+var msgs=document.getElementById('chat-msgs');
+var d=document.createElement('div');d.className='msg msg-'+who;d.textContent=text;
+msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function closeChat(){document.getElementById('chat-screen').classList.remove('show')}
+
+loadProfile(0);
+</script>
 </body>
 </html>
