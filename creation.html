@@ -158,9 +158,14 @@ sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');
 $('ok').onclick=async()=>{
   const pseudo=$('nom').value.trim();
   if(pseudo.length<2){$('msg').textContent='Écris ton nom (2 lettres minimum).';$('nom').focus();return}
-  $('ok').disabled=true;$('msg').textContent='';
-  const {error}=await sb.auth.updateUser({data:{pseudo,avatar:Object.assign({},ap)}});
-  if(error){$('ok').disabled=false;$('msg').textContent='Pas enregistré, réessaie.';return}
+  const bouton=$('ok'),texte=bouton.textContent,avatar=Object.assign({},ap);
+  bouton.disabled=true;bouton.textContent='Un instant…';$('msg').textContent='';$('nom').blur();
+  const vite=q=>Promise.race([q,new Promise((_,non)=>setTimeout(()=>non(new Error('lent')),7000))]);
+  let ok=false;
+  try{ok=!(await vite(sb.auth.updateUser({data:{pseudo,avatar}}))).error}catch(e){}
+  if(!ok){try{const u=(await vite(sb.auth.getUser())).data.user;ok=!!u&&JSON.stringify(u.user_metadata.avatar&&Object.entries(u.user_metadata.avatar).sort())===JSON.stringify(Object.entries(avatar).sort())}catch(e){}}   /* la réponse s'est perdue, mais c'est peut-être enregistré */
+  if(!ok){bouton.disabled=false;bouton.textContent=texte;$('msg').textContent='Connexion trop lente, appuie encore.';return}
+  bouton.textContent='C’est parti !';
   location.replace('port.html');
 };
 </script>
