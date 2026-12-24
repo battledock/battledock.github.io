@@ -2251,9 +2251,59 @@ const PI2=p._pieds;
 if(PI2&&PI2.st==='moon'){const c=fonce?chauO:chau, cC=T(chau,26), cO=T(chau,-34);      /* LA MOON BOOT : un gros chausson matelassé */
 R(cx-5,by-8,11,8,c);R(cx-5,by-8,11,1,cC);R(cx-5,by-8,1,8,cO);R(cx+5,by-7,1,7,cO);
 for(let k=0;k<3;k++)R(cx-4,by-6+k*2,9,1,cO);R(cx-3,by-7,3,1,'#ffffff');R(cx-5,by,11,1,T(chau,-60));return;}
+if(p._beau){soulierBeau(cx,by,fonce,pp);return;}
 soulierBase(cx,by,fonce,pp);
 if(PI2&&PI2.st==='apres'){R(cx-4,by-9,9,2,'#efe6d6');for(let k=0;k<4;k++)R(cx-4+k*2,by-9+(k%2),1,1,'#c8bca8');}   /* le revers fourré */
 if(PI2&&PI2.st==='ski'){R(cx-4,by-7,8,1,'#c8ccd2');R(cx-4,by-4,8,1,'#c8ccd2');R(cx+3,by-7,1,1,'#ffffff');R(cx+3,by-4,1,1,'#ffffff');}   /* les boucles */
+}
+/* LES CHAUSSURES DÉTAILLÉES des avatars (p._beau) : contour, semelle crantée,
+   lacets, reflets. 0 bottes, 1 baskets, 2 sandales, 3 bottillons,
+   4 montantes, 5 bottes de pluie, 6 mocassins, 7 rangers. */
+function soulierBeau(cx,by,fonce,pp){
+const t=p.souliers|0, c=fonce?chauO:chau, L=T(c,38), LL=T(c,72), O=T(c,-34), N=T(c,-72);
+const sport=t===1||t===4, blanc='#f4f1e8', gris='#b9b4a8', or='#e0b450';
+const sem=sport?blanc:(t===5?O:(t===7?'#191511':'#2b1c10')), semB=sport?gris:'#0f0a06';
+const H=[10,5,4,7,9,11,4,9][t]||10, x=Math.round(cx), y=Math.round(by);
+if(t===2){                                                      /* sandales à lanières */
+if(cote){R(x-3,y-4,7,3,peau);R(x+3,y-3,4,2,peau);R(x+5,y-3,2,1,peauC);R(x+6,y-2,1,1,peauO);
+R(x-3,y-4,2,3,c);R(x-3,y-5,4,1,L);R(x+2,y-3,2,2,c);R(x+2,y-3,1,1,LL);
+R(x-4,y-1,12,1,O);R(x-4,y,12,1,N);return;}
+R(x-3,y-4,7,3,peau);R(x-4,y-2,9,1,peau);for(let k=0;k<4;k++)R(x-3+k*2,y-2,1,1,peauO);
+R(x-3,y-5,7,1,c);R(x-3,y-5,2,1,LL);R(x,y-4,1,3,c);R(x-4,y-3,9,1,L);R(x-1,y-3,3,1,or);
+R(x-4,y-1,9,1,O);R(x-4,y,9,1,N);return;}
+const lev=pp?(pp.pointe>0.3?1:0):0;
+if(cote){
+const top=y-H-lev;
+R(x-4,top,8,H,N);R(x-4,y-5,11,5,N);R(x+7,y-4,1,3,N);                /* le contour */
+R(x-3,top+1,6,H-2,c);R(x-3,y-4,10,3,c);R(x+6,y-3,2,2,c);           /* la tige, le pied */
+R(x-3,top+1,1,H-2,O);R(x-2,top+1,1,H-3,L);                          /* volume */
+R(x+3,y-4,3,1,L);R(x+4,y-4,2,1,LL);R(x-3,y-2,10,1,O);
+R(x-4,y-1,12,1,sem);R(x-3,y,11,1,semB);                             /* la semelle */
+if(!sport)for(let k=0;k<4;k++)R(x-2+k*3,y,1,1,'#4a3018');
+if(t===0){R(x-4,top,8,2,L);R(x-3,top,6,1,LL);R(x-3,top+5,6,1,N);R(x,top+4,2,3,or);}
+if(t===1){R(x-4,top,8,1,blanc);R(x-2,y-3,6,1,blanc);R(x-1,y-2,4,1,blanc);R(x+2,top+1,1,1,blanc);R(x+4,y-5,1,1,blanc);R(x+6,y-3,2,2,blanc);}
+if(t===3){R(x-4,top,8,1,L);R(x-1,top+1,3,4,N);R(x-1,top+2,3,1,O);}
+if(t===4){R(x-4,top,8,2,blanc);for(let k=0;k<3;k++)R(x+1,top+2+k*2,3,1,blanc);R(x-2,y-4,3,3,blanc);R(x-1,y-3,1,1,c);R(x+6,y-3,2,2,blanc);}
+if(t===5){R(x-5,top,10,2,L);R(x-4,top,8,1,LL);R(x-1,top+3,1,H-7,LL);R(x+5,y-4,2,1,blanc);}
+if(t===6){R(x-2,y-5,5,1,LL);R(x,y-4,4,1,N);R(x+1,y-4,2,1,or);}
+if(t===7){R(x-4,top,8,2,O);for(let k=0;k<3;k++){R(x+1,top+2+k*2,3,1,N);R(x+1,top+1+k*2,1,1,or);}R(x+3,y-4,4,3,O);R(x+4,y-4,2,1,L);}
+return;}
+const top=y-H, g=(x<0)?-1:1;                                        /* de face et de dos */
+R(x-4,top,8,H,N);R(x-5,y-5,10,5,N);                                 /* le contour */
+R(x-3,top+1,6,H-2,c);R(x-4,y-4,8,3,c);                              /* la tige, le bout */
+R(x-3,top+1,1,H-4,L);R(x+2,top+1,1,H-4,O);
+if(!dos){R(x-3,y-4,6,1,L);R(x-2,y-3,3,1,LL);}else R(x-1,top+1,1,H-3,O);
+R(x-4,y-2,8,1,O);
+R(x-5,y-1,10,1,sem);R(x-4,y,8,1,semB);
+if(!sport)for(let k=0;k<3;k++)R(x-3+k*3,y,1,1,'#4a3018');
+const lacets=(de,pas,n,col,oeillet)=>{if(dos)return;for(let k=0;k<n;k++){const yy=de+k*pas;R(x-1,yy,2,1,col);if(oeillet){R(x-2,yy,1,1,oeillet);R(x+1,yy,1,1,oeillet);}}};
+if(t===0){R(x-4,top,8,2,L);R(x-3,top,6,1,LL);R(x-3,top+5,6,1,N);if(!dos)R(x-1,top+4,2,3,or);}
+if(t===1){R(x-4,top,8,1,blanc);lacets(top+1,2,2,blanc);if(!dos){R(x-3,y-3,6,2,blanc);R(x-2,y-3,4,1,gris);}else R(x-2,top+1,4,2,blanc);}
+if(t===3){R(x-4,top,8,1,L);R(x+g*2-1,top+1,2,4,N);R(x+g*2-1,top+3,2,1,O);}
+if(t===4){R(x-4,top,8,2,blanc);lacets(top+3,2,3,blanc,O);if(!dos)R(x-3,y-3,6,2,blanc);R(x+g*3-1,top+3,2,2,blanc);}
+if(t===5){R(x-5,top,10,2,L);R(x-4,top,8,1,LL);R(x-2,top+3,1,H-7,LL);if(!dos)R(x+1,y-4,1,1,blanc);}
+if(t===6){R(x-3,y-5,6,2,N);R(x-3,y-3,6,1,LL);if(!dos){R(x-1,y-3,2,1,or);}}
+if(t===7){R(x-4,top,8,2,O);lacets(top+2,2,3,N,or);R(x-4,y-3,8,2,O);R(x-2,y-3,3,1,L);}
 }
 function soulierBase(cx,by,fonce,pp){
 const c=fonce?chauO:chau, cC=fonce?chau:chauC, cO=fonce?T(chau,-40):chauO;
