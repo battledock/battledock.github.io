@@ -1,4 +1,22 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BattleDock</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#060b1f;color:#eef4ff;font-family:system-ui,sans-serif;text-align:center}a{color:#8fd8ff;padding:14px}</style></head>
-<body><h1>Tu es connecté 🎣</h1><p>Le port ouvre bientôt.</p><a href="index.html">Retour</a></body></html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Battle Dock</title>
+<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;background:#1d2a55;color:#fff;font-family:system-ui,sans-serif;text-align:center}[hidden]{display:none!important}section{display:flex;flex-direction:column;align-items:center;gap:20px}button{font:800 18px system-ui;padding:18px 36px;border:0;border-radius:14px;background:#ffb848;color:#4a2406}</style></head>
+<body>
+<section id="depart" hidden><h1>Nouveau départ ⚓</h1><p>Première arrivée au port.</p><button id="ok">Commencer</button></section>
+<section id="port" hidden><h1>Le port</h1><p>Le jeu arrive bientôt.</p></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
+const $=i=>document.getElementById(i);
+sb.auth.getUser().then(({data})=>{
+  if(!data.user){location.replace('index.html');return}
+  $(data.user.user_metadata.depart_vu?'port':'depart').hidden=false;
+});
+$('ok').onclick=async()=>{
+  $('ok').disabled=true;
+  const {error}=await sb.auth.updateUser({data:{depart_vu:true}});
+  if(error){$('ok').disabled=false;$('ok').textContent='Réessayer';return}
+  $('depart').hidden=true;$('port').hidden=false;
+};
+</script>
+</body></html>

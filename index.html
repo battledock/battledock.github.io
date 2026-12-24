@@ -227,7 +227,10 @@ const $=i=>document.getElementById(i),SUITE='port.html';
 let sb,connecte=false;
 function dire(t,c){$('msg').textContent=t;$('msg').className=c||''}
 try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
-sb.auth.getSession().then(({data})=>{if(data.session){connecte=true;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+data.session.user.email,'ok')}})}
+sb.auth.getSession().then(async({data})=>{if(!data.session)return;
+const u=await sb.auth.getUser();
+if(u.error||!u.data.user){if(u.error&&u.error.status>=400&&u.error.status<500)await sb.auth.signOut({scope:'local'});return}
+connecte=true;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')})}
 catch(e){dire('Connexion indisponible, recharge la page.','err')}
 async function entrer(){
   if(connecte){location.href=SUITE;return}
