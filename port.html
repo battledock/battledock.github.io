@@ -207,6 +207,8 @@ let t0=0;
 function boucle(ts){if(!t0)t0=ts;dessiner((ts-t0)/1000);requestAnimationFrame(boucle);}
 let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(dimensionner,120);});
 dimensionner();requestAnimationFrame(boucle);})();</script>
+<script src="personnage.js"></script>
+<script src="avatars.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
@@ -236,20 +238,18 @@ function sprite(c,i,ombre){
 const cv=$('jeu'),g=cv.getContext('2d');let W,H,U;
 function taille(){W=cv.width=innerWidth;H=cv.height=innerHeight;U=Math.max(2,Math.round(Math.min(W,H)/130))}
 addEventListener('resize',taille);taille();
+const moi=document.createElement('canvas');moi.width=128;moi.height=160;
 let etat='pret',t=0,quand=0,poisson=0,prise=0,tension=0,tient=false,vise={x:.64,y:.64},vol=0,carnet={},joueur=null;
 function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   g.clearRect(0,0,W,H);
   const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
   const px=W*.3,py=H*.795,u=U;
-  /* le pêcheur, de dos */
-  R(px-5*u,py-9*u,4*u,9*u,'#2a3152');R(px+u,py-9*u,4*u,9*u,'#2a3152');R(px-6*u,py-u,5*u,2*u,'#3b2a1e');R(px+u,py-u,5*u,2*u,'#3b2a1e');
-  R(px-6*u,py-21*u,12*u,12*u,'#f0c11f');R(px-6*u,py-15*u,12*u,u,'#eef2f4');R(px+4*u,py-21*u,2*u,12*u,'#c99a12');
-  R(px-4*u,py-28*u,8*u,7*u,'#c58c62');R(px-4*u,py-28*u,8*u,3*u,'#3a2416');R(px-5*u,py-30*u,10*u,4*u,'#b8382c');R(px-3*u,py-32*u,6*u,2*u,'#b8382c');
-  R(px+6*u,py-19*u,5*u,3*u,'#f0c11f');R(px+10*u,py-19*u,3*u,3*u,'#c58c62');
+  /* le joueur, de dos, avec l'avatar choisi */
+  g.imageSmoothingEnabled=false;const k=u*.62;g.drawImage(moi,px-64*k,py-140*k,128*k,160*k);
   const plie=etat==='combat'?tension*10*u:etat==='mord'?4*u:0;
-  const bx=px+11*u,by=py-17*u,ex=px+27*u,ey=py-40*u+plie;
-  g.strokeStyle='#4a2f1a';g.lineWidth=u;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(px+22*u,py-36*u,ex,ey);g.stroke();
+  const bx=px+10*u,by=py-23*u,ex=px+27*u,ey=py-46*u+plie;
+  g.strokeStyle='#4a2f1a';g.lineWidth=u;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(px+21*u,py-42*u,ex,ey);g.stroke();
   if(etat==='pret'||etat==='fin'){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(ex,ey);g.lineTo(ex,ey+12*u);g.stroke();R(ex-u,ey+12*u,2*u,3*u,'#e8402e');return}
   let fx=vise.x*W,fy=vise.y*H;
   if(etat==='lance'){fx=ex+(fx-ex)*vol;fy=ey+(fy-ey)*vol-Math.sin(vol*Math.PI)*H*.16}
@@ -319,6 +319,8 @@ async function sauver(){
 }
 sb.auth.getUser().then(({data})=>{
   if(!data.user){location.replace('index.html');return}
+  if(data.user.user_metadata.avatar===undefined){location.replace('creation.html');return}
+  dessinerAvatar(moi,data.user.user_metadata.avatar,'haut');
   joueur=data.user.id;fondre(data.user.user_metadata.carnet||{});
   try{fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'))}catch(e){}
   pret();requestAnimationFrame(dessin);
