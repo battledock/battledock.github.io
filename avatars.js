@@ -9,7 +9,11 @@ window.AVATARS=[
  {peau:2,cheveux:1,coiffe:10,haut:3,veste:18,pantalon:0,boucle:1},
  {peau:4,cheveux:1,coiffe:2,barbe:7,haut:1,veste:19,pantalon:5,chapeau:1}
 ];
-window.dessinerAvatar=function(cv,i,dir,buste){
-  const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;g.scale(2,2);if(buste)g.translate(-16,-9);
-  Perso.sprite(g,32,70,Object.assign({_civil:true},Perso.DEF_AP,{sac:0},AVATARS[i]||AVATARS[0]),dir,0,false);
+/* a : numéro d'un modèle, ou apparence complète. cadre : [x,y,l,h] pour n'en montrer qu'une partie */
+window.apparence=a=>Object.assign({_civil:true},Perso.DEF_AP,{sac:0},typeof a==='number'?AVATARS[a]||AVATARS[0]:a);
+window.dessinerAvatar=function(cv,a,dir,cadre){
+  const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
+  if(cadre){cv.width=cadre[2]*2;cv.height=cadre[3]*2;g.imageSmoothingEnabled=false}
+  g.scale(2,2);if(cadre)g.translate(-cadre[0],-cadre[1]);
+  Perso.sprite(g,32,70,apparence(a),dir,0,false);
 };
