@@ -3165,8 +3165,126 @@ const reflet=(cx,y0,w)=>{for(let x2=-Math.round(w/2);x2<Math.round(w/2);x2++){if
 const yy=y0+Math.round(Math.pow(x2/(w/2),2)*2);R(cx+x2,yy,1,1,Math.abs(x2)<w/4?H5.cc:H5.c);}
 R(cx-Math.round(w/4),y0+1,Math.round(w/3),1,H5.c);};
 const pointes=(x0,w,y2,n)=>{for(let k=0;k<n;k++){const xx=x0+Math.round(k*w/n);R(xx,y2,Math.max(1,Math.round(w/n)-1),2+(k%2),H5.o);}};
+/* LES COUPES DES AVATARS (p._beau) : chaque coupe est une FORME (une fonction « ce point est-il dans les cheveux ? »),
+   puis un seul rendu les éclaire : volume, mèches, reflet, contour, ombre portée sur le front.
+   y = 0 au sommet du crâne ; menton vers 23 ; de profil le visage regarde à droite. */
+const coifBeau=(derriere)=>{
+const hy=yTete, n=p.coiffe|0, abs=Math.abs, sin=Math.sin, chap=(p.chapeau|0)>0;
+const E=(x,y,cx,cy,rx,ry)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+const h=(a)=>{const v=sin(a*91.7)*43758.5;return v-Math.floor(v);};
+const LONG={4:21,5:28,6:35,7:43,14:32}[n]||0;
+let tx='lisse';if(n===15||n===16)tx='boucle';if(n===17)tx='dread';
+const VOL={0:1.5,1:0,2:.5,3:2,4:2.5,5:2,6:2,7:2,8:.8,9:1,10:.8,11:.8,12:1.5,13:1.2,14:2.5,15:3,17:1.5,18:.5,21:2.5}[n]||1;
+let M, attaches=[], fondu=null;
+/* les morceaux qui pendent ou dépassent */
+const tresse=(x,y,cx,y0,y1,dx)=>{if(y<y0||y>y1)return false;const c=cx+(dx||0)*(y-y0)/(y1-y0), w=y>y1-4?1.6:2.6+((y%5<3)?.6:-.2);return abs(x-c)<=w;};
+if(cote){
+const calot=(x,y)=>E(x,y,-2,9,13.6+VOL,10.8+VOL)&&(y<5||(x<6&&y<8)||(x<1&&y<10)||(x<-4&&y<(n===1||n===2?15:19))||(x<-1&&x>-4&&y<13));
+M=calot;
+if(n===2){M=(x,y)=>calot(x,y)&&(y<6||(x<-6&&y<8));fondu=(x,y)=>calot(x,y)&&!M(x,y);}
+if(n===3)M=(x,y)=>E(x,y,-2,8,15.5,13)&&(y<7||(x<3&&y<14));
+if(LONG)M=(x,y)=>calot(x,y)||(y>=6&&y<=LONG&&x>=-16-(n===14?sin(y*.55)*1.6:0)-Math.min(2,y*.06)&&x<=-4-Math.max(0,y-LONG+6)*.8+(n===14?sin(y*.55)*1.6:0))||(y>=6&&y<=Math.min(LONG,20)&&x<=-1&&x>-6);
+if(n===8){M=(x,y)=>calot(x,y)||E(x,y,-18,13,3.6,10)||E(x,y,-15,6,4,3.5);attaches=[[-16,4,3,3]];}
+if(n===9){M=(x,y)=>calot(x,y)||E(x,y,-9,17,4.5,9);attaches=[[-10,8,4,3]];}
+if(n===10){M=(x,y)=>calot(x,y)||E(x,y,-15,12,5.5,5.5);attaches=[[-12,9,2,6]];}
+if(n===11){M=(x,y)=>calot(x,y)||E(x,y,-5,-5,6.5,5.5);attaches=[[-8,-1,7,2]];}
+if(n===12){M=(x,y)=>calot(x,y)||tresse(x,y,-12,15,38,-2);attaches=[[-16,34,4,2]];}
+if(n===13){M=(x,y)=>calot(x,y)||tresse(x,y,-6,12,35,0);attaches=[[-8,31,5,2]];}
+if(n===15)M=(x,y)=>calot(x,y)||[[-12,3],[-8,-2],[-2,-3],[4,-2],[-15,9],[-13,15],[8,0],[-9,18]].some(c=>E(x,y,c[0],c[1],4,4));
+if(n===16)M=(x,y)=>E(x,y,-4,4,18.5+sin(Math.atan2(y-4,x+4)*14)*.8,15.5)&&!(x>0&&y>5)&&!(x>-5&&y>12);
+if(n===17)M=(x,y)=>calot(x,y)||(y>=8&&y<=30&&x>=-16&&x<=-5&&((x+16)%4<3)&&y<=30-((x+16)%8));
+if(n===18)M=(x,y)=>calot(x,y)||E(x,y,3,-1,10,6)&&y<6;
+if(n===19){M=(x,y)=>(E(x,y,-2,4,11,13+((x+40)%4<2?1.5:-1))&&y<3)||(x<-9&&y<14&&E(x,y,-2,9,14,13));fondu=(x,y)=>calot(x,y)&&!M(x,y);}
+if(n===21)M=(x,y)=>{const a=Math.atan2(y-9,x+2), k=((a*6)%1+1)%1;return E(x,y,-2,9,15+abs(k-.5)*5,12.5+abs(k-.5)*5)&&(y<5+((x+40)%3)||(x<2&&y<10)||(x<-4&&y<20));};
+}else if(dos){
+const calot=(x,y)=>E(x,y,0,9,13+VOL,10.5+VOL)&&y<(n===1||n===2?15:19)-(abs(x)>9?1:0);
+M=calot;
+if(n===2){M=(x,y)=>calot(x,y)&&y<8;fondu=(x,y)=>calot(x,y)&&y>=8;}
+if(n===3)M=(x,y)=>E(x,y,0,8,15,13)&&y<15;
+if(LONG)M=(x,y)=>{const o=n===14?sin(y*.55)*1.6:0, l=13+VOL+Math.min(3,y*.08);return (y<=9&&E(x,y,0,9,13+VOL,10.5+VOL))||(y>9&&y<=LONG-(abs(x)*.25)+((x+40)%5<2?1.5:0)&&abs(x-o)<=l-Math.max(0,y-LONG+9)*.5);};
+if(n===8){M=(x,y)=>calot(x,y)||E(x,y,0,21,4.5,11);attaches=[[-3,11,6,3]];}
+if(n===9){M=(x,y)=>calot(x,y)||E(abs(x),y,14,17,4.5,10);attaches=[[-14,9,4,3],[10,9,4,3]];}
+if(n===10){M=(x,y)=>calot(x,y)||E(x,y,0,14,7,6.5);attaches=[[-5,9,10,2]];}
+if(n===11){M=(x,y)=>calot(x,y)||E(x,y,0,-5,7,5.5);attaches=[[-5,-1,10,2]];}
+if(n===12){M=(x,y)=>calot(x,y)||tresse(x,y,0,15,39,0);attaches=[[-2,35,5,2]];}
+if(n===13){M=(x,y)=>calot(x,y)||tresse(abs(x),y,9,13,36,1);attaches=[[-12,32,5,2],[7,32,5,2]];}
+if(n===15)M=(x,y)=>calot(x,y)||[[-12,4],[-8,-2],[0,-3],[8,-2],[12,4],[-13,11],[13,11],[-9,18],[0,19],[9,18]].some(c=>E(x,y,c[0],c[1],4.2,4.2));
+if(n===16)M=(x,y)=>E(x,y,0,5,19+sin(Math.atan2(y-5,x)*16)*.8,16.5);
+if(n===17)M=(x,y)=>calot(x,y)||(y>=8&&y<=31&&abs(x)<=15&&((x+40)%4<3)&&y<=31-((x+40)%7));
+if(n===19){M=(x,y)=>abs(x)<=3.5&&y>=-9+((y+x+40)%3)+abs(x)&&y<=17;fondu=(x,y)=>calot(x,y)&&!M(x,y);}
+if(n===21)M=(x,y)=>{const a=Math.atan2(y-9,x), k=((a*6)%1+1)%1;return E(x,y,0,9,14+abs(k-.5)*6,12+abs(k-.5)*5)&&y<21;};
+}else{
+const calot=(x,y)=>E(x,y,0,9,12.8+VOL,10.4+VOL);
+let ligne=(x)=>4.5+((x+40)%3?0:1)+(x<-4?1.5:0), patte=10;
+if(n===0)ligne=(x)=>x<-5?6-((x+40)%3):(x<4?3.5+(x+5)*.12:5+((x+40)%2));
+if(n===1){ligne=(x)=>abs(x)>9?5:3.5;patte=9;}
+if(n===3){ligne=(x)=>7+((x+40)%4===0?-1:0);patte=14;}
+if(n===4){ligne=(x)=>3+Math.max(0,(x+9)*.28);patte=20;}
+if(LONG&&n!==4){ligne=(x)=>2+abs(x-1)*.5;patte=16;}
+if(n===8||n===10||n===11){ligne=(x)=>3.5+abs(x)*.16;patte=9;}
+if(n===9||n===13){ligne=(x)=>2.5+abs(x)*.42;patte=12;}
+if(n===12){ligne=(x)=>3+Math.max(0,(4-x)*.3);patte=12;}
+if(n===17){ligne=(x)=>4+((x+40)%4<2?2:0);patte=14;}
+const devant=(x,y)=>calot(x,y)&&(y<ligne(x)||(abs(x)>=11&&y<patte));
+M=devant;
+if(n===2){const haut=(x,y)=>E(x,y,0,8,10.5,12)&&y<4+((x+40)%3?0:1);M=haut;fondu=(x,y)=>(calot(x,y)&&(y<4||(abs(x)>=10&&y<12)))&&!haut(x,y);}
+if(n===3)M=(x,y)=>E(x,y,0,8,15,13)&&(y<ligne(x)||(abs(x)>=10&&y<patte));
+if(LONG){const o=(y)=>n===14?sin(y*.55)*1.5:0;
+if(derriere)M=(x,y)=>y>5&&y<=LONG&&abs(x)>=8&&abs(x-o(y))<=14+VOL+Math.min(3,y*.08)-Math.max(0,y-LONG+7)*.6&&!(y>24&&abs(x)<9);
+else M=(x,y)=>{const bas=Math.min(LONG,n===4?21:27);return devant(x,y)||(y>=6&&y<=bas&&abs(x)>=10.5-(n===4&&y>16?(y-16)*.5:0)&&abs(x-o(y))<=13.5+VOL*.6-Math.max(0,y-bas+5)*.45);};}
+if(n===5)ligne=(x)=>2+abs(x+3)*.55;
+if(n===8){M=derriere?(x,y)=>E(x,y,14,17,4,11):devant;attaches=derriere?[[11,7,4,3]]:[];}
+if(n===9){M=(x,y)=>(derriere?false:devant(x,y))||E(abs(x),y,16,17,4.3,10)||E(abs(x),y,13,8,3,3);attaches=[[-16,7,4,3],[12,7,4,3]];}
+if(n===10)M=derriere?(x,y)=>E(x,y,0,0,8,5.5):devant;
+if(n===11){M=(x,y)=>devant(x,y)||E(x,y,0,-5,6.5,5.5);attaches=[[-5,-1,10,2]];}
+if(n===12&&!derriere){M=(x,y)=>devant(x,y)||tresse(x,y,11,12,38,-1);attaches=[[8,34,5,2]];}
+if(n===13&&!derriere){M=(x,y)=>devant(x,y)||tresse(abs(x),y,12,11,35,0);attaches=[[-14,31,5,2],[10,31,5,2]];}
+if(n===15)M=(x,y)=>(derriere?false:devant(x,y))||[[-12,3],[-8,-2],[0,-3],[8,-2],[12,3],[-14,10],[14,10],[-13,16],[13,16]].some(c=>E(x,y,c[0],c[1],derriere?5:3.8,derriere?5:3.8));
+if(n===16)M=(x,y)=>E(x,y,0,4,19+sin(Math.atan2(y-4,x)*16)*.8,16)&&(derriere?!(abs(x)<9&&y>10):(y<5+abs(x)*.12+((x+40)%3?0:.8)||(abs(x)>=11&&y<15)));
+if(n===17)M=(x,y)=>(derriere?false:devant(x,y))||(y>=7&&abs(x)>=10&&abs(x)<=(derriere?18:15)&&((x+40)%4<3)&&y<=(derriere?32:27)-((x+40)%7));
+if(n===18)M=(x,y)=>(calot(x,y)&&(y<4||(abs(x)>=11&&y<10)))||(E(x,y,2,-2,11,6.5)&&y<4);
+if(n===19){M=(x,y)=>abs(x)<=3.5&&y<=5&&y>=-9+abs(x)*1.2+((x+40)%2)*1.5;fondu=(x,y)=>calot(x,y)&&(y<3||(abs(x)>=11&&y<9))&&!M(x,y);}
+if(n===21)M=(x,y)=>{const a=Math.atan2(y-9,x), k=((a*6)%1+1)%1;return E(x,y,0,9,14+abs(k-.5)*6,11.5+abs(k-.5)*6)&&(y<5+((x+40)%4)||(abs(x)>=11&&y<15));};
+/* les coupes simples n'ont rien derrière la tête */
+if(derriere&&!LONG&&![8,9,10,15,16,17].includes(n))return;
+}
+/* derrière : de profil et de dos, tout est dessiné par-dessus la tête, en une fois */
+if(derriere&&(cote||dos))return;
+const F=chap?((x,y)=>y>=1&&M(x,y)):M;
+if(fondu&&!derriere)for(let y=chap?1:-4;y<24;y++)for(let x=-18;x<18;x++)if(fondu(x+.5,y+.5))R(x,hy+y,1,1,((x+y)&1)?T(chev,-12)+'b0':chev+'55');
+const tons=[T(chev,-46),T(chev,-22),chev,T(chev,24),T(chev,52)];
+for(let y=-12;y<46;y++)for(let x=-24;x<24;x++){
+const px=x+.5, py=y+.5;
+if(!F(px,py)){
+if(!derriere&&!cote&&!dos&&y>1&&y<20&&abs(px)<11&&(F(px,py-1)||F(px,py-2)))R(x,hy+y,1,1,'rgba(70,30,10,.2)');   /* l'ombre sur le front */
+continue;}
+const bord=!F(px-1,py)||!F(px+1,py)||!F(px,py+1)||!F(px,py-1);
+const lum=-px/30-(py-8)/26;
+let t=lum>.42?3:(lum>-.05?2:1);
+if(tx==='boucle'){                                             /* des boucles : de petits ronds éclairés en haut à gauche */
+const gx=Math.floor((px+(Math.floor((py+40)/4)%2)*2+40)/4), gy=Math.floor((py+40)/4);
+const lx=((px+(gy%2)*2+40)%4)-2, ly=((py+40)%4)-2, d=lx*lx+ly*ly;
+if(d<2.6&&lx+ly<0)t++;else if(d>3.5||lx+ly>1)t--;if(h(gx*7+gy*13)>.82)t++;
+}else if(tx==='dread'&&(y>9||abs(px)>10)){const k=(x+40)%4;t+=k===0?1:(k===2?-1:(k===3?-2:0));if((y+((x+40)/4|0))%3===0)t--;
+}else{                                                         /* des mèches qui partent de la raie */
+let s;const pend=py>11&&!cote&&!dos?true:py>13;
+if(pend)s=Math.floor((px+(n===14?sin(py*.55)*1.6:sin(py*.16)*.8)+40)/1.6);
+else s=Math.floor(Math.atan2(py+9,px-(cote?3:(dos?0:-3)))*17);
+const r=h(s*3.1+n);t+=r>.76?1:(r<.24?-1:0);
+if(n===14&&sin(py*.55+px*.2)>.6)t++;
+if((n===12||n===13)&&y>13&&abs(px)>(dos&&n===12?-1:6))t=((y+abs(x))%5<2)?1:(((y+abs(x))%5===2)?3:2);
+/* le reflet, en arc sur le haut de la tête */
+const arc=1+(cote?(px+2)*(px+2):px*px)/34-VOL*.6;
+if(py>arc-1&&py<arc+1.6&&px<7&&r>.3)t+=r>.6?2:1;
+}
+if(bord)t=(!F(px,py+1)||!F(px+1,py))?0:Math.min(t,1);
+R(x,hy+y,1,1,tons[Math.max(0,Math.min(4,t))]);}
+/* les élastiques */
+if(!chap||n!==11)for(const [ax,ay,w,ha] of attaches){R(ax,hy+ay,w,ha,'#c8332b');R(ax,hy+ay,w,1,'#ee6a58');R(ax,hy+ay+ha-1,w,1,'#7a1a18');}
+};
 const cheveuxDerriere=()=>{
 if(coiffe==='crâne')return;
+if(p._beau){coifBeau(true);return;}
 const hy=yTete;
 if(cote){
 if(cf.lg){const L=cf.lg;
@@ -3195,6 +3313,7 @@ if(X==='comete'){for(let k=0;k<9;k++){const x=((k*7)%24)-12+dx, y=hy-2+((k*5)%14
 const cheveuxDessus=()=>{
 const hy=yTete;
 if(coiffe==='crâne'){calotteCrane();return;}
+if(p._beau){coifBeau(false);return;}
 if(cote){
 const vol=cf.vol, top=hy-vol;
 const basNuque=cf.fr==='rase'||cf.fr==='degrade'?hy+17:hy+20;
