@@ -8,6 +8,9 @@
 html,body{height:100%;overflow:hidden;background:#0e1420;color:#fff;font-family:'Baloo 2',system-ui,sans-serif;touch-action:none}
 canvas#jeu{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .haut{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:flex-end;z-index:2}
+#sous{margin-right:auto;height:48px;line-height:48px;padding:0 14px;border-radius:14px;background:rgba(10,20,45,.65);font:400 18px 'Lilita One','Baloo 2',sans-serif;white-space:nowrap}
+#action{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 15%);height:60px;padding:0 28px;border-radius:18px;font-size:22px;color:#4a2406;background:linear-gradient(#ffc45e,#e8871e);box-shadow:0 5px 0 #a8550c;white-space:nowrap;z-index:2}
+.carte button.gris{color:#fff;background:#3a4a78;box-shadow:0 4px 0 #24305a}.carte button:disabled{opacity:.45}
 button{font-family:'Lilita One','Baloo 2',sans-serif;color:#fff;border:0;cursor:pointer}
 #bheure{width:48px;height:48px;border:0;border-radius:14px;background:rgba(10,20,45,.65);font-size:20px}
 #bcarnet{height:48px;padding:0 18px;border-radius:14px;background:rgba(10,20,45,.65);font-size:18px}
@@ -26,150 +29,15 @@ button{font-family:'Lilita One','Baloo 2',sans-serif;color:#fff;border:0;cursor:
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="jeu"></canvas>
-<div class="haut"><button id="bheure" hidden aria-label="Jour ou soir" style="margin-right:8px"></button><button id="bcarnet" hidden>📖 Carnet</button></div>
+<div class="haut"><div id="sous" hidden></div><button id="bheure" hidden aria-label="Jour ou soir" style="margin-right:8px"></button><button id="bcarnet" hidden>📖 Carnet</button></div>
 <div id="jauges" hidden>Ta prise<div class="barre"><i id="prise" style="background:#7ee08a"></i></div>Tension du fil<div class="barre"><i id="tension"></i></div></div>
 <div id="dire"></div>
+<button id="action" hidden></button>
 <div class="fiche" id="fiche" hidden><div class="carte" id="carte"></div></div>
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
-<script src="ponton.js?v=2"></script>
+<script src="ponton.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
-const $=i=>document.getElementById(i);
-/* nom, chance, taille mini, maxi, force, corps, ventre, forme */
-const POISSONS=[
-['Sardine',26,10,22,.6,'#6f93b8','#e4eef5'],['Girelle',20,12,25,.7,'#3f9a6a','#f08a3a'],
-['Rouget',15,15,35,.8,'#d9503f','#f6c0a8'],['Rascasse',11,15,45,1,'#a83a2a','#e88a5a','epines'],
-['Daurade',9,20,60,1.1,'#9aa6b4','#f0e6c0'],['Loup',7,30,85,1.25,'#54677a','#cdd8de'],
-['Poulpe',5,25,90,1.3,'#b0527a','#e09ab4','poulpe'],['Congre',3,60,180,1.45,'#4a4a52','#9a9aa4','long'],
-['Vieille botte',3,26,46,.5,'#6a4526','#3a2618','botte'],['Le Roi du Vieux-Port',1,90,200,1.7,'#e0a82a','#fff0a8','epines']];
-function sprite(c,i,ombre){
-  const [,,,,,dos,ventre,f]=POISSONS[i];c.width=48;c.height=30;const g=c.getContext('2d');
-  const R=(x,y,w,h,col)=>{g.fillStyle=ombre?'#2a3560':col;g.fillRect(x,y,w,h)};
-  if(f==='botte'){R(16,3,13,18,dos);R(16,18,24,8,dos);R(15,3,15,3,ventre);R(16,26,25,2,ventre);return}
-  if(f==='poulpe'){for(let y=-9;y<=4;y++){const w=Math.round(Math.sqrt(81-y*y*(y<0?1:2.5)));R(24-w,12+y,w*2,1,y<0?dos:ventre)}
-    for(let k=0;k<6;k++)for(let j=0;j<10;j++)R(12+k*4+Math.round(Math.sin(j*.8+k)*1.5),16+j,2,1,dos);
-    R(19,9,3,3,'#fff');R(27,9,3,3,'#fff');R(20,10,2,2,'#111');R(28,10,2,2,'#111');return}
-  const rx=17,ry=f==='long'?4:i===0?5:i===4?11:8;
-  for(let x=-rx;x<=rx;x++){const h=Math.round(ry*Math.sqrt(Math.max(0,1-x*x/(rx*rx))));if(!h)continue;const y=15+(f==='long'?Math.round(Math.sin(x*.3)*3):0);
-    R(27+x,y-h,1,h,dos);R(27+x,y,1,h,ventre);R(27+x,y-h,1,1,'#1c2030');R(27+x,y+h-1,1,1,'#1c2030')}
-  for(let k=0;k<9;k++){const h=Math.round(ry*.95*(k/8))+1;R(11-k,15-h,1,h*2,dos)}
-  if(f==='epines')for(let k=0;k<5;k++)R(20+k*4,15-ry-3,1,4,ventre);else R(23,15-ry-2,8,2,dos);
-  R(38,12,3,3,'#fff');R(39,13,2,2,'#111');R(42,17,3,1,'#1c2030');
-}
-/* ---------- la scène : le ponton du cabanon ---------- */
-const cv=$('jeu'),g=cv.getContext('2d');let W,H,Z,ox,oy;
-/* Z : points d'écran par pixel de scène ; on cadre sur le ponton */
-function taille(){const d=Math.min(2,devicePixelRatio||1);W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);
-  Z=Math.min(W/Ponton.W,H/300);ox=(W-Ponton.W*Z)/2;oy=Math.min(0,(H-Ponton.H*Z)*.72)}
-addEventListener('resize',taille);taille();
-let etat='pret',t=0,quand=0,poisson=0,prise=0,tension=0,tient=false,vise={x:157,y:302},vol=0,carnet={},joueur=null;
-function dessin(ms){
-  requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
-  const s=ms/1000,u=Z;
-  g.imageSmoothingEnabled=false;g.fillStyle=estJour?'#2f7fd0':'#101230';g.fillRect(0,0,W,H);
-  g.save();g.translate(Math.round(ox),Math.round(oy));
-  g.drawImage(Ponton.fond(s),0,0,Ponton.W*Z,Ponton.H*Z);
-  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x*u),Math.round(y*u),Math.ceil(w*u),Math.ceil(h*u))};
-  /* le pêcheur : son reflet, son ombre, lui (il respire) */
-  const k=Z*5/6,souffle=Math.sin(s*2)>.55?k:0,px=119*Z-70*k,py=(Ponton.SOL-2)*Z-111*k,r=Ponton.reflet();
-  for(let j=0;j<118;j+=2){g.globalAlpha=.3*(1-j/125);g.drawImage(r,0,28+j,128,2,px+Math.sin(j*.35+s*2.4)*k*3,(Ponton.SOL+58)*Z+j*k*.75,128*k,Math.ceil(1.2*k))}g.globalAlpha=1;
-  g.fillStyle='rgba(20,6,10,.5)';g.beginPath();g.ellipse(116*Z,(Ponton.SOL-.5)*Z,19*k,3*k,0,0,7);g.fill();
-  const m=Ponton.pecheur();g.drawImage(m,0,0,128,99,px,py+souffle,128*k,99*k);g.drawImage(m,0,99,128,61,px,py+99*k,128*k,61*k);
-  /* la canne, qui plie */
-  const plie=etat==='combat'?tension*22+Math.sin(s*30)*tension*2:etat==='mord'?7+Math.sin(s*34)*2:Math.sin(s*1.3)*.8;
-  const hx=px+68*k,hy=py+97*k+souffle,tx=(165-(etat==='combat'?tension*6:0))*u,ty=(209+plie)*u;
-  const trait=(w,col,f)=>{g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();f();g.stroke()};
-  const canne=()=>{g.moveTo(hx-8*k,hy+5*k);g.quadraticCurveTo((hx+tx)/2-2*u,(hy+ty)/2-(7+plie*.6)*u,tx,ty)};
-  trait(2.2*u,'#1d0f10',canne);trait(1.15*u,'#d8a058',canne);
-  /* le bouchon */
-  let fx=vise.x,fy=vise.y;const bx=tx/u,by=ty/u;
-  if(etat==='pret'||etat==='fin'){fx=bx-3+Math.sin(s*1.6)*1.5;fy=by+26}
-  if(etat==='lance'){fx=bx+(vise.x-bx)*vol;fy=by+(vise.y-by)*vol-Math.sin(vol*Math.PI)*60}
-  if(etat==='combat'){fx+=(144-fx)*prise*.7+Math.sin(s*12)*3*(1+tension);fy+=(282-fy)*prise*.6}
-  if(etat==='attente')fy+=Math.sin(s*4)*.8;if(etat==='mord')fy+=3+Math.sin(s*30)*1.2;
-  const X=fx*u,Y=fy*u,dans=etat==='attente'||etat==='mord'||etat==='combat';
-  trait(Math.max(1.5,.45*u),etat==='combat'&&tension>.75?'#ff6a5a':'rgba(255,236,200,.9)',()=>{g.moveTo(tx,ty);g.quadraticCurveTo((tx+X)/2+(etat==='combat'?0:5*u),(ty+Y)/2+(dans&&etat!=='combat'?6*u:0),X,Y-2*u)});
-  if(dans){g.strokeStyle='rgba(190,200,255,.6)';g.lineWidth=Math.max(1,.5*u);for(let i=0;i<2;i++){const c=(s*14+i*9)%18;g.globalAlpha=1-c/18;g.beginPath();g.ellipse(X,Y+2*u,(3+c)*u,(1+c*.28)*u,0,0,7);g.stroke()}g.globalAlpha=1}
-  if(etat==='combat'){g.fillStyle='rgba(8,8,30,.55)';g.beginPath();g.ellipse(X+Math.sin(s*5)*4*u,Y+7*u,11*u,3.5*u,0,0,7);g.fill();
-    for(let i=0;i<8;i++)R(fx+Math.sin(s*20+i*2)*9,fy-Math.abs(Math.cos(s*17+i))*8,1.2,1.2,'#dff4ff')}
-  else{R(fx-2.5,fy-4,5,8,'#1d0f10');R(fx-1.5,fy-3,3,3,'#f4ead8');R(fx-1.5,fy,3,3,'#e8423c')}
-  /* les doigts par-dessus le manche */
-  g.fillStyle='#1d0f10';g.fillRect(hx-4*k,hy-3*k,11*k,9*k);const peau=Perso.PALETTES.peau[peauJ]||Perso.PALETTES.peau[2];
-  g.fillStyle=peau;g.fillRect(hx-3*k,hy-2*k,9*k,7*k);g.fillStyle='rgba(60,20,10,.35)';for(let i=0;i<3;i++)g.fillRect(hx-k+i*2.5*k,hy+k,k*.7,4*k);
-  if(etat==='mord'){g.font=18*u+"px 'Lilita One',sans-serif";g.textAlign='center';g.lineWidth=2*u;g.strokeStyle='#4a2406';g.strokeText('!',X,Y-10*u);g.fillStyle='#ffd23a';g.fillText('!',X,Y-10*u)}
-  g.drawImage(Ponton.devant(),0,0,Ponton.W*Z,Ponton.H*Z);
-  Ponton.lucioles({fillRect:(x,y,w,h)=>g.fillRect(x*u,y*u,w*u,h*u),set fillStyle(v){g.fillStyle=v&&v.halo?v.halo(u):v},set globalAlpha(v){g.globalAlpha=v},
-    createRadialGradient:(x,y,a,x2,y2,b)=>{const q=g.createRadialGradient(x*u,y*u,a*u,x2*u,y2*u,b*u);return q}},s);
-  g.restore();
-  const v=g.createRadialGradient(W/2,H*.55,W*.4,W/2,H*.55,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,estJour?'rgba(4,30,60,.18)':'rgba(14,4,20,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
-}
-let peauJ=2,estJour=true;
-/* ---------- les règles ---------- */
-const dire=s=>$('dire').textContent=s;
-const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
-function pret(){etat='pret';tient=false;$('jauges').hidden=true;$('fiche').hidden=true;dire('Touche pour lancer')}
-function tirer(){let n=Math.random()*POISSONS.reduce((s,p)=>s+p[1],0);return POISSONS.findIndex(p=>(n-=p[1])<0)}
-function maj(dt){
-  if(etat==='lance'){vol+=dt/.6;if(vol>=1){etat='attente';quand=t+1500+Math.random()*3500;dire('Attends que ça morde…')}}
-  else if(etat==='attente'&&t>quand){etat='mord';poisson=tirer();quand=t+1100;dire('Ça mord ! Touche !');vibre([80,40,80])}
-  else if(etat==='mord'&&t>quand){pret();dire('Trop tard, il a filé. Relance')}
-  else if(etat==='combat'){
-    const force=POISSONS[poisson][4],rush=Math.sin(t*.0023*force)+Math.sin(t*.0061)>1;
-    if(tient){prise+=dt*.3/force;tension+=dt*(rush?.95:.38)*force}else{tension-=dt*.75;prise-=dt*(rush?.09:.04)*force}
-    tension=Math.max(0,tension);
-    dire(rush?'Il tire ! Lâche !':tient?'Mouline…':'Maintiens pour mouliner');
-    $('prise').style.width=Math.min(100,prise*100)+'%';$('tension').style.width=Math.min(100,tension*100)+'%';
-    $('tension').style.background=tension>.75?'#ff5a4a':tension>.45?'#ffb83a':'#7fd0ff';
-    if(tension>=1){pret();dire('Le fil a cassé ! Relance');vibre(250)}
-    else if(prise<=0){pret();dire('Il s’est décroché. Relance')}
-    else if(prise>=1)attrape();
-  }
-}
-function attrape(){
-  etat='fin';tient=false;$('jauges').hidden=true;dire('');vibre(150);
-  const [nom,,mn,mx]=POISSONS[poisson],cm=Math.round(mn+Math.pow(Math.random(),1.7)*(mx-mn));
-  const a=carnet[poisson],nouveau=!a,record=a&&cm>a[1];
-  carnet[poisson]=[(a?a[0]:0)+1,Math.max(cm,a?a[1]:0)];sauver();
-  $('carte').innerHTML='<p>'+(nouveau?'✨ Nouvelle espèce !':record?'🏆 Record battu !':'Belle prise !')+'</p><h2></h2><canvas></canvas><p>'+cm+' cm</p><button id="suite">Relancer</button>';
-  $('carte').querySelector('h2').textContent=nom;sprite($('carte').querySelector('canvas'),poisson);
-  setTimeout(()=>{if(etat==='fin'){$('fiche').hidden=false;$('suite').onclick=pret}},250);
-}
-function voirCarnet(){
-  if(etat==='combat')return;etat='fin';dire('');
-  const n=Object.keys(carnet).length;
-  $('carte').innerHTML='<h2>Carnet '+n+'/'+POISSONS.length+'</h2>'+POISSONS.map((p,i)=>'<div class="ligne"><canvas></canvas><div><b>'+(carnet[i]?p[0]:'???')+'</b><small>'+(carnet[i]?carnet[i][0]+' pris · record '+carnet[i][1]+' cm':'pas encore pêché')+'</small></div></div>').join('')+'<button id="suite">Retour à la pêche</button>';
-  $('carte').querySelectorAll('.ligne canvas').forEach((c,i)=>sprite(c,i,!carnet[i]));
-  $('fiche').hidden=false;$('suite').onclick=pret;
-}
-$('bcarnet').onclick=voirCarnet;
-/* ---------- le doigt ---------- */
-cv.addEventListener('pointerdown',e=>{
-  cv.setPointerCapture(e.pointerId);
-  if(etat==='pret'){etat='lance';vol=0;const d=W/innerWidth;vise={x:Math.min(172,Math.max(146,(e.clientX*d-ox)/Z)),y:Math.min(342,Math.max(292,(e.clientY*d-oy)/Z))};dire('')}
-  else if(etat==='attente'){pret();dire('Ligne remontée. Touche pour relancer')}
-  else if(etat==='mord'){etat='combat';prise=.3;tension=.2;tient=true;$('jauges').hidden=false}
-  else if(etat==='combat')tient=true;
-});
-for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>tient=false);
-addEventListener('contextmenu',e=>e.preventDefault());
-/* ---------- la sauvegarde ---------- */
-function fondre(b){for(const k in b){const a=carnet[k];carnet[k]=a?[Math.max(a[0],b[k][0]),Math.max(a[1],b[k][1])]:b[k]}}
-async function sauver(){
-  try{localStorage.setItem('bd_carnet_'+joueur,JSON.stringify(carnet))}catch(e){}
-  try{await sb.auth.updateUser({data:{carnet}})}catch(e){}
-}
-sb.auth.getUser().then(({data})=>{
-  if(!data.user){location.replace('index.html');return}
-  if(data.user.user_metadata.avatar===undefined){location.replace('creation.html');return}
-  const av=data.user.user_metadata.avatar;let jour=true;try{jour=localStorage.getItem('bd_heure')!=='soir'}catch(e){}
-  const heure=()=>{Ponton.preparer(av,jour);estJour=jour;$('bheure').textContent=jour?'🌙':'☀️'};heure();$('bheure').hidden=false;
-  $('bheure').onclick=()=>{jour=!jour;try{localStorage.setItem('bd_heure',jour?'jour':'soir')}catch(e){}heure()};peauJ=apparence(data.user.user_metadata.avatar).peau;
-  $('bcarnet').hidden=false;
-  joueur=data.user.id;fondre(data.user.user_metadata.carnet||{});
-  try{fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'))}catch(e){}
-  pret();requestAnimationFrame(dessin);
-});
-</script>
+<script src="monde.js?v=2"></script>
+<script src="jeu.js?v=3"></script>
 </body></html>

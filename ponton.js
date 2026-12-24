@@ -161,17 +161,19 @@ function fond(t){
  g.drawImage(cal.b2,0,Math.round(Math.sin(t*1.3+2)*.8));g.drawImage(cal.b1,0,Math.round(Math.sin(t*1.1)*1.4));
  /* le phare, la Bonne Mère */
  if(!D)halo(165,HZ-28,16+Math.max(0,Math.sin(t*1.5))*16,'#fff0b0',.5);
- g.drawImage(cal.quai,0,0);
+ return cal.bas;
+}
+function vie(g,t){
+ const{R,rond,halo}=outils(g);
  for(let k=0;k<7;k++){const a=(t*.35+k/7)%1;g.globalAlpha=(D?.6:.32)*(1-a);rond(12+a*22+Math.sin(a*7)*2,Math.round(110-a*46),3+Math.round(a*5),2+Math.round(a*3),D?'#ffffff':'#d8b8d0')}g.globalAlpha=1;
  if(!D)halo(70,SOL-38,30+Math.sin(t*9)*2+Math.sin(t*23),'#ffb850',.22);if(!D)halo(19,184,30+Math.sin(t*3)*2,'#ffb850',.18);
  /* la queue du chat */
  const q=Math.round(Math.sin(t*1.8)*2),cx=77,cy=SOL-3;R(cx-4,cy-2,5,2,N);R(cx-6+q,cy-6,3,5,N);R(cx-5+q,cy-5,1,3,'#e8903c');R(cx-3,cy-1,4,1,'#e8903c');
- return cal.bas;
 }
 function lucioles(g,t){
  const{R,halo}=outils(g);
  for(let i=0;i<(D?0:22);i++){const x=al(i*13)*W+Math.sin(t*.6+i)*5,y=190+al(i*17)*150+Math.cos(t*.45+i*2)*4,a=.5+.5*Math.sin(t*2.2+i*3);if(a<.15)continue;halo(x,y,3,'#ffe890',a*.9);g.globalAlpha=a;R(x,y,1,1,'#fff8c0');g.globalAlpha=1}
 }
 window.Ponton={W,H,SOL,
- preparer,fond,lucioles,devant:()=>cal.devant,pecheur:()=>moi,reflet:()=>buste};
+ preparer,fond,vie,lucioles,outils,al,jour:()=>D,couches:()=>cal,devant:()=>cal.devant,pecheur:()=>moi,reflet:()=>buste};
 })();
