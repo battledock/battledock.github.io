@@ -30,12 +30,11 @@ const COINS=[
 const libre=(x,y)=>!JOL.bloque(x,y)&&!JOL.bloque(x-5,y)&&!JOL.bloque(x+5,y);
 const hs=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)};
 const PIECES=[];for(let i=0;PIECES.length<24&&i<2000;i++){const x=30+hs(i,new Date().getDate())*(W-60)|0,y=260+hs(i+99,new Date().getDate())*720|0;if(libre(x,y))PIECES.push({x,y,pris:false})}
-const DIRS=['droite','bas-droite','bas','bas-gauche','gauche','haut-gauche','haut','haut-droite'];
 const cam={x:moi.x,y:moi.y},POUSSIERE=[];
 function avancer(dt,jx,jy){
   const mg=Math.hypot(jx,jy);moi.marche=mg>.15;
   if(moi.marche){moi.court=mg>.92;const k=Math.min(1,mg)/mg,v=(moi.court?150:92)*dt,nx=moi.x+jx*k*v,ny=moi.y+jy*k*v;if(libre(nx,moi.y))moi.x=nx;if(libre(moi.x,ny))moi.y=ny;
-    moi.dir=DIRS[Math.round(Math.atan2(jy,jx)/(Math.PI/4))&7];moi.dirVue=moi.dir;moi.pas+=dt*(moi.court?1.9:1.45);
+    moi.dir=Math.abs(jx)>Math.abs(jy)*.6?(jx<0?'gauche':'droite'):(jy<0?'haut':'bas');moi.dirVue=moi.dir;moi.pas+=dt*(moi.court?1.9:1.45);
     if(moi.court&&Math.floor(moi.pas*2)!==moi.appui){moi.appui=Math.floor(moi.pas*2);POUSSIERE.push({x:moi.x,y:moi.y,v:.45})}}else moi.pas=0;
   for(let i=POUSSIERE.length;i--;)if((POUSSIERE[i].v-=dt)<=0)POUSSIERE.splice(i,1);
   let pris=0;for(const p of PIECES)if(!p.pris&&Math.hypot(p.x-moi.x,p.y-moi.y)<14){p.pris=true;pris++}return pris;
