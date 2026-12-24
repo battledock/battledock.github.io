@@ -1735,7 +1735,9 @@ const sacC=P.sac[p.sac]||'aucun';
 const coiffe=(SALON_PAR_ID[p.coupe]&&SALON_PAR_ID[p.coupe].forme)||COIFFES[p.coiffe]||'courts', barbe=BARBES[p.barbe]||'aucune', chapeau=CHAPEAUX[p.chapeau]||'aucun';
 const fy=YEUX_F[p.formeYeux]||'normaux', sourcil=SOURCILS[p.sourcils]||'fins', nez=NEZ[p.nez]||'droit';
 const bouche=BOUCHES[p.bouche]||'neutre', marque=MARQUES[p.marque]||'aucune', boucle=BOUCLES[p.boucle]||'aucune';
-const hautT=HAUTS[p.haut]||'veste', basT=BAS[p.bas]||'pantalon', soulier=SOULIERS[p.souliers]||'bottes';
+/* HAUTS DES AVATARS (p._beau) à partir de 8 : chacun reprend la coupe d'un haut de base, puis son propre décor */
+const neo=(p._beau&&p.haut>=8)?p.haut|0:0;
+const hautT=neo?['pull','pull','veste','manteau','t-shirt','t-shirt','t-shirt','t-shirt','chemise','gilet','veste','pull'][neo-8]||'veste':HAUTS[p.haut]||'veste', basT=BAS[p.bas]||'pantalon', soulier=SOULIERS[p.souliers]||'bottes';
 /* UNE SEULE SILHOUETTE EN PIXEL FIN. Les coupes de cheveux, les tenues et
    les gestes sont calés sur un crâne unique : plus de dessin qui va sur une
    morphologie et déborde sur une autre. Le classique garde les cinq. */
@@ -2388,6 +2390,11 @@ R(xx+w-1,r,1,1,vestT);                               /* le bord droit */
 /* LE HAUT DES ÉPAULES attrape la lumière du ciel */
 if(r<yEp+2)R(xx+1,r,w-2,1,T(vest,32));
 else if(r<yEp+4)R(xx+1,r,w-2,1,vestC);
+if(neo&&r>yEp+1&&w>6){const lum=parseInt(vest.slice(1,3),16)*0.3+parseInt(vest.slice(3,5),16)*0.6+parseInt(vest.slice(5,7),16)*0.1, q=r-yEp;
+if(neo===8&&q%4<2)R(xx+1,r,w-2,1,lum>160?'#1d3f6a':'#f4f0e4');                         /* la marinière */
+if(neo===15&&q%5<3)for(let x=xx+2+((q/5|0)%2)*3;x<xx+w-3;x+=7){if(q%5===1){R(x,r,3,1,lum>160?'#d7263d':'#ffffff');R(x+1,r,1,1,'#ffd23f');}else R(x+1,r,1,1,lum>160?'#d7263d':'#ffffff');}
+if(neo===16){if(q%6<2)R(xx+1,r,w-2,1,'rgba(0,0,0,.38)');for(let x=xx+3;x<xx+w-2;x+=6){R(x,r,2,1,'rgba(0,0,0,.3)');R(x+3,r,1,1,'rgba(255,255,255,.35)');}}   /* les carreaux */
+if(neo===19){if(q%5===4)R(xx+1,r,w-2,1,vestT);else if(q%5===0)R(xx+1,r,w-2,1,T(vest,30));}}   /* la doudoune matelassée */
 if(!cote&&!dos){
 /* L'OMBRE SOUS LES BRAS : elle détache le bras du torse. */
 if(r>yEp+3&&r<yEp+12){R(xx+1,r,2,1,vestT);R(xx+w-3,r,2,1,vestT);}
@@ -2424,7 +2431,29 @@ R(3,yEp+10,2,1,vestO);R(-Math.round(demiDos())-1,yHan-2,2,2,T(pant,-10));      /
 }
 const bouton=(x,y)=>{R(x,y,2,2,'#c9a24a');R(x,y,1,1,'#f0cf7d');};
 const xc=diag?vis:0;                                                       /* le milieu du torse, de trois-quarts */
-if(!cote&&!dos){
+if(!cote&&!dos&&neo){
+const W='#f4f0e4', col=(o)=>{R(xc-5,yEp,4,3,o);R(xc+1,yEp,4,3,o);R(xc-4,yEp+3,2,1,o);R(xc+2,yEp+3,2,1,o);R(xc-1,yEp,2,3,peauO);};
+if(neo===8){R(xc-5,yEp,10,2,peau);R(xc-5,yEp+2,10,1,vestO);}
+if(neo===9){R(xc-7,yEp-1,14,4,vestO);R(xc-5,yEp,10,3,vestT);R(xc-3,yEp,6,2,peauO);R(xc-3,yEp+3,1,9,W);R(xc+2,yEp+3,1,9,W);R(xc-3,yEp+12,1,2,'#c9a24a');R(xc+2,yEp+12,1,2,'#c9a24a');
+R(xc-TA+2,yHan-9,TA*2-4,7,vestO);R(xc-TA+2,yHan-9,TA*2-4,1,vestT);R(xc-TA+3,yHan-8,1,5,vestT);R(xc+TA-4,yHan-8,1,5,vestT);}                 /* le sweat à capuche */
+if(neo===10){R(xc-4,yEp,8,bas-yEp-4,'#e8e2d4');for(let k=0;k<12;k++){R(xc-8+k/3,yEp+k,4,1,T(vest,34));R(xc+4-k/3,yEp+k,4,1,T(vest,16));}
+for(let r=yEp+11;r<bas;r++){R(xc-4,r,8,1,vest);R(xc+3-Math.round((r-yEp-11)*0.5),r,1,1,'#d6dde2');}R(xc-TA+2,yHan-7,5,1,'#d6dde2');R(xc+TA-7,yHan-7,5,1,'#d6dde2');R(xc-HA,yHan-2,HA*2,2,vestT);}   /* le blouson de cuir */
+if(neo===11){col(T(vest,34));R(xc-1,yEp+4,2,bas-yEp-4,vestT);for(let k=0;k<5;k++){R(xc-3,yEp+6+k*5,3,2,'#2b2118');R(xc+1,yEp+6+k*5,2,2,'#2b2118');}
+R(xc-TA+1,yHan-6,6,2,vestO);R(xc+TA-7,yHan-6,6,2,vestO);R(xc-EP+3,yEp+5,2,12,'rgba(255,255,255,.45)');}                                  /* le ciré */
+if(neo===12){R(xc-4,yEp,8,2,peau);R(xc-5,yEp+11,10,bas-yEp-9,pant);R(xc-5,yEp+11,10,1,pantC);R(xc-7,yEp,2,12,pant);R(xc+5,yEp,2,12,pant);
+R(xc-6,yEp+11,2,2,'#e0b450');R(xc+4,yEp+11,2,2,'#e0b450');R(xc-3,yEp+15,6,5,pantO);R(xc-3,yEp+15,6,1,pantC);R(xc-TA,yHan-3,TA*2,3,pant);}   /* la salopette */
+if(neo===13){col(W);R(xc-1,yEp+3,2,8,vestT);for(let k=0;k<3;k++)R(xc,yEp+4+k*3,1,1,W);R(xc+4,yEp+9,3,3,W);R(xc+5,yEp+10,1,1,vestO);}          /* le polo */
+if(neo===14){R(xc-4,yEp,8,2,peau);for(let k=0;k<4;k++){R(xc-4+k,yEp+k,1,2,W);R(xc+3-k,yEp+k,1,2,W);}R(xc-TA,yEp+5,2,bas-yEp-6,W);R(xc+TA-2,yEp+5,2,bas-yEp-6,W);
+R(xc-3,yEp+9,6,2,W);R(xc+1,yEp+11,2,3,W);R(xc,yEp+14,2,4,W);}                                                                           /* le maillot, numéro 7 */
+if(neo===15){col(T(vest,36));for(let r=yEp+3;r<yEp+9;r++)R(xc-1,r,2,1,peau);R(xc,yEp+9,1,bas-yEp-9,vestT);for(let k=0;k<3;k++)R(xc,yEp+11+k*5,1,1,W);}   /* l'hawaïenne */
+if(neo===16){col(vestO);R(xc-1,yEp+3,2,bas-yEp-3,vestO);for(let k=0;k<4;k++)R(xc,yEp+6+k*5,1,1,W);R(xc-EP+4,yEp+7,5,4,vestO);R(xc+EP-9,yEp+7,5,4,vestO);}   /* la chemise de bûcheron */
+if(neo===17){for(let r=yEp;r<yEp+13;r++){const o=Math.max(1,6-Math.round((r-yEp)*0.45));R(xc-o,r,o*2,1,'#d9d0b8');}
+for(const s of [-1,1]){const x=xc+(s<0?-TA+1:TA-7);R(x,yEp+9,6,5,vestO);R(x,yEp+9,6,1,vestC);R(x+2,yEp+10,2,1,'#e0b450');R(x,yHan-8,6,6,vestO);R(x,yHan-8,6,2,vestT);R(x+2,yHan-6,2,1,'#e0b450');}
+R(xc-6,yEp+4,2,2,'#d7263d');R(xc-6,yEp+3,1,1,W);}                                                                                       /* le gilet de pêche */
+if(neo===18){for(let r=yEp;r<yEp+14;r++){const o=Math.max(1,5-Math.round((r-yEp)*0.35));R(xc-o,r,o*2,1,W);R(xc-o-2,r,2,1,T(vest,28));R(xc+o,r,2,1,vestT);}
+R(xc-1,yEp+1,2,2,'#7a0f1f');R(xc-1,yEp+3,2,11,'#b3202f');R(xc,yEp+3,1,11,'#7a0f1f');R(xc,yEp+16,1,2,'#e0b450');R(xc,yEp+20,1,2,'#e0b450');R(xc+5,yEp+7,3,1,W);}   /* le costume */
+if(neo===19){R(xc-6,yEp-2,12,4,vestO);R(xc-6,yEp-2,12,1,T(vest,30));R(xc-1,yEp,1,bas-yEp,'#d6dde2');R(xc,yEp,1,bas-yEp,vestT);}
+}else if(!cote&&!dos){
 if(hautT==='veste'){
 R(xc-5,yEp,4,6,vestC);R(xc-2,yEp+5,1,2,vestC);R(xc+2,yEp,4,6,vestO);R(xc+2,yEp+5,1,2,vestO);
 R(xc-2,yEp,4,3,T(vest,-40));                                          /* le col, dans l'ombre */
@@ -3562,7 +3591,18 @@ for(let x=-hw+2;x<hw-1;x+=3)R(x+dx,r,1,1,bO);}
 if(barbe==='fourchue'){R(-1+dx,hy+31,2,5,vest);R(-1+dx,hy+30,2,1,bOO);}
 }
 };
+/* CHAPEAUX DES AVATARS : 8 bob, 9 paille, 10 bonnet à pompon, 11 capitaine, 12 couronne */
+const chapeauNeuf=(n)=>{
+const hy=yTete, x=cote?-1:((diag&&!dos)?vis*2:0);
+const bloc=(y0,larg,c)=>larg.forEach((w,i)=>{R(x-w-1,y0+i,w*2+2,1,T(c,-70));R(x-w,y0+i,w*2,1,c);R(x-w,y0+i,3,1,T(c,-30));R(x+w-4,y0+i,3,1,T(c,34));});
+if(n===8){bloc(hy-7,[7,9,10,11,11,11,11],'#d8c9a0');R(x-11,hy-2,22,2,'#8a7a52');bloc(hy,[14,15,16],'#c4b388');}
+if(n===9){bloc(hy-8,[7,9,10,11,11,11,11,11],'#e8c060');R(x-11,hy-3,22,3,'#b3202f');bloc(hy,[17,19,18],'#e8c060');for(let k=-16;k<17;k+=4)R(x+k,hy+1,1,1,'#a8822c');}
+if(n===10){bloc(hy-13,[3,4,3],'#f4f0e4');bloc(hy-10,[6,9,11,12,12,13,13,13],'#b3202f');bloc(hy-2,[14,14,14,14],'#8a1824');for(let k=-12;k<13;k+=3)R(x+k,hy-1,1,3,'#5a0f18');}
+if(n===11){bloc(hy-9,[11,14,15,14,13],'#f4f0e4');bloc(hy-4,[12,12,12,12],'#17365a');R(x-12,hy-2,24,1,'#e0b450');if(!dos){R(x-2,hy-7,4,4,'#e0b450');R(x-1,hy-6,2,2,'#17365a');bloc(hy,[12,11],'#10141c');R(x-8,hy,16,1,'#5a6478');}}
+if(n===12){const or='#f0c040';for(const k of [-10,-5,0,5,10]){R(x+k-2,hy-6,4,3,T(or,-70));R(x+k-1,hy-8,2,5,or);R(x+k-1,hy-9,2,1,'#fff3b0');}bloc(hy-3,[12,12,12,12,12],or);for(const k of [-7,0,7])R(x+k-1,hy-1,2,2,k?'#2176d9':'#d7263d');}
+};
 const chapeauDe=()=>{
+if(p._beau&&p.chapeau>=8){chapeauNeuf(p.chapeau|0);return;}
 if(chapeau==='aucun')return;
 const hy=yTete, dx=(!cote&&diag)?vis*2:0;
 const dome=(cx,y0,y1,hw,ry,base,clair,fonce,contour)=>{
