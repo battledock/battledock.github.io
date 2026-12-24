@@ -2160,7 +2160,7 @@ const avG=PILOTE?D_.jambeG.av:pG.x, avD=PILOTE?D_.jambeD.av:pD.x;
 const lvG=PILOTE?D_.jambeG.lev:pG.lift, lvD=PILOTE?D_.jambeD.lev:pD.lift;
 const swG=PILOTE?D_.brasG.bal:0, swD=PILOTE?D_.brasD.bal:0;
 void swG;void swD;
-const court=basT==='short'||basT==='bermuda', jupe=basT==='jupe'||basT==='longue jupe';
+const jupe=basT==='jupe'||basT==='longue jupe', court=basT==='short'||basT==='bermuda'||(!!p._beau&&jupe);   /* sous la jupe d'un avatar : la jambe nue */
 const manches={'veste':1,'chemise':1,'pull':1,'manteau':1,'tunique':0.7,'t-shirt':0.3,'gilet':0,'débardeur':0}[hautT];
 const long=hautT==='manteau'?10:(hautT==='tunique'?6:0);
 ombreAuSol(g,x,y+0.5,cote?6.5:6,1.8,'rgba(20,28,16,.28)');   /* au pixel plein, comme celle des bêtes */
