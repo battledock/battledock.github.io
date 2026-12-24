@@ -2,321 +2,99 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b1f">
 <title>BattleDock</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden}
-body{font-family:sans-serif}
-.page{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden}
-canvas{position:absolute;top:0;left:0;width:100%;height:100%;image-rendering:pixelated}
-.ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;z-index:10;padding:0 20px}
-.sp1{flex:1}
-.sp2{flex:0.35}
-.sp3{flex:0.15}
-
-/* TITLE SIGN */
-.sign{position:relative;margin-bottom:20px}
-.sign-board{background:linear-gradient(180deg,#8B6530,#6B4520,#8B6530);border:4px solid #4a2a10;border-radius:8px;padding:12px 28px;box-shadow:0 6px 0 #3a1a08,0 8px 20px rgba(0,0,0,0.3);position:relative}
-.sign-board::before{content:'';position:absolute;inset:4px;border:2px solid rgba(255,220,150,0.15);border-radius:4px}
-.sign-board h1{font-size:32px;font-weight:900;color:#ffeedd;text-shadow:2px 2px 0 #4a2a10,-1px -1px 0 #4a2a10,1px -1px 0 #4a2a10,-1px 1px 0 #4a2a10,0 3px 0 #3a1a08;letter-spacing:2px;text-align:center}
-.sign-nails{position:absolute;top:8px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ccc,#888);box-shadow:inset 0 1px 2px rgba(0,0,0,0.4)}
-.sn-l{left:12px}
-.sn-r{right:12px}
-
-/* MENU BUTTONS */
-.menu{display:flex;flex-direction:column;gap:10px;width:100%;max-width:220px}
-.menu-btn{background:linear-gradient(180deg,#b87a3a,#8B5E28,#7a4e20);border:3px solid #4a2a10;border-radius:8px;padding:14px 20px;text-align:center;cursor:pointer;box-shadow:0 4px 0 #3a1a08,0 6px 12px rgba(0,0,0,0.2);transition:all 0.1s;-webkit-tap-highlight-color:transparent;position:relative;overflow:hidden}
-.menu-btn::before{content:'';position:absolute;top:0;left:0;right:0;height:40%;background:linear-gradient(180deg,rgba(255,255,255,0.1),transparent)}
-.menu-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3a1a08}
-.menu-btn span{font-size:16px;font-weight:900;color:#ffeedd;text-shadow:1px 1px 0 #4a2a10;letter-spacing:1px;position:relative}
-.menu-btn .play-icon{margin-right:6px}
-
-.version{font-size:8px;color:rgba(255,255,255,0.3);margin-top:12px;letter-spacing:2px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#060b1f;color:#eef4ff;font-family:Manrope,system-ui,sans-serif;min-height:100dvh;overflow-x:hidden}
+#mer{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:24px;max-width:440px;margin:auto;padding:calc(env(safe-area-inset-top) + 8vh) 22px calc(env(safe-area-inset-bottom) + 22px)}
+header{text-align:center}
+h1{font:800 clamp(34px,11.5vw,52px)/1 Unbounded,system-ui,sans-serif;letter-spacing:-.04em;background:linear-gradient(180deg,#fff 35%,#8fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(80,180,255,.35))}
+header p{margin-top:12px;color:#a9bbe0;font-size:14px;letter-spacing:.32em;text-transform:uppercase}
+form{background:rgba(14,24,54,.55);border:1px solid rgba(160,200,255,.18);border-radius:28px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+input{width:100%;height:54px;margin-bottom:10px;padding:0 18px;border-radius:16px;border:1px solid rgba(160,200,255,.16);background:rgba(3,9,28,.6);color:#fff;font:500 16px Manrope,system-ui,sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:#5fd0ff;box-shadow:0 0 0 4px rgba(95,208,255,.15)}
+button{width:100%;height:58px;border:0;border-radius:18px;background:linear-gradient(100deg,#ff8a5c,#ff5e7e);color:#fff;font:800 15px Unbounded,system-ui,sans-serif;box-shadow:0 12px 30px rgba(255,94,126,.38);transition:transform .12s,opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6}
+#msg{min-height:20px;margin-top:10px;text-align:center;font-size:13.5px;color:#a9bbe0}
+#msg.err{color:#ff9aa8}
+#msg.ok{color:#8ff0c4}
 </style>
 </head>
 <body>
-<div class="page">
-<canvas id="cv"></canvas>
-<div class="ui">
-<div class="sp1"></div>
-<div class="sign">
-<div class="sign-board">
-<div class="sign-nails sn-l"></div>
-<div class="sign-nails sn-r"></div>
-<h1>BATTLEDOCK</h1>
-</div>
-</div>
-<div class="sp2"></div>
-<div class="menu">
-<div class="menu-btn" onclick="location.href='jeu.html'"><span><span class="play-icon">&#9654;</span>Jouer</span></div>
-<div class="menu-btn"><span>Options</span></div>
-<div class="menu-btn"><span>Credits</span></div>
-</div>
-<div class="sp3"></div>
-<div class="version">V1.0 - 2026</div>
-</div>
-</div>
-
+<canvas id="mer" aria-hidden="true"></canvas>
+<main>
+<header><h1>BattleDock</h1><p>Pêche à Marseille</p></header>
+<form id="f" novalidate>
+  <input id="email" type="email" autocomplete="email" placeholder="Adresse e-mail" enterkeyhint="next">
+  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" enterkeyhint="go">
+  <button id="go">Se connecter</button>
+  <p id="msg" role="status">Pas encore de compte ? Il sera créé tout seul.</p>
+</form>
+</main>
 <script>
-if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.unregister()})})}
-if(window.caches){caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}
-
-var cv=document.getElementById('cv'),cx=cv.getContext('2d'),W,H,t=0;
-function resize(){W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight}
-resize();window.addEventListener('resize',function(){resize()});
-
-function lerp(a,b,f){return a+(b-a)*f}
-var SX,SY;
-function sc(){SX=W/380;SY=H/820}
-
-function px(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.floor(x*SX),Math.floor(y*SY),Math.ceil(w*SX)+1,Math.ceil(h*SY)+1)}
-
-// SKY - beautiful sunset gradient like the reference
-var skyC=[
-[0,[60,120,210]],[0.08,[70,135,220]],[0.15,[90,150,228]],
-[0.22,[115,170,235]],[0.3,[140,185,240]],[0.38,[170,200,240]],
-[0.45,[200,210,235]],[0.52,[225,210,220]],[0.58,[240,200,195]],
-[0.64,[250,190,170]],[0.7,[255,185,150]],[0.76,[250,175,130]],
-[0.82,[240,160,110]],[0.88,[220,140,90]],[0.94,[180,115,75]],[1,[140,90,60]]
-];
-
-function sky(){
-var sh=H*0.65;
-for(var y=0;y<sh;y++){
-var p=y/sh;
-for(var i=0;i<skyC.length-1;i++){
-if(p>=skyC[i][0]&&p<=skyC[i+1][0]){
-var f=(p-skyC[i][0])/(skyC[i+1][0]-skyC[i][0]);
-var a=skyC[i][1],b=skyC[i+1][1];
-cx.fillStyle='rgb('+Math.floor(lerp(a[0],b[0],f))+','+Math.floor(lerp(a[1],b[1],f))+','+Math.floor(lerp(a[2],b[2],f))+')';
-cx.fillRect(0,y,W,2);break;
-}}}}
-
-// SUN
-function sun(){
-var sx=W*0.5,sy=H*0.42;
-cx.fillStyle='rgba(255,250,230,0.08)';cx.beginPath();cx.arc(sx,sy,80*SX,0,Math.PI*2);cx.fill();
-cx.fillStyle='rgba(255,245,220,0.12)';cx.beginPath();cx.arc(sx,sy,50*SX,0,Math.PI*2);cx.fill();
-cx.fillStyle='rgba(255,240,210,0.5)';cx.beginPath();cx.arc(sx,sy,30*SX,0,Math.PI*2);cx.fill();
-cx.fillStyle='rgba(255,250,235,0.8)';cx.beginPath();cx.arc(sx,sy,20*SX,0,Math.PI*2);cx.fill();
+if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));
+(function(){
+const c=document.getElementById('mer'),x=c.getContext('2d');let W,H,S=[];
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+S=Array.from({length:110},()=>[Math.random()*W,Math.random()*H*.5,Math.random()*1.3+.2,Math.random()*6])}
+addEventListener('resize',size);size();
+function draw(ms){const t=ms/1000,h=H*.56;
+let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050a1d');g.addColorStop(.6,'#152659');g.addColorStop(1,'#59497f');x.fillStyle=g;x.fillRect(0,0,W,h);
+for(const s of S){x.globalAlpha=.35+.45*Math.sin(t+s[3]);x.fillStyle='#fff';x.beginPath();x.arc(s[0],s[1],s[2],0,7);x.fill()}x.globalAlpha=1;
+const mx=W*.74,my=H*.29,r=Math.min(W*.085,40);
+g=x.createRadialGradient(mx,my,r*.5,mx,my,r*5);g.addColorStop(0,'rgba(255,226,190,.45)');g.addColorStop(1,'rgba(255,226,190,0)');x.fillStyle=g;x.fillRect(0,0,W,h);
+x.fillStyle='#ffedd2';x.beginPath();x.arc(mx,my,r,0,7);x.fill();
+x.fillStyle='#1b1e48';x.beginPath();x.moveTo(0,h);
+[[0,30],[.1,52],[.2,38],[.34,66],[.46,30],[.6,12],[.75,4],[1,8]].forEach(p=>x.lineTo(W*p[0],h-p[1]));x.lineTo(W,h);x.fill();
+/* Bonne Mère */
+const bx=W*.34,by=h-66;x.fillRect(bx-22,by-10,40,14);x.beginPath();x.arc(bx+8,by-10,9,Math.PI,0);x.fill();x.fillRect(bx-16,by-34,11,26);x.beginPath();x.moveTo(bx-17,by-34);x.lineTo(bx-10.5,by-43);x.lineTo(bx-4,by-34);x.fill();x.fillStyle='#ffd27a';x.beginPath();x.arc(bx-10.5,by-49,2.5,0,7);x.fill();x.fillRect(bx-11.5,by-47,2,5);
+g=x.createLinearGradient(0,h,0,H);g.addColorStop(0,'#3b3a70');g.addColorStop(.25,'#122457');g.addColorStop(1,'#050a1d');x.fillStyle=g;x.fillRect(0,h,W,H-h);
+for(let i=0;i<34;i++){const y=h+3+i*i*.28,w=(r*.5+i*1.5)*(1+.5*Math.sin(t*1.6+i*1.7));x.fillStyle='rgba(255,221,180,'+Math.max(0,.55-i*.016)+')';x.fillRect(mx-w/2+Math.sin(t+i)*5,y,w,1.6)}
+for(let k=0;k<4;k++){x.strokeStyle='rgba(130,190,255,'+(.1+k*.03)+')';x.lineWidth=1.2;x.beginPath();const y=h+28+k*k*26;
+for(let i=0;i<=W;i+=8){const v=y+Math.sin(i*.025+t*(.6+k*.2)+k*2)*(3+k*2);i?x.lineTo(i,v):x.moveTo(i,v)}x.stroke()}
+/* barque */
+const px=W*.24,py=h+30+Math.sin(t*1.3)*3;x.save();x.translate(px,py);x.rotate(Math.sin(t*1.1)*.03);
+x.fillStyle='#060a1c';x.beginPath();x.moveTo(-42,0);x.quadraticCurveTo(0,24,44,-3);x.lineTo(34,10);x.quadraticCurveTo(0,22,-32,11);x.fill();
+x.beginPath();x.arc(-8,-22,6,0,7);x.fill();x.fillRect(-14,-17,12,19);
+x.strokeStyle='#060a1c';x.lineWidth=2.5;x.beginPath();x.moveTo(-4,-10);x.quadraticCurveTo(26,-40,54,-34);x.stroke();
+x.strokeStyle='rgba(220,235,255,.5)';x.lineWidth=.8;x.beginPath();x.moveTo(54,-34);x.lineTo(56,14);x.stroke();x.restore();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=i=>document.getElementById(i),SUITE='port.html';
+let sb,connecte=false;
+function dire(t,c){$('msg').textContent=t;$('msg').className=c||''}
+try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
+sb.auth.getSession().then(({data})=>{if(data.session){connecte=true;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+data.session.user.email,'ok')}})}
+catch(e){dire('Connexion indisponible, recharge la page.','err')}
+async function entrer(){
+  if(connecte){location.href=SUITE;return}
+  const email=$('email').value.trim().toLowerCase(),password=$('mdp').value;
+  if(!/^\S+@\S+\.\S+$/.test(email))return dire('Adresse e-mail incomplète.','err');
+  if(password.length<6)return dire('Mot de passe : 6 caractères minimum.','err');
+  $('go').disabled=true;dire('Un instant…');
+  try{
+    let {error}=await sb.auth.signInWithPassword({email,password});
+    if(!error){location.href=SUITE;return}
+    if(/not confirmed/i.test(error.message))return dire('Confirme d’abord ton adresse (regarde tes e-mails).','err');
+    if(!/invalid login/i.test(error.message))return dire('Erreur : '+error.message,'err');
+    const r=await sb.auth.signUp({email,password});
+    if((r.error&&/already/i.test(r.error.message))||(r.data.user&&r.data.user.identities&&!r.data.user.identities.length))return dire('Mot de passe incorrect.','err');
+    if(r.error)return dire('Erreur : '+r.error.message,'err');
+    if(r.data.session){location.href=SUITE;return}
+    dire('Compte créé. Clique sur le lien reçu par e-mail.','ok');
+  }catch(e){dire('Pas de réseau, réessaie.','err')}
+  finally{$('go').disabled=false}
 }
-
-// CLOUDS
-function cloud(x,y,s){
-cx.fillStyle='rgba(255,255,255,0.6)';
-cx.beginPath();cx.arc(x*SX,y*SY,s*SX,0,Math.PI*2);cx.fill();
-cx.beginPath();cx.arc((x+s*0.7)*SX,(y-s*0.3)*SY,s*0.7*SX,0,Math.PI*2);cx.fill();
-cx.beginPath();cx.arc((x-s*0.5)*SX,(y-s*0.2)*SY,s*0.6*SX,0,Math.PI*2);cx.fill();
-cx.beginPath();cx.arc((x+s*0.3)*SX,(y-s*0.5)*SY,s*0.5*SX,0,Math.PI*2);cx.fill();
-}
-
-// WATER
-function water(){
-var wy=Math.floor(H*0.52);
-for(var y=wy;y<H*0.82;y++){
-var f=(y-wy)/(H*0.3);
-var r=Math.floor(40+f*20+Math.sin(y*0.08+t*0.02)*8);
-var g=Math.floor(80+f*25+Math.sin(y*0.08+t*0.02)*8);
-var b=Math.floor(160+f*20+Math.sin(y*0.06+t*0.015)*10);
-cx.fillStyle='rgb('+r+','+g+','+b+')';
-cx.fillRect(0,y,W,1);
-}
-// Sun reflection
-for(var i=0;i<15;i++){
-var rx=W*0.45+Math.sin(i*0.8+t*0.01)*W*0.08;
-var ry=wy+10+i*H*0.015;
-var rw=20-i+Math.sin(t*0.03+i)*5;
-cx.fillStyle='rgba(255,240,200,'+(0.15-i*0.008)+')';
-cx.fillRect(rx-rw*SX/2,ry,rw*SX,2);
-}
-}
-
-// DISTANT LAND
-function land(){
-var ly=H*0.48;
-// Left trees
-cx.fillStyle='#2a6a35';
-for(var i=0;i<8;i++){
-var tx=i*W*0.06;
-var th=20+Math.sin(i*1.5)*10;
-cx.beginPath();cx.arc(tx,ly+5,th*SX*0.4,0,Math.PI*2);cx.fill();
-}
-// Right island with lighthouse
-cx.fillStyle='#2a7035';
-cx.beginPath();cx.arc(W*0.85,(ly+10),40*SX,0,Math.PI*2);cx.fill();
-cx.beginPath();cx.arc(W*0.9,(ly+5),25*SX,0,Math.PI*2);cx.fill();
-// Lighthouse
-px(330,ly*820/H-35,8,35,'#cc3333');
-px(331,ly*820/H-35,6,5,'#fff');
-px(331,ly*820/H-25,6,5,'#fff');
-px(331,ly*820/H-15,6,5,'#fff');
-// Lighthouse top
-px(329,ly*820/H-40,12,6,'#ddd');
-// Light glow
-var blink=Math.sin(t*0.06)>0?0.4:0.1;
-cx.fillStyle='rgba(255,255,150,'+blink+')';
-cx.beginPath();cx.arc(335*SX,(ly*820/H-37)*SY,8*SX,0,Math.PI*2);cx.fill();
-// Small house
-px(340,ly*820/H-10,12,12,'#ddcc88');
-px(343,ly*820/H-15,6,6,'#cc6633');
-}
-
-// DOCK
-function dock(){
-var dy=H*0.75;
-// Main planks
-for(var x=0;x<120;x+=5){
-px(x,dy*820/H,4,80,'#8B6530');
-px(x,dy*820/H+1,4,1,'#a07838');
-}
-// Vertical supports
-px(10,dy*820/H+30,6,55,'#6a4a20');
-px(50,dy*820/H+30,6,55,'#6a4a20');
-px(90,dy*820/H+30,6,55,'#6a4a20');
-px(115,dy*820/H+30,6,55,'#6a4a20');
-// Rail posts
-px(5,dy*820/H-20,4,22,'#6a4a20');
-px(45,dy*820/H-20,4,22,'#6a4a20');
-px(85,dy*820/H-20,4,22,'#6a4a20');
-// Rail
-px(5,dy*820/H-20,84,3,'#7a5a28');
-// Lantern post
-px(2,dy*820/H-55,3,38,'#555');
-px(-2,dy*820/H-58,10,8,'#444');
-px(0,dy*820/H-56,7,5,'#ffcc44');
-cx.fillStyle='rgba(255,200,80,0.06)';
-cx.beginPath();cx.arc(3*SX,(dy*820/H-50)*SY,20*SX,0,Math.PI*2);cx.fill();
-}
-
-// CHARACTER
-function character(){
-var cx2=50,cy=580;
-var bob=Math.sin(t*0.04)*2;
-cy+=bob;
-// Legs
-px(cx2+2,cy+16,5,8,'#335');px(cx2+9,cy+16,5,8,'#335');
-// Body
-px(cx2+1,cy+2,14,16,'#cc3333');
-px(cx2+2,cy+3,12,2,'#dd4444');
-// Head
-px(cx2+3,cy-10,10,13,'#f0c8a0');
-// Hat
-px(cx2+1,cy-14,14,5,'#cc3333');
-px(cx2+3,cy-16,10,4,'#cc3333');
-px(cx2+5,cy-18,6,3,'#cc3333');
-// Hat band
-px(cx2+1,cy-11,14,2,'#aa2222');
-// Eyes
-px(cx2+5,cy-6,2,2,'#222');px(cx2+9,cy-6,2,2,'#222');
-// Fishing rod
-px(cx2+14,cy,2,2,'#8a6a30');
-var rodEndX=cx2+60,rodEndY=cy-50;
-cx.strokeStyle='#6a4a20';cx.lineWidth=Math.max(1,2*SX);
-cx.beginPath();cx.moveTo((cx2+15)*SX,(cy+2)*SY);cx.quadraticCurveTo((cx2+40)*SX,(cy-40)*SY,rodEndX*SX,rodEndY*SY);cx.stroke();
-// Fishing line
-cx.strokeStyle='rgba(255,255,255,0.4)';cx.lineWidth=1;
-var lineEndY=rodEndY+80+Math.sin(t*0.05)*5;
-cx.beginPath();cx.moveTo(rodEndX*SX,rodEndY*SY);cx.lineTo(rodEndX*SX,lineEndY*SY);cx.stroke();
-// Bobber
-var by2=lineEndY;
-px(rodEndX-2,by2,4,4,'#ff3333');px(rodEndX-2,by2+4,4,3,'#fff');
-// Ripples
-cx.strokeStyle='rgba(255,255,255,0.1)';cx.lineWidth=1;
-cx.beginPath();cx.arc(rodEndX*SX,(by2+8)*SY,(5+Math.sin(t*0.04)*2)*SX,0,Math.PI);cx.stroke();
-cx.beginPath();cx.arc(rodEndX*SX,(by2+8)*SY,(10+Math.sin(t*0.04+1)*2)*SX,0,Math.PI);cx.stroke();
-// Tackle box
-px(cx2-10,cy+16,12,8,'#cc3333');px(cx2-9,cy+17,10,2,'#ddd');
-}
-
-// FISH jumping
-function fish(){
-var fx=220+Math.sin(t*0.02)*20;
-var fy=320+Math.sin(t*0.03)*10;
-var fscale=1+Math.sin(t*0.03)*0.1;
-// Body
-px(fx,fy,16,8,'#6090c0');
-px(fx+2,fy+1,12,6,'#80b0d8');
-px(fx+4,fy+2,8,4,'#a0c8e8');
-// Tail
-px(fx-4,fy+1,5,6,'#5080b0');
-// Eye
-px(fx+13,fy+2,2,2,'#222');
-px(fx+13,fy+2,1,1,'#fff');
-// Splash drops
-if(Math.sin(t*0.03)>0){
-px(fx+5,fy-5,2,3,'rgba(150,200,255,0.4)');
-px(fx+10,fy-8,2,2,'rgba(150,200,255,0.3)');
-px(fx+15,fy-4,2,3,'rgba(150,200,255,0.4)');
-px(fx,fy-3,2,2,'rgba(150,200,255,0.3)');
-}
-}
-
-// BIRDS
-function birds(){
-var bx=80+Math.sin(t*0.005)*30;
-var by=80+Math.sin(t*0.008)*10;
-cx.strokeStyle='rgba(255,255,255,0.4)';cx.lineWidth=1;
-cx.beginPath();cx.arc(bx*SX,by*SY,4*SX,Math.PI*0.8,Math.PI*0.2);cx.stroke();
-cx.beginPath();cx.arc((bx+12)*SX,(by-3)*SY,3*SX,Math.PI*0.8,Math.PI*0.2);cx.stroke();
-cx.beginPath();cx.arc((bx+25)*SX,(by+2)*SY,3.5*SX,Math.PI*0.8,Math.PI*0.2);cx.stroke();
-}
-
-// VEGETATION left
-function vegetation(){
-// Grass/reeds bottom left
-for(var i=0;i<6;i++){
-var gx=i*8;
-var gy=750-i*5;
-var sway=Math.sin(t*0.02+i)*3;
-px(gx+sway,gy,3,70,'#1a6a30');
-px(gx+2+sway,gy+5,2,60,'#2a8a40');
-}
-// Water plants bottom right
-for(var i=0;i<4;i++){
-var gx=350+i*8;
-var gy=720-i*3;
-var sway=Math.sin(t*0.025+i)*2;
-px(gx+sway,gy,3,100,'#1a5a2a');
-px(gx+2+sway,gy+10,2,80,'#2a7a38');
-}
-}
-
-// BOAT far right
-function boat(){
-px(310,460,30,10,'#8a5a30');
-px(312,455,26,6,'#fff');
-px(324,435,2,22,'#6a4a20');
-px(316,438,12,3,'#ddd');
-}
-
-// Bottom fill
-function bottom(){
-px(0,790,380,30,'#2a5020');
-}
-
-function render(){
-t++;
-cx.clearRect(0,0,W,H);
-sc();
-sky();
-sun();
-cloud(60+Math.sin(t*0.003)*5,100,22);
-cloud(170+Math.sin(t*0.004)*3,70,28);
-cloud(300+Math.sin(t*0.003)*4,90,20);
-cloud(240+Math.sin(t*0.005)*3,120,15);
-land();
-water();
-boat();
-dock();
-character();
-fish();
-birds();
-vegetation();
-bottom();
-requestAnimationFrame(render);
-}
-render();
+$('f').addEventListener('submit',e=>{e.preventDefault();entrer()});
 </script>
 </body>
 </html>
