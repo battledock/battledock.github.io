@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2a55"><title>Battle Dock</title><style>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2a55"><title>Battle Dock</title><script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
+<style>
 @font-face{font-family:'Lilita One';src:url('assets/fonts/lilita-one-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-700-normal.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap}
@@ -12,11 +13,11 @@ button{font-family:'Baloo 2',system-ui,sans-serif;color:#fff;border:0;cursor:poi
 .or:active{transform:translateY(2px)}.or:disabled{opacity:.6}
 main{position:relative;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:24px 20px calc(env(safe-area-inset-bottom) + 30px);text-align:center;text-shadow:0 0 6px rgba(0,0,0,.9)}
 h1{font:400 40px 'Lilita One','Baloo 2',sans-serif}
-#moi{width:210px;height:280px;image-rendering:pixelated}
+#moi{width:100%;height:52dvh}
 a{color:#ffd27a;font-weight:800;padding:12px}
 </style></head><body>
 <canvas id="pre"></canvas>
-<main id="m" hidden><canvas id="moi" width="150" height="200"></canvas><h1 id="nom"></h1><p>Le port ouvre bientôt.</p><a href="creation.html">Modifier mon docker</a></main>
+<main id="m" hidden><canvas id="moi" ></canvas><h1 id="nom"></h1><p>Le port ouvre bientôt.</p><a href="creation.html">Modifier mon docker</a></main>
 <script>(function(){const $=i=>document.getElementById(i);
 /* ================= LE PORT AU LEVER DU JOUR =================
    Le décor de l'accueil est dessiné à la grille, comme les écrans de
@@ -196,18 +197,17 @@ let t0=0;
 function boucle(ts){if(!t0)t0=ts;dessiner((ts-t0)/1000);requestAnimationFrame(boucle);}
 let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(dimensionner,120);});
 dimensionner();requestAnimationFrame(boucle);})();</script>
-<script src="docker3d.js?v=2"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');</script>
-<script>
+<script type="module">
+import {creer} from './perso3.js';
 sb.auth.getUser().then(({data})=>{
   if(!data.user){location.replace('index.html');return}
   const m=data.user.user_metadata;
-  if(!m.apparence||m.apparence.v!==2){location.replace('creation.html');return}
-  const moteur=Docker3D.creer(document.getElementById('moi'));
-  let d=0;if(moteur)(function f(ms){requestAnimationFrame(f);if(ms-d<80)return;d=ms;moteur.dessiner(m.apparence,.35,ms/1000)})(0);
-  if(moteur)moteur.dessiner(m.apparence,.35,0);
+  if(!m.apparence||m.apparence.v!==3){location.replace('creation.html');return}
   document.getElementById('nom').textContent=m.pseudo;document.getElementById('m').hidden=false;
+  creer(document.getElementById('moi')).appliquer(m.apparence);
 });
 </script>
 </body></html>

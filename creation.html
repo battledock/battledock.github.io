@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2a55"><title>Ton docker</title><style>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2a55"><title>Ton docker</title><script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
+<style>
 @font-face{font-family:'Lilita One';src:url('assets/fonts/lilita-one-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-700-normal.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:'Baloo 2';src:url('assets/fonts/baloo-2-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap}
@@ -31,11 +32,12 @@ h3{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.65;margin
 .ligne button.pastille{width:44px;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.15)}
 .ligne button.on{box-shadow:0 0 0 3px #ffc45e}
 #msg{text-align:center;font-weight:700;font-size:13px;color:#ffc0ac;min-height:4px}
+#moi{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;image-rendering:auto}#scene::before{display:none}#charge{position:absolute;top:45%;font-weight:800;text-shadow:0 0 6px #000}.tourne{z-index:2}
 </style></head><body>
 <canvas id="pre"></canvas>
 <main>
 <header><input id="nom" maxlength="16" placeholder="Ton nom" autocomplete="nickname" enterkeyhint="done"><button class="rond" id="hasard" aria-label="Au hasard">🎲</button></header>
-<div id="scene"><button class="tourne" id="g" aria-label="Tourner à gauche">‹</button><canvas id="moi" width="150" height="200"></canvas><button class="tourne" id="d" aria-label="Tourner à droite">›</button></div>
+<div id="scene"><button class="tourne" id="g" aria-label="Tourner à gauche">‹</button><canvas id="moi"></canvas><p id="charge">Chargement…</p><button class="tourne" id="d" aria-label="Tourner à droite">›</button></div>
 <div class="panneau"><nav id="onglets"></nav><div id="choix"></div><div id="msg"></div><button class="or" id="ok">Embarquer</button></div>
 </main>
 <script>(function(){const $=i=>document.getElementById(i);
@@ -217,33 +219,31 @@ let t0=0;
 function boucle(ts){if(!t0)t0=ts;dessiner((ts-t0)/1000);requestAnimationFrame(boucle);}
 let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(dimensionner,120);});
 dimensionner();requestAnimationFrame(boucle);})();</script>
-<script src="docker3d.js?v=2"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');</script>
-<script>
-const $=i=>document.getElementById(i),P=Docker3D.PALETTES,L=Docker3D.LISTES;
-const ap=Object.assign({},Docker3D.DEF);
+<script type="module">
+import {creer,DEF,LISTES as L,COULEURS as P} from './perso3.js';
+const $=i=>document.getElementById(i);
+const ap=Object.assign({},DEF);
+const iris=['#7a4a2a','#8a7a2a','#4a7d42','#2f7f9f','#35609a','#7a4a8a'];
+const habit=[...P.habit];habit[0]='conic-gradient(#8a6a4a,#c9b89a,#5a6a7a,#8a6a4a)';
 const ONGLETS={
-'Corps':[['Peau','peau',P.peau,1],['Silhouette','corps',L.corps]],
-'Visage':[['Couleur des yeux','yeux',P.yeux,1],['Regard','formeYeux',L.formeYeux],['Sourcils','sourcils',L.sourcils],['Nez','nez',L.nez],['Bouche','bouche',L.bouche],['Signe','marque',L.marque]],
+'Corps':[['Personnage','sexe',L.sexe],['Peau','peau',P.peau,1],['Yeux','yeux',iris,1]],
 'Cheveux':[['Coupe','coiffe',L.coiffe],['Couleur','cheveux',P.cheveux,1],['Barbe','barbe',L.barbe]],
-'Tenue':[['Haut','haut',L.haut],['Couleur du haut','veste',P.veste,1],['Bas','bas',L.bas],['Couleur du bas','pantalon',P.pantalon,1],['Chaussures','souliers',L.souliers],['Couleur','chaussures',P.chaussures,1],['Tête','chapeau',L.chapeau],['Boucle d’oreille','boucle',L.boucle]]};
-let onglet='Corps',angle=0,cible=0,t0=0;
-const cv=$('moi');let moteur=null;
-try{moteur=Docker3D.creer(cv)}catch(e){console.error(e)}
-if(!moteur)$('msg').textContent='Ton téléphone ne peut pas afficher le personnage.';
-function dessiner(){if(moteur)moteur.dessiner(ap,angle,t0)}
-let dernier=0,doigt=null;
-function boucle(ms){requestAnimationFrame(boucle);if(ms-dernier<80)return;dernier=ms;t0=ms/1000;angle+=(cible-angle)*.5;dessiner()}
-requestAnimationFrame(boucle);
-cv.addEventListener('pointerdown',e=>{doigt=e.clientX;cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(doigt===null)return;cible+=(e.clientX-doigt)*.018;angle=cible;doigt=e.clientX;dessiner()});
-cv.addEventListener('pointerup',()=>doigt=null);cv.addEventListener('pointercancel',()=>doigt=null);
+'Tenue':[['Style','tenue',L.tenue],['Haut','haut',habit,1],['Pantalon','bas',habit,1],['Chaussures','chaussures',habit,1]],
+'Tête':[['Accessoire','tete',L.tete]]};
+let onglet='Corps',moteur=null;
+try{moteur=creer($('moi'))}catch(e){console.error(e);$('msg').textContent='Ton téléphone ne peut pas afficher le personnage.'}
+let attente=0;
+async function dessiner(){if(!moteur)return;attente++;$('charge').hidden=false;
+  try{await moteur.appliquer(ap)}catch(e){console.error(e);$('msg').textContent='Chargement raté, vérifie le réseau.'}
+  if(!--attente){$('charge').hidden=true;window.pret=true}}
 function choix(){
   const z=$('choix'),pos=z.scrollTop,defil=[...z.querySelectorAll('.ligne')].map(l=>l.scrollLeft);z.textContent='';
   ONGLETS[onglet].forEach(([titre,cle,liste,couleur],n)=>{
     const h=document.createElement('h3');h.textContent=titre;const l=document.createElement('div');l.className='ligne';
-    liste.forEach((v,i)=>{const b=document.createElement('button');b.dataset.cle=cle;
+    liste.forEach((v,i)=>{const b=document.createElement('button');
       if(couleur){b.className='pastille';b.style.background=v;b.setAttribute('aria-label',titre+' '+(i+1))}else b.textContent=v;
       if(ap[cle]===i)b.classList.add('on');
       b.onclick=()=>{ap[cle]=i;dessiner();choix()};l.appendChild(b)});
@@ -252,16 +252,16 @@ function choix(){
 }
 Object.keys(ONGLETS).forEach(n=>{const b=document.createElement('button');b.textContent=n;if(n===onglet)b.className='on';
   b.onclick=()=>{onglet=n;[...$('onglets').children].forEach(c=>c.className=c===b?'on':'');$('choix').textContent='';$('choix').scrollTop=0;choix()};$('onglets').appendChild(b)});
-$('g').onclick=()=>cible+=Math.PI/4;$('d').onclick=()=>cible-=Math.PI/4;
+$('g').onclick=()=>moteur&&moteur.tourner(Math.PI/4);$('d').onclick=()=>moteur&&moteur.tourner(-Math.PI/4);
 $('hasard').onclick=()=>{Object.values(ONGLETS).flat().forEach(([,cle,liste])=>ap[cle]=Math.random()*liste.length|0);dessiner();choix()};
 choix();dessiner();
 sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');return}
-  const m=data.user.user_metadata;if(m.apparence&&m.apparence.v===2){Object.assign(ap,m.apparence);$('nom').value=m.pseudo||'';dessiner();choix()}});
+  const m=data.user.user_metadata;if(m.apparence&&m.apparence.v===3){Object.assign(ap,m.apparence);$('nom').value=m.pseudo||'';dessiner();choix()}});
 $('ok').onclick=async()=>{
   const pseudo=$('nom').value.trim();
-  if(pseudo.length<2){$('msg').textContent='Donne un nom à ton docker (2 lettres minimum).';$('nom').focus();return}
+  if(pseudo.length<2){$('msg').textContent='Donne un nom à ton personnage (2 lettres minimum).';$('nom').focus();return}
   $('ok').disabled=true;$('msg').textContent='';
-  const {error}=await sb.auth.updateUser({data:{pseudo,apparence:Object.assign({v:2},ap)}});
+  const {error}=await sb.auth.updateUser({data:{pseudo,apparence:Object.assign({},ap,{v:3})}});
   if(error){$('ok').disabled=false;$('msg').textContent='Pas enregistré, réessaie.';return}
   location.replace('port.html');
 };
