@@ -30,11 +30,13 @@ const COINS=[
 const libre=(x,y)=>!JOL.bloque(x,y)&&!JOL.bloque(x-5,y)&&!JOL.bloque(x+5,y);
 const hs=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)};
 const PIECES=[];for(let i=0;PIECES.length<24&&i<2000;i++){const x=30+hs(i,new Date().getDate())*(W-60)|0,y=260+hs(i+99,new Date().getDate())*720|0;if(libre(x,y))PIECES.push({x,y,pris:false})}
-const cam={x:moi.x,y:moi.y};
+const cam={x:moi.x,y:moi.y},POUSSIERE=[];
 function avancer(dt,jx,jy){
   const mg=Math.hypot(jx,jy);moi.marche=mg>.15;
-  if(moi.marche){const k=Math.min(1,mg)/mg,v=128*dt,nx=moi.x+jx*k*v,ny=moi.y+jy*k*v;if(libre(nx,moi.y))moi.x=nx;if(libre(moi.x,ny))moi.y=ny;
-    moi.dir=Math.abs(jx)>Math.abs(jy)?(jx<0?'gauche':'droite'):(jy<0?'haut':'bas');moi.dirVue=moi.dir;moi.pas+=dt*2.3*Math.min(1,mg)}else moi.pas=0;
+  if(moi.marche){moi.court=mg>.92;const k=Math.min(1,mg)/mg,v=(moi.court?150:92)*dt,nx=moi.x+jx*k*v,ny=moi.y+jy*k*v;if(libre(nx,moi.y))moi.x=nx;if(libre(moi.x,ny))moi.y=ny;
+    moi.dir=Math.abs(jx)>Math.abs(jy)?(jx<0?'gauche':'droite'):(jy<0?'haut':'bas');moi.dirVue=moi.dir;moi.pas+=dt*(moi.court?1.9:1.45);
+    if(moi.court&&Math.floor(moi.pas*2)!==moi.appui){moi.appui=Math.floor(moi.pas*2);POUSSIERE.push({x:moi.x,y:moi.y,v:.45})}}else moi.pas=0;
+  for(let i=POUSSIERE.length;i--;)if((POUSSIERE[i].v-=dt)<=0)POUSSIERE.splice(i,1);
   let pris=0;for(const p of PIECES)if(!p.pris&&Math.hypot(p.x-moi.x,p.y-moi.y)<14){p.pris=true;pris++}return pris;
 }
 function proche(){
@@ -57,12 +59,13 @@ function dessiner(g,VWp,VHp,dpr,t,dt,av,jour){
     const C=graver(o.t,o.v);if(x+C.W/2<0||x-C.W/2>VW||y-C.sol>VH||y-C.sol+C.H<0)continue;
     liste.push({y:o.y,f:()=>{g.drawImage(NUIT?versionNuit(C):C.toile,Math.round(x-C.W/2),Math.round(y-C.sol),C.W,C.H);
       if(NUIT&&C.feux)for(const f of C.feux)if(f.r)lueur(g,x-C.W/2+f.x,y-C.sol+f.y,f.r*1.6,'255,220,150')}})}
-  const gens=(x,y,ap,dir,pas,marche)=>{const X=x-cx,Y=y-cy;if(X<-40||X>VW+40||Y<-20||Y>VH+80)return;liste.push({y,f:()=>{
+  const gens=(x,y,ap,dir,pas,etat)=>{const X=x-cx,Y=y-cy;if(X<-40||X>VW+40||Y<-20||Y>VH+80)return;liste.push({y,f:()=>{
     g.fillStyle='rgba(30,22,14,.22)';g.beginPath();g.ellipse(X,Y,11,4,0,0,7);g.fill();
-    Perso.sprite(g,Math.round(X),Math.round(Y),ap,dir,pas,marche)}})};
-  gens(moi.x,moi.y,tenue(apparence(av)),moi.dir,moi.pas,moi.marche);
-  for(const p of GENS)gens(p.x,p.y,p.tenue||(p.tenue=tenue(p.ap)),'bas',0,false);
-  for(const f of JOL.figurants())gens(f.x,f.y,Object.assign({},Perso.DEF_AP,f.ap,{_pnj:true}),f.dir,f.pas,f.marche!==false);
+    Anim.dessine(g,Math.round(X),Math.round(Y),ap,dir,etat,pas)}})};
+  gens(moi.x,moi.y,tenue(apparence(av)),moi.dir,moi.pas,moi.marche?(moi.court?'course':'marche'):'repos');
+  for(const d of POUSSIERE)liste.push({y:d.y-1,f:()=>{const k=1-d.v/.45;g.fillStyle='rgba(160,140,110,'+(.45*(1-k))+')';for(const s of[-1,1]){g.beginPath();g.arc(d.x-cx+s*(4+k*9),d.y-cy-k*4,2+k*3,0,7);g.fill()}}});
+  for(const p of GENS)gens(p.x,p.y,p.tenue||(p.tenue=tenue(p.ap)),'bas',0,'repos');
+  for(const f of JOL.figurants())gens(f.x,f.y,Object.assign({},Perso.DEF_AP,f.ap,{_pnj:true}),f.dir,(t*1.3+f.ap.peau*.21)%1,f.marche!==false?'marche':'repos');
   for(const a of JOL.acteurs())liste.push({y:a.y,f:()=>a.f(g,cx,cy)});
   for(const p of PIECES)if(!p.pris)liste.push({y:p.y,f:()=>{const x=p.x-cx,y=p.y-cy-6+Math.sin(t*3+p.y)*1.5,l=Math.max(1,Math.abs(Math.cos(t*3+p.x))*4);
     g.fillStyle='#8a5a10';g.beginPath();g.ellipse(x,y,l+1,5,0,0,7);g.fill();g.fillStyle='#ffd23f';g.beginPath();g.ellipse(x,y,l,4,0,0,7);g.fill()}});
