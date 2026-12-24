@@ -104,7 +104,7 @@ function voirCarnet(){
 $('bcarnet').onclick=voirCarnet;
 
 /* ---------- le plan ---------- */
-const DESTINATIONS=[['⚓ Le ponton',156,140],['🐟 Marius le poissonnier',53,320],['📜 Chez Fanny',72,514],['🛒 Chez Momo',456,466],['⛲ La place',250,676],['🌴 Boulevard des Lumières',300,940],['🍹 Les terrasses du port',360,1250],['⛵ Les calanques',637,122]];
+const DESTINATIONS=[['⚓ Le ponton',600,982],['🐟 Marius le poissonnier',452,866],['📜 Fanny, au kiosque',322,550],['🛒 Momo, à la Galerie Bleue',550,286],['⛲ La fontaine',600,872],['⛵ Les calanques',1100,312]];
 function plan(){
   if(etat!=='marche'&&etat!=='pret')return;
   fiche('<h2>Où tu vas ?</h2><canvas></canvas>'+DESTINATIONS.map((d,i)=>'<button data-i="'+i+'">'+d[0]+'</button>').join('')+fermer);brancher();
