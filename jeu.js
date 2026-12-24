@@ -104,11 +104,12 @@ function voirCarnet(){
 $('bcarnet').onclick=voirCarnet;
 
 /* ---------- le plan ---------- */
-const DESTINATIONS=[['⚓ Le ponton du cabanon',52],['🐟 Poissonnerie de Marius',208],['📜 Bar Chez Fanny',306],['🛒 Matériel Chez Momo',750],['⛲ La place',560],['🚌 La calanque',1088]];
+const DESTINATIONS=[['⚓ Le ponton du cabanon',60,1872],['🐟 Poissonnerie de Marius',165,704],['📜 Bar Chez Fanny',305,704],['🛒 Matériel Chez Momo',590,704],['⛲ La place',1010,710],['🏘️ Le Panier',250,320],['🎬 La Joliette',900,1100],['🫒 Noailles',600,1490],['🍹 Les terrasses du port',900,1882],['🚌 La calanque',3554,312]];
 function plan(){
   if(etat!=='marche'&&etat!=='pret')return;
-  fiche('<h2>Où tu vas ?</h2>'+DESTINATIONS.map((d,i)=>'<button data-i="'+i+'">'+d[0]+'</button>').join('')+fermer);brancher();
-  $('carte').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const x=DESTINATIONS[+b.dataset.i][1],c=Ville.COINS.findIndex(c=>c.x===x);marcher();Ville.placer(x,318);if(c>=0)asseoir(c)});
+  fiche('<h2>Où tu vas ?</h2><canvas></canvas>'+DESTINATIONS.map((d,i)=>'<button data-i="'+i+'">'+d[0]+'</button>').join('')+fermer);brancher();
+  const cp=$('carte').querySelector('canvas');Ville.plan(cp);cp.style.cssText='width:100%;height:auto';
+  $('carte').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const[,x,y]=DESTINATIONS[+b.dataset.i],c=Ville.COINS.findIndex(c=>c.x===x);marcher();Ville.placer(x,y);if(c>=0)asseoir(c)});
 }
 $('bplan').onclick=plan;
 
@@ -169,7 +170,7 @@ function dessin(ms){
   const s=ms/1000,u=Z,assis=etat!=='marche'&&!(etat==='fiche'&&!assisDerriere);
   g.imageSmoothingEnabled=false;
   if(!assis){
-    Ville.dessiner(g,W,H,Z,oy,s,av);
+    Ville.dessiner(g,W,H,Z*.82,oy,s,av);
     if(manche&&etat==='marche'){const d=W/innerWidth,r=40*d,dx=manche.x-manche.x0,dy=manche.y-manche.y0,n=Math.max(1,Math.hypot(dx,dy)/r);
       g.fillStyle='rgba(10,20,45,.35)';g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2*d;g.beginPath();g.arc(manche.x0,manche.y0,r,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(manche.x0+dx/n,manche.y0+dy/n,r*.42,0,7);g.fill()}
     return;
