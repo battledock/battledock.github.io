@@ -60,10 +60,10 @@ function compteur(){$('sous').textContent='🪙 '+jeu.sous+'  ·  🐟 '+jeu.sac
 function bouton(texte,action){const b=$('action');if(!texte){b.hidden=true;return}if(b.textContent!==texte)b.textContent=texte;b.hidden=false;b.onclick=action}
 function asseoir(i){
   if(jeu.sac.length>=SACS[jeu.taille][2]){dire('Sac plein ! Va voir Marius',2500);return}
-  coin=i;lieu=Ville.COINS[i].lieu;pret();
+  coin=i;lieu=Place.COINS[i].lieu;pret();
 }
 function agir(){
-  const l=Ville.proche();if(!l||etat!=='marche')return;manche=null;
+  const l=Place.proche();if(!l||etat!=='marche')return;manche=null;
   if(l.coin!==undefined)asseoir(l.coin);
   else if(l.gens.id==='marius')vendre();else if(l.gens.id==='fanny')mission();else if(l.gens.id==='momo')boutique();
   else{fiche('<h2>'+l.gens.nom+'</h2><p>« '+au(l.gens.dit)+' »</p>'+fermer);brancher()}
@@ -86,7 +86,7 @@ function mission(){
   const m=MISSIONS[jeu.mission];
   if(!m){fiche('<h2>Fanny</h2><p>« Tu as tout fait. Le quartier t’appelle Monsieur. »</p>'+fermer);brancher();return}
   const[p,n,prix,texte]=m,ok=jeu.fait>=n;
-  fiche('<h2>Fanny</h2><p>« '+texte+' »</p><canvas></canvas><p><b>'+POISSONS[p][0]+' : '+Math.min(jeu.fait,n)+'/'+n+'</b><br>Récompense : '+prix+' 🪙</p>'+(ok?'<button id="rendre">Empocher</button>':'<p><small>'+Ville.COINS.filter(c=>c.chances[p]).map(c=>c.nom).join(' · ')+'</small></p>')+fermer);
+  fiche('<h2>Fanny</h2><p>« '+texte+' »</p><canvas></canvas><p><b>'+POISSONS[p][0]+' : '+Math.min(jeu.fait,n)+'/'+n+'</b><br>Récompense : '+prix+' 🪙</p>'+(ok?'<button id="rendre">Empocher</button>':'<p><small>'+Place.COINS.filter(c=>c.chances[p]).map(c=>c.nom).join(' · ')+'</small></p>')+fermer);
   sprite($('carte').querySelector('canvas'),p);brancher();
   const b=$('rendre');if(b)b.onclick=()=>{jeu.sous+=prix;jeu.mission++;jeu.fait=0;sauver();compteur();mission()};
 }
@@ -104,26 +104,26 @@ function voirCarnet(){
 $('bcarnet').onclick=voirCarnet;
 
 /* ---------- le plan ---------- */
-const DESTINATIONS=[['⚓ Le ponton du cabanon',60,1872],['🐟 Poissonnerie de Marius',165,704],['📜 Bar Chez Fanny',305,704],['🛒 Matériel Chez Momo',590,704],['⛲ La place',1010,710],['🏘️ Le Panier',250,320],['🎬 La Joliette',900,1100],['🫒 Noailles',600,1490],['🍹 Les terrasses du port',900,1882],['🚌 La calanque',3554,312]];
+const DESTINATIONS=[['⚓ Le ponton',156,140],['🐟 Marius le poissonnier',53,320],['📜 Chez Fanny',72,514],['🛒 Chez Momo',456,466],['⛲ La place',250,676],['🌴 Boulevard des Lumières',300,940],['🍹 Les terrasses du port',360,1250],['⛵ Les calanques',637,122]];
 function plan(){
   if(etat!=='marche'&&etat!=='pret')return;
   fiche('<h2>Où tu vas ?</h2><canvas></canvas>'+DESTINATIONS.map((d,i)=>'<button data-i="'+i+'">'+d[0]+'</button>').join('')+fermer);brancher();
-  const cp=$('carte').querySelector('canvas');Ville.plan(cp);cp.style.cssText='width:100%;height:auto';
-  $('carte').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const[,x,y]=DESTINATIONS[+b.dataset.i],c=Ville.COINS.findIndex(c=>c.x===x);marcher();Ville.placer(x,y);if(c>=0)asseoir(c)});
+  const cp=$('carte').querySelector('canvas');Place.plan(cp);cp.style.cssText='width:100%;height:auto';
+  $('carte').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const[,x,y]=DESTINATIONS[+b.dataset.i],c=Place.COINS.findIndex(c=>c.x===x);marcher();Place.placer(x,y);if(c>=0)asseoir(c)});
 }
 $('bplan').onclick=plan;
 
 /* ---------- la pêche ---------- */
-function tirer(){const c=Ville.COINS[coin].chances;let n=Math.random()*c.reduce((s,v)=>s+v,0);return c.findIndex(v=>(n-=v)<0)}
+function tirer(){const c=Place.COINS[coin].chances;let n=Math.random()*c.reduce((s,v)=>s+v,0);return c.findIndex(v=>(n-=v)<0)}
 function combattre(){etat='combat';prise=.3;tension=.2;tient=true;$('jauges').hidden=false;saut=null;sautQuand=t+600+Math.random()*900}
 const SENS={haut:['▲','Il saute ! Glisse vers le HAUT'],gauche:['◀','Il file ! Glisse à GAUCHE'],droite:['▶','Il file ! Glisse à DROITE']};
 function maj(dt){
   if(message&&t>message){message=0;$('dire').textContent=etat==='pret'?'Touche l’eau pour lancer':''}
   if(etat==='marche'){
     const n=manche?Math.hypot(manche.x-manche.x0,manche.y-manche.y0):0,m=40*W/innerWidth;
-    const pris=Ville.avancer(dt,n>8?(manche.x-manche.x0)/m:0,n>8?(manche.y-manche.y0)/m:0);
+    const pris=Place.avancer(dt,n>8?(manche.x-manche.x0)/m:0,n>8?(manche.y-manche.y0)/m:0);
     if(pris){jeu.sous+=5*pris;sauver();compteur();dire('+5 🪙 trouvés par terre',1500);vibre(30)}
-    const l=Ville.proche();if(l)bouton(l.texte,agir);else bouton();
+    const l=Place.proche();if(l)bouton(l.texte,agir);else bouton();
   }else if(etat==='pret')bouton('🏙️ Retour en ville',marcher);
   else bouton();
   if(etat==='lance'){vol+=dt/.6;if(vol>=1){etat='attente';quand=t+(1500+Math.random()*3500)*APPATS[jeu.appat][2];dire('Attends que ça morde…')}}
@@ -170,7 +170,7 @@ function dessin(ms){
   const s=ms/1000,u=Z,assis=etat!=='marche'&&!(etat==='fiche'&&!assisDerriere);
   g.imageSmoothingEnabled=false;
   if(!assis){
-    Ville.dessiner(g,W,H,Z*.82,oy,s,av);
+    Place.dessiner(g,W,H,W/innerWidth,s,dt,av,estJour);
     if(manche&&etat==='marche'){const d=W/innerWidth,r=40*d,dx=manche.x-manche.x0,dy=manche.y-manche.y0,n=Math.max(1,Math.hypot(dx,dy)/r);
       g.fillStyle='rgba(10,20,45,.35)';g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2*d;g.beginPath();g.arc(manche.x0,manche.y0,r,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(manche.x0+dx/n,manche.y0+dy/n,r*.42,0,7);g.fill()}
     return;
@@ -270,7 +270,7 @@ sb.auth.getUser().then(({data})=>{
   if(meta.avatar===undefined){location.replace('creation.html');return}
   av=meta.avatar;joueur=data.user.id;peauJ=apparence(av).peau;
   let jour=true;try{jour=localStorage.getItem('bd_heure')!=='soir'}catch(e){}
-  const heure=()=>{Ponton.preparer(av,jour);Ville.preparer();cala=null;estJour=jour;$('bheure').textContent=jour?'🌙':'☀️'};heure();$('bheure').hidden=false;
+  const heure=()=>{Ponton.preparer(av,jour);cala=null;estJour=jour;$('bheure').textContent=jour?'🌙':'☀️'};heure();$('bheure').hidden=false;
   $('bheure').onclick=()=>{jour=!jour;try{localStorage.setItem('bd_heure',jour?'jour':'soir')}catch(e){}heure()};
   fondre(meta.carnet||{});let ici_=null;try{fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'));ici_=JSON.parse(localStorage.getItem('bd_jeu_'+joueur))}catch(e){}
   const garde=[meta.jeu,ici_].filter(Boolean).sort((a,b)=>b.maj-a.maj)[0];if(garde)Object.assign(jeu,garde);
