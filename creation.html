@@ -17,7 +17,7 @@ header{display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 12px) 14px 0
 .rond{width:50px;height:50px;border-radius:14px;background:rgba(10,20,45,.6);font-size:24px}
 #scene{flex:1;min-height:150px;position:relative;display:flex;align-items:flex-end;justify-content:center}
 #scene::before{content:'';position:absolute;bottom:2px;width:220px;height:46px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,130,.55),rgba(255,214,130,0))}
-#moi{position:relative;height:100%;max-height:340px;aspect-ratio:64/80;image-rendering:pixelated}
+#moi{position:relative;height:100%;max-height:380px;aspect-ratio:3/4;image-rendering:pixelated;touch-action:none}
 .tourne{position:absolute;bottom:40%;width:48px;height:48px;border-radius:50%;background:rgba(10,20,45,.55);font-size:24px}
 #g{left:14px}#d{right:14px}
 .panneau{background:rgba(12,20,46,.92);border-radius:26px 26px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.4)}
@@ -35,7 +35,7 @@ h3{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.65;margin
 <canvas id="pre"></canvas>
 <main>
 <header><input id="nom" maxlength="16" placeholder="Ton nom" autocomplete="nickname" enterkeyhint="done"><button class="rond" id="hasard" aria-label="Au hasard">🎲</button></header>
-<div id="scene"><button class="tourne" id="g" aria-label="Tourner à gauche">‹</button><canvas id="moi" width="128" height="160"></canvas><button class="tourne" id="d" aria-label="Tourner à droite">›</button></div>
+<div id="scene"><button class="tourne" id="g" aria-label="Tourner à gauche">‹</button><canvas id="moi" width="150" height="200"></canvas><button class="tourne" id="d" aria-label="Tourner à droite">›</button></div>
 <div class="panneau"><nav id="onglets"></nav><div id="choix"></div><div id="msg"></div><button class="or" id="ok">Embarquer</button></div>
 </main>
 <script>(function(){const $=i=>document.getElementById(i);
@@ -217,21 +217,28 @@ let t0=0;
 function boucle(ts){if(!t0)t0=ts;dessiner((ts-t0)/1000);requestAnimationFrame(boucle);}
 let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(dimensionner,120);});
 dimensionner();requestAnimationFrame(boucle);})();</script>
-<script src="personnage.js"></script>
+<script src="docker3d.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');</script>
 <script>
-const $=i=>document.getElementById(i),P=Perso.PALETTES;
-const ap=Object.assign({_civil:true},Perso.DEF_AP);
-const L=(s)=>s.split(',');
+const $=i=>document.getElementById(i),P=Docker3D.PALETTES,L=Docker3D.LISTES;
+const ap=Object.assign({},Docker3D.DEF);
 const ONGLETS={
-'Corps':[['Peau','peau',P.peau,1]],
-'Visage':[['Couleur des yeux','yeux',P.yeux,1],['Regard','formeYeux',L('normal,plissé,rond,fatigué,doux,sévère')],['Sourcils','sourcils',L('fins,épais,arqués,froncés')],['Nez','nez',L('petit,droit,large,retroussé')],['Bouche','bouche',L('neutre,sourire,sévère,entrouverte,lèvres,pincée')],['Signe','marque',L('aucun,taches,cicatrice,grain,fard,peinture')]],
-'Cheveux':[['Coupe','coiffe',Perso.COIFFES],['Couleur','cheveux',P.cheveux,1],['Barbe','barbe',Perso.BARBES]],
-'Tenue':[['Haut','haut',L('veste,t-shirt,chemise,pull,débardeur,manteau,gilet,tunique')],['Couleur du haut','veste',P.veste,1],['Bas','bas',L('pantalon,short,jupe,treillis,longue jupe,bermuda')],['Couleur du bas','pantalon',P.pantalon,1],['Chaussures','souliers',L('bottes,baskets,sandales,bottillons')],['Couleur','chaussures',P.chaussures,1],['Tête','chapeau',Perso.CHAPEAUX],['Boucle d’oreille','boucle',L('aucune,anneau,perle,plume')]]};
-let onglet='Corps',sens=0;
-const SENS=['bas','gauche','haut','droite'],cv=$('moi'),g=cv.getContext('2d');
-function dessiner(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,128,160);g.imageSmoothingEnabled=false;g.setTransform(2,0,0,2,0,0);Perso.sprite(g,32,70,ap,SENS[sens],0,false)}
+'Corps':[['Peau','peau',P.peau,1],['Silhouette','corps',L.corps]],
+'Visage':[['Couleur des yeux','yeux',P.yeux,1],['Regard','formeYeux',L.formeYeux],['Sourcils','sourcils',L.sourcils],['Nez','nez',L.nez],['Bouche','bouche',L.bouche],['Signe','marque',L.marque]],
+'Cheveux':[['Coupe','coiffe',L.coiffe],['Couleur','cheveux',P.cheveux,1],['Barbe','barbe',L.barbe]],
+'Tenue':[['Haut','haut',L.haut],['Couleur du haut','veste',P.veste,1],['Bas','bas',L.bas],['Couleur du bas','pantalon',P.pantalon,1],['Chaussures','souliers',L.souliers],['Couleur','chaussures',P.chaussures,1],['Tête','chapeau',L.chapeau],['Boucle d’oreille','boucle',L.boucle]]};
+let onglet='Corps',angle=0,cible=0,t0=0;
+const cv=$('moi');let moteur=null;
+try{moteur=Docker3D.creer(cv)}catch(e){console.error(e)}
+if(!moteur)$('msg').textContent='Ton téléphone ne peut pas afficher le personnage.';
+function dessiner(){if(moteur)moteur.dessiner(ap,angle,t0)}
+let dernier=0,doigt=null;
+function boucle(ms){requestAnimationFrame(boucle);if(ms-dernier<80)return;dernier=ms;t0=ms/1000;angle+=(cible-angle)*.5;dessiner()}
+requestAnimationFrame(boucle);
+cv.addEventListener('pointerdown',e=>{doigt=e.clientX;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(doigt===null)return;cible+=(e.clientX-doigt)*.018;angle=cible;doigt=e.clientX;dessiner()});
+cv.addEventListener('pointerup',()=>doigt=null);cv.addEventListener('pointercancel',()=>doigt=null);
 function choix(){
   const z=$('choix'),pos=z.scrollTop,defil=[...z.querySelectorAll('.ligne')].map(l=>l.scrollLeft);z.textContent='';
   ONGLETS[onglet].forEach(([titre,cle,liste,couleur],n)=>{
@@ -245,16 +252,16 @@ function choix(){
 }
 Object.keys(ONGLETS).forEach(n=>{const b=document.createElement('button');b.textContent=n;if(n===onglet)b.className='on';
   b.onclick=()=>{onglet=n;[...$('onglets').children].forEach(c=>c.className=c===b?'on':'');$('choix').textContent='';$('choix').scrollTop=0;choix()};$('onglets').appendChild(b)});
-$('g').onclick=()=>{sens=(sens+1)%4;dessiner()};$('d').onclick=()=>{sens=(sens+3)%4;dessiner()};
+$('g').onclick=()=>cible+=Math.PI/4;$('d').onclick=()=>cible-=Math.PI/4;
 $('hasard').onclick=()=>{Object.values(ONGLETS).flat().forEach(([,cle,liste])=>ap[cle]=Math.random()*liste.length|0);dessiner();choix()};
 choix();dessiner();
 sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');return}
-  const m=data.user.user_metadata;if(m.apparence){Object.assign(ap,m.apparence);$('nom').value=m.pseudo||'';dessiner();choix()}});
+  const m=data.user.user_metadata;if(m.apparence&&m.apparence.v===2){Object.assign(ap,m.apparence);$('nom').value=m.pseudo||'';dessiner();choix()}});
 $('ok').onclick=async()=>{
   const pseudo=$('nom').value.trim();
   if(pseudo.length<2){$('msg').textContent='Donne un nom à ton docker (2 lettres minimum).';$('nom').focus();return}
   $('ok').disabled=true;$('msg').textContent='';
-  const {error}=await sb.auth.updateUser({data:{pseudo,apparence:ap}});
+  const {error}=await sb.auth.updateUser({data:{pseudo,apparence:Object.assign({v:2},ap)}});
   if(error){$('ok').disabled=false;$('msg').textContent='Pas enregistré, réessaie.';return}
   location.replace('port.html');
 };
