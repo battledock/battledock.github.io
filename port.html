@@ -9,6 +9,7 @@ html,body{height:100%;overflow:hidden;background:#0e1420;color:#fff;font-family:
 canvas#jeu{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .haut{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:flex-end;z-index:2}
 button{font-family:'Lilita One','Baloo 2',sans-serif;color:#fff;border:0;cursor:pointer}
+#bheure{width:48px;height:48px;border:0;border-radius:14px;background:rgba(10,20,45,.65);font-size:20px}
 #bcarnet{height:48px;padding:0 18px;border-radius:14px;background:rgba(10,20,45,.65);font-size:18px}
 #dire{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6%);text-align:center;font:400 28px 'Lilita One','Baloo 2',sans-serif;text-shadow:0 0 8px #000,0 3px 0 rgba(0,0,0,.6);pointer-events:none;padding:0 16px}
 #jauges{position:fixed;left:24px;right:24px;top:18%;pointer-events:none;font-weight:800;font-size:13px;text-shadow:0 0 4px #000}
@@ -25,13 +26,13 @@ button{font-family:'Lilita One','Baloo 2',sans-serif;color:#fff;border:0;cursor:
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="jeu"></canvas>
-<div class="haut"><button id="bcarnet" hidden>📖 Carnet</button></div>
+<div class="haut"><button id="bheure" hidden aria-label="Jour ou soir" style="margin-right:8px"></button><button id="bcarnet" hidden>📖 Carnet</button></div>
 <div id="jauges" hidden>Ta prise<div class="barre"><i id="prise" style="background:#7ee08a"></i></div>Tension du fil<div class="barre"><i id="tension"></i></div></div>
 <div id="dire"></div>
 <div class="fiche" id="fiche" hidden><div class="carte" id="carte"></div></div>
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
-<script src="ponton.js?v=1"></script>
+<script src="ponton.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
@@ -67,7 +68,7 @@ let etat='pret',t=0,quand=0,poisson=0,prise=0,tension=0,tient=false,vise={x:157,
 function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   const s=ms/1000,u=Z;
-  g.imageSmoothingEnabled=false;g.fillStyle='#101230';g.fillRect(0,0,W,H);
+  g.imageSmoothingEnabled=false;g.fillStyle=estJour?'#2f7fd0':'#101230';g.fillRect(0,0,W,H);
   g.save();g.translate(Math.round(ox),Math.round(oy));
   g.drawImage(Ponton.fond(s),0,0,Ponton.W*Z,Ponton.H*Z);
   const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x*u),Math.round(y*u),Math.ceil(w*u),Math.ceil(h*u))};
@@ -102,9 +103,9 @@ function dessin(ms){
   Ponton.lucioles({fillRect:(x,y,w,h)=>g.fillRect(x*u,y*u,w*u,h*u),set fillStyle(v){g.fillStyle=v&&v.halo?v.halo(u):v},set globalAlpha(v){g.globalAlpha=v},
     createRadialGradient:(x,y,a,x2,y2,b)=>{const q=g.createRadialGradient(x*u,y*u,a*u,x2*u,y2*u,b*u);return q}},s);
   g.restore();
-  const v=g.createRadialGradient(W/2,H*.55,W*.4,W/2,H*.55,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(14,4,20,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
+  const v=g.createRadialGradient(W/2,H*.55,W*.4,W/2,H*.55,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,estJour?'rgba(4,30,60,.18)':'rgba(14,4,20,.5)');g.fillStyle=v;g.fillRect(0,0,W,H);
 }
-let peauJ=2;
+let peauJ=2,estJour=true;
 /* ---------- les règles ---------- */
 const dire=s=>$('dire').textContent=s;
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
@@ -162,7 +163,9 @@ async function sauver(){
 sb.auth.getUser().then(({data})=>{
   if(!data.user){location.replace('index.html');return}
   if(data.user.user_metadata.avatar===undefined){location.replace('creation.html');return}
-  Ponton.preparer(data.user.user_metadata.avatar);peauJ=apparence(data.user.user_metadata.avatar).peau;
+  const av=data.user.user_metadata.avatar;let jour=true;try{jour=localStorage.getItem('bd_heure')!=='soir'}catch(e){}
+  const heure=()=>{Ponton.preparer(av,jour);estJour=jour;$('bheure').textContent=jour?'🌙':'☀️'};heure();$('bheure').hidden=false;
+  $('bheure').onclick=()=>{jour=!jour;try{localStorage.setItem('bd_heure',jour?'jour':'soir')}catch(e){}heure()};peauJ=apparence(data.user.user_metadata.avatar).peau;
   $('bcarnet').hidden=false;
   joueur=data.user.id;fondre(data.user.user_metadata.carnet||{});
   try{fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'))}catch(e){}
