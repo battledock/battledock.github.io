@@ -33,10 +33,18 @@ function profil(g,b,etat,t){const c=etat==='course',m=etat!=='repos',A=c?.85:.48
   tg.globalCompositeOperation='source-atop';tg.drawImage(b.c,56,78,3,25,59,78,14,25);   /* le bras peint disparaît, les rayures restent */
   g.drawImage(tc,0,dy);bras(g,b,sw,cd,dy);g.restore();
 }
+/* ---- en biais : le haut de trois quarts, les jambes qui font une vraie foulée vers le côté où l'on va ---- */
+function enBiais(g,b,c,u,dy,cote){const A=c?.55:.3,[l,lg]=toile();
+  const pas=d=>{const s=Math.sin(u+d),co=Math.cos(u+d);return[-A*s,(co>0?co*(c?1.3:.7):0)+(c?.1:0)]};
+  const[h1,g1]=pas(0),[h2,g2]=pas(3.1416);jambe(lg,sombre(b.c,.3),h2,g2,dy);jambe(lg,b.c,h1,g1,dy);
+  g.save();if(cote<0){g.translate(130,0);g.scale(-1,1)}g.drawImage(l,0,0);g.restore();
+}
 /* ---- de face et de dos : genoux qui montent, bras qui balancent, épaules qui roulent ---- */
 function face(g,b,etat,t,dir,cligne){const c=etat==='course',m=etat!=='repos',u=t*6.2832,s=m?Math.sin(u):0;
   const dy=m?(c&&Math.abs(Math.cos(u))>.7?-2:0):0;
-  for(const[x,w,v,cote]of[[50,15,s,-1],[65,15,-s,1]]){const leve=Math.round(Math.max(0,v)*(c?11:6));
+  const cote3=dir.includes('-')?(dir.endsWith('droite')?1:-1):0;
+  if(cote3&&m)enBiais(g,b,c,u,dy,cote3);
+  else for(const[x,w,v,cote]of(cote3?[[50,30,0,0]]:[[50,15,s,-1],[65,15,-s,1]])){const leve=Math.round(Math.max(0,v)*(c?11:6));
     const[l,lg]=toile();lg.drawImage(b.c,x,103,w,40,x,103,w,40);const img=v<-.3?sombre(l,.18):l;
     const bas=122+Math.max(dy,0)-leve;g.drawImage(img,x,103,w,19,x,103+dy,w,Math.max(6,bas-103-dy));g.drawImage(img,x,122,w,21,x+(leve>5?cote:0),bas,w,21)}
   g.save();
