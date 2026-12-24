@@ -40,9 +40,13 @@ function face(g,b,etat,t,dir,cligne){const c=etat==='course',m=etat!=='repos',u=
     const[l,lg]=toile();lg.drawImage(b.c,x,103,w,40,x,103,w,40);const img=v<-.3?sombre(l,.18):l;
     const bas=122+Math.max(dy,0)-leve;g.drawImage(img,x,103,w,19,x,103+dy,w,Math.max(6,bas-103-dy));g.drawImage(img,x,122,w,21,x+(leve>5?cote:0),bas,w,21)}
   g.save();g.translate(64,104+dy);g.rotate(roule);g.translate(-64,-104-dy);
+  /* les bras balancent d'avant en arrière : vus de face, ils restent le long du corps et raccourcissent, sans s'écarter */
+  const bras=[[44,10,m?-s:0,1],[75,10,m?s:0,-1]].map(([x,w,v,dedans])=>{const av=v>0,h=Math.round(31*(m?(c?.82+(av?-.1:.06)*Math.abs(v):1-(av?.09:.05)*Math.abs(v)):1));
+    return{av,f:()=>{const[l,lg]=toile();lg.drawImage(b.c,x,74,w,31,x,74,w,31);const img=!av&&Math.abs(v)>.3?sombre(l,.2):l;
+      g.drawImage(img,x,74,w,31,x+(av?dedans*Math.round(v*(c?3:1.6)):0),74+dy,w,h)}}});
+  bras.filter(a=>!a.av).forEach(a=>a.f());
   g.drawImage(b.c,54,73,21,33,54,73+dy,21,33);                                   /* le buste */
-  for(const[x,w,v,px]of[[44,10,-s,53],[75,10,s,75]]){const a=m?(c?.34:.14)*(x<60?1:-1)*(1+v*.6):0;
-    piece(g,b.c,x,74,w,31,{px,py:76,dy:dy+Math.round(v*(c?-4:-2)),a})}
+  bras.filter(a=>a.av).forEach(a=>a.f());
   g.drawImage(b.c,0,0,128,74,0,dy+(c?1:0),128,74);                                /* la tête */
   if(cligne&&dir==='bas'){g.fillStyle=b.peau;g.fillRect(55,59+dy,7,5);g.fillRect(67,59+dy,7,5);g.fillStyle='#3a1c10';g.fillRect(56,62+dy,5,1);g.fillRect(68,62+dy,5,1)}
   g.restore();
