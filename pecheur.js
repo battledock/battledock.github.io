@@ -68,6 +68,7 @@ function dessine(ctx,o){
  trait(`M 12 ${-54+s} Q 19 ${-48+s} 18.4 -36 Q 16 -22 14 -8`,mel(veste,reflet,.5),1);
  if(haut===9)volume(`M -2 ${-57+s} Q -17 ${-55+s} -14 ${-42+s} Q -4 ${-40+s} 3 ${-52+s} Z`,veste,-16,4);
 
+ if(haut===3){trait(`M 2 ${-54+s} Q 10 ${-48+s} 16 ${-52+s}`,sombre(veste,.3),3.4);for(let x=-9;x<14;x+=3)trait(`M ${x} -1 l 0 4`,sombre(veste,.28),.8)}
  /* ---- la jambe de devant ---- */
  jambe(0,0,0);
 
@@ -124,9 +125,10 @@ function dessine(ctx,o){
  if(chap===12)forme('M -9 -9 L -9 -18 L -4 -13 L 0 -20 L 4 -13 L 9 -17 L 9 -10 Z',tc);
  g.restore();
  /* le col */
- if(haut!==4&&haut!==9){volume(`M 2 ${-56+s} L 16 ${-53+s} L 12 ${-48+s} L 5 ${-51+s} Z`,clair(veste,.08),2,16);if(haut===2||haut===11||haut===13)forme(`M 9 ${-53+s} L 17 ${-52+s} L 13 ${-44+s} Z`,clair(veste,.22))}
+ if(haut!==4&&haut!==9&&haut!==3&&haut!==1&&haut!==8){volume(`M 2 ${-56+s} L 16 ${-53+s} L 12 ${-48+s} L 5 ${-51+s} Z`,clair(veste,.08),2,16);if(haut===2||haut===11||haut===13)forme(`M 9 ${-53+s} L 17 ${-52+s} L 13 ${-44+s} Z`,clair(veste,.22))}
 
  /* ---- la canne ---- */
+ if(!o.sansCanne){
  const corps=[['#b98a48','#6a4218'],['#ddd8c4','#3a6a5a'],['#232834','#b02c34'],['#e8bc3a','#7a1f2a']][canne]||['#b98a48','#6a4218'];
  /* le blank, effilé */
  const N=30,haut_=[],bas_=[];for(let i=0;i<=N;i++){const u=i/N,[x,y]=pt(u),[a,b]=pt(Math.min(1,u+.02)),[c,d]=pt(Math.max(0,u-.02)),n=Math.hypot(a-c,b-d)||1,w=(1.9*(1-u)+.4);haut_.push(`${x+(b-d)/n*w} ${y-(a-c)/n*w}`);bas_.unshift(`${x-(b-d)/n*w} ${y+(a-c)/n*w}`)}
@@ -150,6 +152,7 @@ function dessine(ctx,o){
  g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=.7;g.beginPath();g.arc(mx+2.6,my+12,5.8,-2.4,-.6);g.stroke();
  const a=mouline?t*16:.7,kx=mx+2.6+Math.cos(a)*8,ky=my+12+Math.sin(a)*8;trait(`M ${mx+2.6} ${my+12} L ${kx} ${ky}`,melF('#aab0ba'),1.6);rond(kx,ky,2.2,'#14100e');
 
+ }
  /* ---- la main de derrière se referme sur la poignée ---- */
  const doigts=(x,y,k)=>{const p=sombre(peau,k);
   volume(`M ${x-6} ${y} Q ${x-5} ${y-5.6} ${x+1} ${y-6.4} Q ${x+6} ${y-6.6} ${x+6.4} ${y-2} L ${x+5} ${y+3.6} Q ${x} ${y+5.6} ${x-4} ${y+4} Z`,p,x-6,x+7);
