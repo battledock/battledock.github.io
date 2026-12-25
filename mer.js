@@ -341,6 +341,7 @@ cv.addEventListener('pointerdown',e=>{
   if(intro!==null){finIntro();cam.z=1;cam.x=boat.x;cam.y=boat.y+35;return}
   cv.setPointerCapture(e.pointerId);const p=enScene(e);
   if(Ville.ouverte){Ville.appui(e,p);return}
+  if(vueLarge()&&['pret','attente','mord','combat'].includes(etat)){Peche.appui(e,p);return}
   if(etat==='menu'&&vueLarge()){if(!manche)manche={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,actif:false,quand:performance.now(),bouton:Large.surBouton(p.x,p.y)};else Large.toucher(p.x,p.y)}
   else if(etat==='menu'){const m=mini(),u=boutonTurbo();if(p.x>m.x-8&&p.x<m.x+m.w+8&&p.y>m.y-8&&p.y<m.y+m.h+20){plan=!plan;return}
     if(!plan&&Math.hypot(p.x-u.x,p.y-u.y)<u.r+12){turboter();return}
@@ -355,6 +356,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{const p=enScene(e);
   if(Ville.ouverte){Ville.glisse(e,p);return}
+  if(vueLarge()&&etat!=='menu'){Peche.glisse(e,p);return}
   if(manche&&e.pointerId===manche.id){manche.x=p.x;manche.y=p.y;const dx=p.x-manche.ox,dy=p.y-manche.oy,d=Math.hypot(dx,dy);
     if(d>12&&!manche.actif&&!manche.bouton){manche.actif=true;cap=null;dest=null;plan=false;dire('')}
     if(d>52){manche.ox=p.x-dx/d*52;manche.oy=p.y-dy/d*52}}
@@ -363,6 +365,7 @@ cv.addEventListener('pointermove',e=>{const p=enScene(e);
 /* un doigt posé puis relevé sans glisser : on va là (une île, ou un point sur la mer) */
 function lacher(e,annule){
   if(Ville.ouverte){Ville.lache(e,annule);return}
+  if(vueLarge()&&etat!=='menu'){Peche.lache(e,annule);return}
   if(manche&&e.pointerId===manche.id){const m=manche;manche=null;
     if(!annule&&!m.actif&&etat==='menu'&&vueLarge()){if(!Large.toucher(m.ox,m.oy)&&m.oy>Large.horizon()+12){const w=Large.monde(m.ox,m.oy);dest=null;cap={x:borne(w.x,30,MW-30),y:borne(w.y,40,MH-30)}}}
     else if(!annule&&!m.actif&&etat==='menu'){const p={x:m.ox,y:m.oy},w=enMonde(p),o=ILES.find(o=>o.et&&p.x>o.et[0]&&p.x<o.et[0]+o.et[2]&&p.y>o.et[1]&&p.y<o.et[1]+o.et[3])||ILES.find(o=>Math.hypot((w.x-o.x)/(o.rx*1.1),(w.y-o.y)/(o.ry*1.1))<1);

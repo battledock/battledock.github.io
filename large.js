@@ -3,8 +3,8 @@
 const Large=(()=>{
 const F_=300,D=90,TOUR=Math.round(F_*Math.PI*2);
 const TU=400,MG=24;   /* largeur d'une tuile du panorama, et son débord */
-let chemin=0,appris=false,pano=null,cle='',zones=[],penche=0,angle=0,tps=0;
-const HZ=()=>Math.round(VH*.49),HF=()=>(VH-130-HZ())*D;
+let leve=0,chemin=0,appris=false,pano=null,cle='',zones=[],penche=0,angle=0,tps=0;
+const HZ0=()=>Math.round(VH*.49),HZ=()=>Math.round(VH*.49-leve),HF=()=>(VH-130-HZ())*D;
 const T={
  soir:{ciel:['#1b1a45','#5a3470','#c4557a','#f4905a','#ffd48a'],astre:[330,30,'#fff2cc','rgba(255,170,80,.75)'],roche:['#8a4a68','#4a2a52','#241634'],eau:['#f2a066','#a85670','#3a2a5c','#0c1030'],brille:'255,214,150',nuage:['rgba(255,150,120,.55)','rgba(120,60,120,.55)'],etoiles:30,nuit:1},
  nuit:{ciel:['#030720','#0a1640','#17336a','#2c5c8c','#5a94a8'],astre:[190,26,'#f4fbff','rgba(150,200,255,.55)'],roche:['#27496e','#142a4c','#081430'],eau:['#3f7896','#17426a','#08204a','#020a20'],brille:'190,235,255',nuage:['rgba(90,140,190,.35)','rgba(20,40,80,.5)'],etoiles:220,nuit:1},
@@ -22,7 +22,7 @@ function falaise(x0,x1,h,coul,base,pins,grain){let n_=grain;const hz=()=>(n_=(n_
 
 /* le panorama complet (ciel, astre, côte lointaine, mer et reflets), peint une fois : on le fait tourner avec le cap */
 function tuile(t,x0){
-  const h=HZ(),H=Math.round(VH),c=document.createElement('canvas'),d=Math.min(2,K),W=TOUR,L_=TU+2*MG;c.width=Math.round(L_*d);c.height=Math.round(H*d);const x=c.getContext('2d');x.scale(d,d);x.translate(MG-x0,0);
+  const h=HZ0(),H=Math.round(VH),c=document.createElement('canvas'),d=Math.min(2,K),W=TOUR,L_=TU+2*MG;c.width=Math.round(L_*d);c.height=Math.round(H*d);const x=c.getContext('2d');x.scale(d,d);x.translate(MG-x0,0);
   let n_=41;const hz=()=>(n_=(n_*16807)%2147483647)/2147483647;
   const dessine=(f)=>{f(0);f(TOUR);f(-TOUR)};
   x.fillStyle=(()=>{const q=x.createLinearGradient(0,0,0,h);t.ciel.forEach((v,i)=>q.addColorStop(i/(t.ciel.length-1),v));return q})();x.fillRect(x0-MG,0,L_,h);
@@ -48,7 +48,7 @@ const peindre=t=>Array.from({length:Math.ceil(TOUR/TU)},(_,i)=>tuile(t,i*TU));
 /* colle à l'écran la partie du tour que l'on regarde */
 function fond(dec){const H=Math.round(VH),d=pano[0].height/H;
   for(let x=0;x<390;){const u=(dec+x)%TOUR,i=Math.floor(u/TU),dans=u-i*TU,w=Math.min(390-x,TU-dans,TOUR-u);
-    g.drawImage(pano[i],(MG+dans)*d,0,w*d,pano[i].height,x,0,w+.6,H);x+=w}}
+    g.drawImage(pano[i],(MG+dans)*d,0,w*d,pano[i].height,x,-leve,w+.6,H);x+=w}}
 
 /* le monde vu depuis le bateau */
 function proj(x,y){const dx=x-boat.x,dy=y-boat.y,fx=Math.sin(angle),fy=-Math.cos(angle),av_=dx*fx+dy*fy,cote=-dx*fy+dy*fx,d=av_+D;if(d<30)return null;return{x:195+cote*F_/d,y:HZ()+HF()/d,k:F_/d,d,av:av_,cote}}
@@ -125,23 +125,6 @@ function pointu(t,s,enPeche){
   ligne(g,116,b-6,116,b-36,'#2a1c14',3);g.fillStyle='#ffd890';g.fillRect(111,b-48,10,13);P(`M 108 ${b-48} l 8 -7 l 8 7 Z`,'#2a1c14');lum(116,b-41,t.nuit?48:12,'rgba(255,190,100,.7)');
   g.restore()}
 
-/* la ligne à l'eau */
-function peche_(s){
-  if(etat==='pret'){g.save();g.setLineDash([8,10]);g.lineDashOffset=-s*24;g.strokeStyle='rgba(255,240,214,.8)';g.lineWidth=2;g.beginPath();g.ellipse(195,HZ()+HF()/(D+230),170,34,0,0,7);g.stroke();g.restore();return}
-  if(!peche())return;
-  const[wx,wy]=cibles(s);let p=proj(wx,etat==='lance'?wy+Math.sin(vol*Math.PI)*90:wy)||{x:195,y:VH-260,k:1};
-  const k=borne(p.k,.5,1.4),fx=borne(p.x,30,360);let fy=borne(p.y,HZ()+26,VH-310);if(etat==='lance')fy-=Math.sin(vol*Math.PI)*110;
-  const b=VH-84,plie=etat==='combat'?tension*46:etat==='mord'?14+Math.sin(s*30)*8:0,hx=220,hy=b-100,dir=fx<195?-1:1,tx=195+dir*64+(fx-195)*.12,ty=b-232+plie;
-  g.strokeStyle='#2a1a14';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo((hx+tx)/2,(hy+ty)/2-24,tx+(fx-tx)*plie*.004,ty);g.stroke();
-  if(etat!=='lance'){for(let i=0;i<3;i++){const c=(s*(etat==='mord'?60:18)+i*12)%36;g.strokeStyle=`rgba(235,252,255,${.85*(1-c/36)})`;g.lineWidth=1.3;g.beginPath();g.ellipse(fx,fy,(8+c)*k,(3+c*.34)*k,0,0,7);g.stroke()}}
-  if(etat==='attente'){const u=borne(1-(quand-t)/3500,0,1),a=s*.7,d=(80-u*66)*k;E(fx+Math.cos(a)*d,fy+Math.sin(a)*d*.35,13*k,4*k,`rgba(4,16,40,${.3+u*.3})`)}
-  if(etat==='mord')E(fx+12,fy+4,26*k,8*k,'rgba(4,16,40,.6)');
-  if(etat==='combat'){const gros=1.4+POISSONS[poisson][4]*.6;E(fx,fy+5,20*gros*k,6*gros*k,'rgba(4,16,40,.6)');for(let i=0;i<18;i++)E(fx+Math.sin(s*17+i*2)*30*k,fy+Math.cos(s*13+i*3)*11*k-6,1.8,1.8,'rgba(240,253,255,.85)')}
-  g.strokeStyle=etat==='combat'&&tension>.75?'#ff7a68':'rgba(255,250,236,.92)';g.lineWidth=1.1;g.beginPath();g.moveTo(tx+(fx-tx)*plie*.004,ty);g.quadraticCurveTo((tx+fx)/2,(ty+fy)/2+(etat==='combat'?0:26),fx,fy);g.stroke();
-  if(etat!=='combat'){const q=Math.sin(s*3)*1.4+(etat==='mord'?5:0);E(fx,fy+q,6*k,6*k,'#f8f2e6');g.fillStyle='#e0483a';g.beginPath();g.arc(fx,fy+q,6*k,Math.PI,0);g.fill()}
-  if(etat==='combat'&&saut){if(saut.s==='haut'){g.save();g.translate(fx,fy-20);g.rotate(-.5);g.drawImage(sauteur,-44,-22,88,44);g.restore()}grand(SENS[saut.s][0],fx,fy-56,52)}
-  if(etat==='mord')grand('!',fx,fy-26,46)}
-
 /* les boutons */
 const BM=()=>({x:42,y:VH-36}),BT=()=>({x:348,y:VH-36});
 function interface_(vus,t,s){
@@ -171,16 +154,17 @@ function dessin(s,dt){
   tps=s;const t=T[moment()],k=moment()+Math.round(VH);if(k!==cle){cle=k;pano=peindre(t)}
   /* le regard suit le cap sans à-coups ; le bateau penche dans les virages */
   const e=Math.atan2(Math.sin(boat.a-angle),Math.cos(boat.a-angle));angle+=e*Math.min(1,dt*4);
-  zones=[];chemin+=boat.v*dt;const H=Math.round(VH),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
+  zones=[];chemin+=boat.v*dt;const H=Math.round(VH),dec=0;
+  leve+=((etat==='menu'?0:VH*.2)-leve)*Math.min(1,dt*4);
   g.setTransform(K,0,0,K,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
   g.fillStyle=t.eau[3];g.fillRect(0,0,390,H+2);fond(dec);
   const h=HZ();
-  for(let i=0;i<190;i++){const u=(i*.618+chemin*(.0009+(i%5)*.00012))%1,y=h+4+u*u*(VH-h),l=3+u*26,x=(((i*137.5-angle*F_*(.4+u)+Math.sin(s*.6+i)*16)%430)+430)%430-20;
+  for(let i=0;i<190;i++){const u=(i*.618+chemin*(.0009+(i%5)*.00012))%1,y=h+4+u*u*(VH-h),l=3+u*26,x=(((i*137.5-angle*40+Math.sin(s*.6+i)*16)%430)+430)%430-20;
     K_(`M ${x-l/2} ${y} q ${l/2} ${u*2.5} ${l} 0`,`rgba(${t.brille},${(.07+.22*(1-u))*(.5+.5*Math.sin(s*2+i))})`,.5+u*1.4)}
   const vus=[];for(const o of[...ILES].sort((a,b)=>Math.hypot(b.x-boat.x,b.y-boat.y)-Math.hypot(a.x-boat.x,a.y-boat.y))){const v=ile(o,t,s);if(v)vus.push(v)}
-  for(const b of bancs)if(banc(b,t,s))vus.banc=true;
+  if(etat==='menu')for(const b of bancs)if(banc(b,t,s))vus.banc=true;
   if(cap&&etat==='menu'){const p=proj(cap.x,cap.y);if(p){const u=(s*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,(8+u*18)*p.k,(3+u*6)*p.k,0,0,7);g.stroke()}}
-  pointu(t,s,peche());peche_(s);
+  pointu(t,s,etat!=='menu');Peche.dessin(s);
   const d=g.createRadialGradient(195,VH*.53,200,195,VH*.53,VH*.7);d.addColorStop(0,'rgba(0,0,0,0)');d.addColorStop(1,'rgba(2,3,14,.5)');g.fillStyle=d;g.fillRect(0,0,390,VH);
   if(etat==='menu')interface_(vus,t,s)}
 const surBouton=(x,y)=>zones.some(q=>x>=q.z[0]&&x<=q.z[0]+q.z[2]&&y>=q.z[1]&&y<=q.z[1]+q.z[3]);

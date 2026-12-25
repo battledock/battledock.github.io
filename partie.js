@@ -64,7 +64,7 @@ const plein=()=>jeu.sac.length>=SACS[jeu.taille][2];
 /* ---------- les écrans ---------- */
 function ecran(e){etat=e;if(e!=='fiche')$('fiche').className='';if(e==='fin')$('carte').className='';$('menu').hidden=e!=='menu'||document.body.dataset.lieu==='port';$('retour').hidden=!['pret','attente','mord','lance'].includes(e);$('jauges').hidden=e!=='combat';if(e!=='fiche'&&e!=='fin')$('fiche').hidden=true}
 function accueil(){tient=false;saut=null;mouette=null;ecran('menu');dire('');compteur()}
-function pret(){tient=false;saut=null;ecran('pret');dire('Touche l’eau pour lancer')}
+function pret(){tient=false;saut=null;ecran('pret');dire(typeof Peche!=='undefined'?'Vise devant une ombre, puis lâche':'Touche l’eau pour lancer')}
 function lancer(){if(Ville.ouverte){Ville.sortir();return}if(plein()){dire('Sac plein : passe à la criée',2500);return}pret()}
 
 /* ---------- la pêche ---------- */
@@ -72,7 +72,8 @@ function tirer(){const c=COINS[lieu].chances;let n=Math.random()*c.reduce((s,v)=
 function combattre(){prise=.3;tension=.2;tient=true;saut=null;sautQuand=t+600+Math.random()*900;ecran('combat')}
 const SENS={haut:['↑','Il saute ! Glisse vers le haut'],gauche:['←','Il file ! Glisse à gauche'],droite:['→','Il file ! Glisse à droite']};
 function maj(dt){
-  if(message&&t>message){message=0;$('dire').textContent=etat==='pret'?'Touche l’eau pour lancer':''}
+  if(message&&t>message){message=0;$('dire').textContent=etat==='pret'?'Vise devant une ombre, puis lâche':''}
+  if(typeof Peche!=='undefined'&&Peche.maj(dt))return;
   if(etat==='lance'){vol+=dt/.6;if(vol>=1){ecran('attente');quand=t+(1500+Math.random()*3500)*APPATS[jeu.appat][2]*(surBanc()?.35:1);dire('Attends la touche…')}}
   else if(etat==='attente'&&t>quand){ecran('mord');poisson=tirer();quand=t+1100;dire('Ça mord ! Touche !');vibre([80,40,80])}
   else if(etat==='mord'&&t>quand){pret();dire('Trop tard',2000)}
@@ -97,7 +98,7 @@ let prisEnCours=null;
 function attrape(){
   tient=false;saut=null;vibre(150);
   if(Math.random()<.12){const[nom,texte,v]=au(OBJETS);jeu.sous+=v;sauver();compteur();montrer('<small>Trouvaille</small><h3>'+nom+'</h3><p>'+texte+'</p><p><em>+'+euros(v)+'</em></p>');return}
-  const [,,mn,mx]=POISSONS[poisson],cm=Math.round(mn+Math.pow(Math.random(),1.7)*(mx-mn));
+  const [,,mn,mx]=POISSONS[poisson],q=typeof Peche!=='undefined'&&Peche.taille!==null?Peche.taille:Math.pow(Math.random(),1.7),cm=Math.round(mn+q*(mx-mn));
   prisEnCours=[poisson,cm];
   if(poisson!==8&&Math.random()<.22){ecran('mouette');mouette={debut:t,fin:t+2200,x:0,y:0};dire('Mouette ! Tape-la !');vibre([60,30,60]);return}
   garder();
