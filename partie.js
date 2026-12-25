@@ -73,7 +73,7 @@ function combattre(){prise=.3;tension=.2;tient=true;saut=null;sautQuand=t+600+Ma
 const SENS={haut:['↑','Il saute ! Glisse vers le haut'],gauche:['←','Il file ! Glisse à gauche'],droite:['→','Il file ! Glisse à droite']};
 function maj(dt){
   if(message&&t>message){message=0;$('dire').textContent=etat==='pret'?'Touche l’eau pour lancer':''}
-  if(etat==='lance'){vol+=dt/.6;if(vol>=1){ecran('attente');quand=t+(1500+Math.random()*3500)*APPATS[jeu.appat][2];dire('Attends la touche…')}}
+  if(etat==='lance'){vol+=dt/.6;if(vol>=1){ecran('attente');quand=t+(1500+Math.random()*3500)*APPATS[jeu.appat][2]*(surBanc()?.35:1);dire('Attends la touche…')}}
   else if(etat==='attente'&&t>quand){ecran('mord');poisson=tirer();quand=t+1100;dire('Ça mord ! Touche !');vibre([80,40,80])}
   else if(etat==='mord'&&t>quand){pret();dire('Trop tard',2000)}
   else if(etat==='combat'){
@@ -104,10 +104,10 @@ function attrape(){
 }
 function garder(){
   const[p,cm]=prisEnCours,[nom,,mn,mx]=POISSONS[p],a=carnet[p],nouveau=!a,record=a&&cm>a[1];
-  serie++;const bonus=1+Math.min(serie-1,5)*.1,prix=Math.round(PRIX[p]*(.6+.8*(cm-mn)/(mx-mn))*bonus)||1;
+  serie++;const bonus=1+Math.min(serie-1,5)*.1,banc=!!surBanc(),prix=Math.round(PRIX[p]*(.6+.8*(cm-mn)/(mx-mn))*bonus*(banc?1.5:1))||1;videBanc();
   carnet[p]=[(a?a[0]:0)+1,Math.max(cm,a?a[1]:0)];jeu.sac.push([p,cm,prix]);
   const m=MISSIONS[jeu.mission];if(m&&m[0]===p)jeu.fait++;sauver();compteur();
-  montrer('<small>'+(nouveau?'Nouvelle espèce':record?'Record battu':'Prise')+'</small><h3>'+nom+'</h3><canvas></canvas><p>'+cm+' cm · <em>'+euros(prix)+'</em>'+(serie>1?'<br>Série de '+serie:'')+(m&&m[0]===p?'<br>Contrat '+Math.min(jeu.fait,m[1])+'/'+m[1]:'')+'</p>');
+  montrer('<small>'+(nouveau?'Nouvelle espèce':record?'Record battu':'Prise')+'</small><h3>'+nom+'</h3><canvas></canvas><p>'+cm+' cm · <em>'+euros(prix)+'</em>'+(serie>1?'<br>Série de '+serie:'')+(banc?'<br>Banc de poissons : prix x1,5':'')+(m&&m[0]===p?'<br>Contrat '+Math.min(jeu.fait,m[1])+'/'+m[1]:'')+'</p>');
   sprite($('carte').querySelector('canvas'),p);
 }
 
