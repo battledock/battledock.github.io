@@ -116,9 +116,26 @@ function garder(){
 const cv=$('jeu'),g=cv.getContext('2d');let K=1;
 function taille(){const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=cv.width/390;Scene.taille(Math.round(cv.height/K),Math.min(2,K))}
 let attendre=0;addEventListener('resize',()=>{clearTimeout(attendre);attendre=setTimeout(taille,120)});
+/* ---------- l'entrée en scène : la caméra part des portiques, descend sur ton perso, puis recule ---------- */
+let intro=null;   /* heure de départ ; 0 : pas encore partie */
+const DUREE=4200,doux=u=>u*u*(3-2*u);
+function camera(ms){
+  if(intro===null)return 0;
+  if(!intro)intro=ms;
+  const u=Math.min(1,(ms-intro)/DUREE),H=Scene.H,HZ=Scene.HZ,QY=Scene.QY,
+    C=[[296,HZ-168,1.9],[262,HZ-30,1.75],[168,QY-52,1.9],[195,H/2,1]],T=[0,.34,.68,1];
+  let i=0;while(i<2&&u>T[i+1])i++;
+  const v=doux((u-T[i])/(T[i+1]-T[i])),[x,y,z]=C[i].map((a,j)=>a+(C[i+1][j]-a)*v),
+    gx=Math.max(0,Math.min(390-390/z,x-195/z)),gy=Math.max(0,Math.min(H-H/z,y-H/2/z));
+  g.setTransform(K*z,0,0,K*z,-gx*K*z,-gy*K*z);
+  if(u>=1)finIntro();
+  return 1-doux(Math.max(0,(u-.68)/.32));   /* ce qui reste de l'entrée, pour faire venir le voile du menu */
+}
+function finIntro(){intro=null;$('menu').classList.remove('entree')}
 function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   const s=ms/1000,HZ=Scene.HZ,H=Scene.H;g.setTransform(K,0,0,K,0,0);
+  const reste=camera(ms);
   Scene.fond(g,s);
   const plie=etat==='combat'?tension*26+Math.sin(s*30)*tension*2:etat==='mord'?9+Math.sin(s*34)*3:Math.sin(s*1.3);
   const[bx,by]=Scene.pecheur(g,s,plie,{canne:jeu.canne,mouline:etat==='combat'&&tient}),dans=etat==='attente'||etat==='mord'||etat==='combat';
@@ -135,7 +152,7 @@ function dessin(ms){
     g.fillStyle='#e8f0f8';for(let i=0;i<14;i++){g.globalAlpha=.7;g.fillRect(fx+Math.sin(s*20+i*2)*18,fy-Math.abs(Math.cos(s*17+i))*16,1.6,1.6)}g.globalAlpha=1;
     if(saut){if(saut.s==='haut'){const c=sauteur;g.save();g.translate(fx,fy-4);g.rotate(-.5);g.drawImage(c,-34,-17,68,34);g.restore()}grand(SENS[saut.s][0],fx,fy-48,52)}}
   if(etat==='mord')grand('!',fx,fy-24,46);
-  if(etat==='menu'||etat==='fiche')Scene.voile(g);
+  if(etat==='menu'||etat==='fiche'){g.globalAlpha=1-reste;Scene.voile(g);g.globalAlpha=1}
   if(mouette){const a=Math.min(1,(t-mouette.debut)/(mouette.fin-mouette.debut)),mx=420-a*190,my=HZ-120+a*230+Math.sin(s*9)*6,b=Math.sin(s*14)*14;
     mouette.x=mx;mouette.y=my;g.fillStyle='#f1ece4';g.beginPath();g.moveTo(mx-24,my-b);g.quadraticCurveTo(mx-10,my-10,mx,my-2);g.quadraticCurveTo(mx+10,my-10,mx+24,my-b);g.quadraticCurveTo(mx+9,my,mx+3,my+6);g.lineTo(mx-4,my+6);g.quadraticCurveTo(mx-9,my,mx-24,my-b);g.fill();g.fillStyle='#eaa764';g.beginPath();g.moveTo(mx-4,my+2);g.lineTo(mx-13,my+5);g.lineTo(mx-4,my+6);g.fill()}
 }
@@ -145,6 +162,7 @@ function grand(s,x,y,n){g.font='500 '+n+'px Oswald,sans-serif';g.textAlign='cent
 /* ---------- le doigt ---------- */
 const enScene=e=>({x:e.clientX*390/innerWidth,y:e.clientY*390/innerWidth});
 cv.addEventListener('pointerdown',e=>{
+  if(intro!==null){finIntro();return}   /* un toucher passe l'entrée */
   cv.setPointerCapture(e.pointerId);const p=enScene(e);
   if(etat==='pret'){ecran('lance');vol=0;vise={x:Math.min(372,Math.max(215,p.x)),y:Math.min(Scene.H*.86,Math.max(Scene.HZ+50,p.y))};dire('')}
   else if(etat==='attente'){pret();dire('Ligne remontée',1500)}
@@ -179,5 +197,5 @@ sb.auth.getUser().then(async({data})=>{
   const garde=[meta.jeu,ici_].filter(Boolean).sort((a,b)=>b.maj-a.maj)[0];if(garde)Object.assign(jeu,garde);
   try{await document.fonts.load('500 20px Oswald')}catch(e){}
   taille();if(lieu!=='joliette')Scene.lieu(lieu);
-  accueil();setInterval(compteur,20000);requestAnimationFrame(dessin);
+  accueil();intro=0;$('menu').classList.add('entree');setInterval(compteur,20000);requestAnimationFrame(dessin);
 });
