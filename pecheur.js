@@ -24,17 +24,20 @@ function dessine(ctx,o){
  const jambe=(dx,dy,k)=>{const c=sombre(pant,k),court=bas===1||bas===5,jupe=bas===2||bas===4,pe=sombre(peau,k);
   const cuisse=`M ${-5+dx} ${-8+dy} Q ${16+dx} ${-11+dy} ${40+dx} ${-8+dy} Q ${51+dx} ${-7+dy} ${50+dx} ${1+dy} Q ${49+dx} ${8+dy} ${41+dx} ${8+dy} Q ${18+dx} ${8+dy} ${-5+dx} ${7+dy} Q ${-10+dx} ${dy} ${-5+dx} ${-8+dy} Z`;
   const tibia=`M ${39+dx} ${-5+dy} Q ${50+dx} ${-7+dy} ${50+dx} ${3+dy} Q ${51+dx} ${16+dy} ${50+dx} ${37+dy} L ${43+dx} ${38+dy} Q ${39+dx} ${20+dy} ${38+dx} ${6+dy} Z`;
-  volume(tibia,court||jupe?pe:c,36+dx,52+dx);
+  const ang=(Math.sin(t*1.7+(k?2.5:0))*.17-.05)*(mouline?.3:1);
+  const balance=f=>{g.save();g.translate(44+dx,dy);g.rotate(ang);g.translate(-44-dx,-dy);f();g.restore()};
+  balance(()=>volume(tibia,court||jupe?pe:c,36+dx,52+dx));
   if(jupe){const L=bas===4?24:4;volume(`M ${-10+dx} ${-10+dy} Q ${22+dx} ${-13+dy} ${48+dx} ${-8+dy} L ${52+dx} ${L+dy} Q ${28+dx} ${L+8+dy} ${-9+dx} ${9+dy} Z`,c,-10+dx,52+dx)}
-  else if(court){volume(tibia,pe,36+dx,52+dx);volume(cuisse,c,-10+dx,50+dx);trait(`M ${40+dx} ${6+dy} L ${49+dx} ${2+dy}`,sombre(c,.3),1.4)}
-  else{volume(cuisse,c,-10+dx,50+dx);volume(tibia,c,36+dx,52+dx);trait(`M ${43+dx} ${36+dy} L ${50+dx} ${35+dy}`,sombre(c,.35),2.4);
+  else if(court){volume(cuisse,c,-10+dx,50+dx);trait(`M ${40+dx} ${6+dy} L ${49+dx} ${2+dy}`,sombre(c,.3),1.4)}
+  else{volume(cuisse,c,-10+dx,50+dx);rond(44+dx,dy,6,c);balance(()=>{volume(tibia,c,36+dx,52+dx);trait(`M ${43+dx} ${36+dy} L ${50+dx} ${35+dy}`,sombre(c,.35),2.4)});
    trait(`M ${38+dx} ${-2+dy} q 6 3 4 10 M ${-2+dx} ${-2+dy} q 10 4 24 1`,sombre(c,.28),.7)}
+  balance(()=>{
   trait(`M ${48+dx} ${-4+dy} Q ${50+dx} ${10+dy} ${49+dx} ${33+dy}`,mel(court||jupe?pe:c,reflet,.45),.9);
   /* la chaussure */
   const ch=sombre(chaus,k),haute=[0,4,5,7].includes(perso.souliers|0);
   volume(`M ${43+dx} ${(haute?31:36)+dy} L ${50.5+dx} ${(haute?31:35)+dy} Q ${51+dx} ${39+dy} ${56+dx} ${40+dy} Q ${64+dx} ${42+dy} ${63+dx} ${47+dy} L ${42+dx} ${47+dy} Q ${41+dx} ${42+dy} ${43+dx} ${36+dy} Z`,ch,42+dx,64+dx);
   forme(`M ${42+dx} ${46+dy} L ${63+dx} ${46+dy} Q ${63+dx} ${50+dy} ${59+dx} ${50+dy} L ${43+dx} ${50+dy} Z`,perso.souliers===1?melF('#e8e4da'):'#0b0806');
-  trait(`M ${50+dx} ${39+dy} l -3 2 M ${53+dx} ${41+dy} l -3 2`,clair(ch,.35),.8);trait(`M ${55+dx} ${41+dy} q 6 1 7 5`,mel(ch,reflet,.4),.9)};
+  trait(`M ${50+dx} ${39+dy} l -3 2 M ${53+dx} ${41+dy} l -3 2`,clair(ch,.35),.8);trait(`M ${55+dx} ${41+dy} q 6 1 7 5`,mel(ch,reflet,.4),.9)})};
  jambe(6,-3,.34);
 
  /* ---- la canne : sa courbe ---- */
@@ -156,15 +159,28 @@ function dessine(ctx,o){
 
  }
  /* ---- la main de derrière se referme sur la poignée ---- */
- const doigts=(x,y,k)=>{const p=sombre(peau,k);
-  volume(`M ${x-6} ${y} Q ${x-5} ${y-5.6} ${x+1} ${y-6.4} Q ${x+6} ${y-6.6} ${x+6.4} ${y-2} L ${x+5} ${y+3.6} Q ${x} ${y+5.6} ${x-4} ${y+4} Z`,p,x-6,x+7);
-  for(let i=0;i<4;i++)trait(`M ${x-2.6+i*2.7} ${y-4.6-i*1.1} q 2.4 3 1 ${7.4}`,sombre(p,.34),.6);
-  trait(`M ${x-4.6} ${y+1} q 4 3.4 8 -1`,clair(p,.1),2.4);trait(`M ${x-3} ${y-5.4} q 5 -3 8.6 1`,mel(p,reflet,.5),.7)};
- doigts(35,-30.5,.18);
+ const doigts=(x,y,k,devant)=>{const p=sombre(peau,k),bord=sombre(p,.42),pli=sombre(p,.3);
+  g.save();g.translate(x,y);g.rotate(-.48);
+  /* une seule masse par main : le volume d'abord, les séparations en traits fins */
+  const masse=(d,c,x0,x1)=>{trait(d,bord,.55);volume(d,c,x0,x1)};
+  if(devant){
+   masse('M -8.5 -2.8 C -6 -5.8 -3 -6.6 1 -6.2 C 4.4 -5.9 7 -4.8 7.5 -2.6 C 8 -.4 7.4 1.8 6.2 3.2 Q 5.4 4.4 4.3 3.4 Q 3.6 5.2 2.2 4.8 Q 1.3 4.6 1.1 3.9 Q .2 5.8 -1.4 5.2 Q -2.2 4.9 -2.3 4.1 Q -3.6 5.6 -4.8 4.5 Q -5.6 3.7 -5.4 2.6 Q -7 3.2 -8.6 2.6 Z',p,-10,9);
+   for(const d of['M -2.8 -3.2 C -1.4 -1.2 -1.5 1.8 -2.3 4.1','M .2 -3.6 C 1.8 -1.6 1.9 1.4 1.1 3.9','M 3.2 -3.6 C 4.8 -1.8 5.1 1 4.3 3.4'])trait(d,pli,.45);
+   for(const u of[-4.2,-1.2,1.8,4.7])trait(`M ${u} -3.4 q 1.1 -1 2.2 .1`,mel(p,reflet,.45),.55);
+   trait('M -7.6 .2 q 1.6 -.6 2.6 .6',pli,.4);
+   masse('M -6.2 -3.6 C -3.4 -7.6 1.6 -8.2 5.6 -6.4 C 7.8 -5.4 8.8 -3.8 7.4 -3.1 C 6 -2.6 4.2 -4.6 1 -4.7 C -1.2 -4.7 -2.6 -3 -4.2 -1.6 Z',clair(p,.04),-7,9);
+   rond(6.6,-4.4,.8,clair(p,.3),.5);trait('M -4.6 -5.2 Q -1 -8 3.8 -6.9',mel(p,reflet,.55),.5);trait('M 1.6 -7 q .5 1.1 0 2.2',pli,.35)}
+  else{
+   masse('M -5.6 1.6 L 6.4 1.4 Q 7.6 3.8 6.1 5 Q 5 5.8 4 4.8 Q 3.4 6.3 2 5.9 Q 1.1 5.7 .9 5 Q 0 6.6 -1.4 6.1 Q -2.2 5.8 -2.4 5 Q -3.6 6.4 -4.8 5.4 Q -5.9 4.3 -5.6 1.6 Z',p,-6,8);
+   for(const u of[-2.4,.9,4])trait(`M ${u} 2.4 q .5 1.4 0 2.6`,pli,.45);
+   masse('M -7.4 1.4 C -6.4 -3.6 -2 -5.6 2.2 -5 C 4.8 -4.6 6 -3.2 4.8 -2.5 C 3.2 -2 1.6 -3 -.4 -2.7 C -2.6 -2.2 -3 .4 -4.2 2.2 Z',p,-8,6);
+   rond(4,-3.3,.7,clair(p,.26),.45);trait('M -6 -1.6 Q -3 -5.6 2 -5.2',mel(p,reflet,.45),.5)}
+  g.restore()};
+ doigts(35,-30.5,.18,false);
  /* ---- bras et main de devant, au moulinet ---- */
  const tour=mouline?Math.sin(t*16)*.7:0;
  bras([1,-45+s],[3,-21],[17+tour,-22+tour*.5],0);
- doigts(21+tour,-22.5,0);
+ doigts(21+tour,-22.5,0,true);
  g.restore();
 }
 window.Pecheur={dessine};
