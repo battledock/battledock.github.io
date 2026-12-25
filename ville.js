@@ -5,12 +5,6 @@ const P=VILLE_PLAN,VW=P.W,VH2=P.H,Z=1,PAS=10,NX=VW/PAS,NY=VH2/PAS,T=520;
 const durs=Uint8Array.from(P.durs,Number),PORTES=P.portes;
 let c=null;
 const fonce=(a,q)=>mel(a,'#2a1430',q),clair=(a,q)=>mel(a,'#fff6d8',q);
-/* un passant debout, vu de trois quarts : il marche, et de dos on ne voit pas son visage */
-function gens(x,y,veste,tete,peau,bas,pas,dos,e,raye){c.save();c.translate(x,y);c.scale(e,e);
-  rond(c,6,1,10,3.6,'rgba(58,28,72,.3)');for(const[k,a]of[[1,-4.4],[-1,1]]){const d=Math.max(0,k*pas)*3;bar(c,a,-11,3.6,11-d,bas,1.5);bar(c,a-.3,-1.8-d,4.4,2.8,'#2a1a14',1)}
-  bar(c,-7,-23,14,14.5,veste,5);bar(c,2,-22,5,13,fonce(veste,.14),3);for(const k of[-1,1]){const d=k*pas*2.4;ligne(c,k*7.4,-20,k*9,-11+d,veste,3.6);rond(c,k*9,-10+d,1.9,1.9,peau)}
-  if(raye)for(const q of[-19,-15.5,-12])ligne(c,-5.6,q,5.6,q,'rgba(250,244,232,.9)',1.2);
-  rond(c,0,-28,5.8,6,peau);if(dos){rond(c,0,-28.6,6.2,5.6,tete)}else{rond(c,0,-30.8,6.2,4.2,tete);rond(c,-2,-27,.8,1,'#2a1a14');rond(c,2,-27,.8,1,'#2a1a14')}rond(c,-2,-31.6,2.4,1.6,clair(tete,.3));c.restore()}
 let tuiles=[],vignette=null,ouverte=false,plan=false,enRoute=false;
 const image=n=>new Promise((ok,non)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>non(new Error('image '+n));i.src='assets/ville-'+n+'.webp?v=2'});
 async function charger(){[vignette,...tuiles]=await Promise.all(['plan',...Array.from({length:15},(_,i)=>i)].map(image))}
@@ -20,13 +14,15 @@ function chercher(ax,ay,bx,by){
   const dep=(ay/PAS|0)*NX+(ax/PAS|0),de=new Int32Array(NX*NY).fill(-1),file=[dep];de[dep]=dep;let mieux=dep,md=1e9;
   for(let n=0;n<file.length;n++){const k=file[n],i=k%NX,j=k/NX|0,d=(i*PAS+5-bx)**2+(j*PAS+5-by)**2;if(d<md){md=d;mieux=k;if(d<50)break}
     for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+u,b=j+v,q=b*NX+a;if(a<0||b<0||a>=NX||b>=NY||de[q]>=0||durs[q]||(u&&v&&(durs[j*NX+a]||durs[b*NX+i])))continue;de[q]=k;file.push(q)}}
-  const res=[];for(let k=mieux;k!==dep;k=de[k])res.push([k%NX*PAS+5,(k/NX|0)*PAS+5]);return res.reverse()}
+  const res=[];for(let k=mieux;k!==dep;k=de[k])res.push([k%NX*PAS+5,(k/NX|0)*PAS+5]);res.reverse();
+  const droit=[];let p=[ax,ay];for(let i=0;i<res.length;){let j=Math.min(res.length-1,i+40);while(j>i&&!vue_(p,res[j]))j--;droit.push(p=res[j]);i=j+1}return droit}
+function vue_(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/5);for(let i=1;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(!libreA(x,y)||!libreA(x-4,y)||!libreA(x+4,y))return false}return true}
 
 PORTES.forEach(p=>p.fait={criee:()=>vendre(),momo:()=>boutique(),bar:()=>mission(),aqua:()=>voirCarnet(),mer:()=>sortir()}[p.id]);
-const moi={x:P.depart[0],y:P.depart[1],a:0,pas:0,v:0,dos:true};
+const moi={x:P.depart[0],y:P.depart[1],cap:Math.PI,pas:0,v:0,vx:0,vy:0,marche:0,course:0},poussiere=[];
 let route=[],but=null,pouce=null,cam={x:P.depart[0],y:P.depart[1]-200},badauds=[];
 const RUES=P.rues;
-for(let i=0;i<80;i++){const R=RUES[i%RUES.length],k=Math.floor(al(i+3)*(R.length-1));badauds.push({R,k,u:al(i*7),sens:i%2?1:-1,v:26+al(i+11)*30,dx:(al(i*3)-.5)*34,dy:(al(i*5)-.5)*34,n:i,x:0,y:0,a:0})}
+for(let i=0;i<80;i++){const R=RUES[i%RUES.length],k=Math.floor(al(i+3)*(R.length-1));badauds.push({pas:al(i)*6,cap:0,R,k,u:al(i*7),sens:i%2?1:-1,v:26+al(i+11)*30,dx:(al(i*3)-.5)*34,dy:(al(i*5)-.5)*34,n:i,x:0,y:0,a:0})}
 function entrer(){
   if(!PORT){location.href='jeu.html';return}
   if(enRoute||ouverte)return;enRoute=true;dire('Arrivée au port…');
@@ -40,21 +36,36 @@ const porte=()=>PORTES.find(p=>Math.hypot(moi.x-p.x,moi.y-p.y)<52);
 const pastille=()=>({x:195,y:VH-130,w:250,h:46});
 const mini=()=>({x:390-14-78,y:haut()-36,w:78,h:130});
 function avancer(dt){
-  let dx=0,dy=0,f=0;
+  let dx=0,dy=0,vise=0,reste=1e9;
   if(etat==='menu'&&!plan){
-    if(pouce&&pouce.actif){dx=pouce.x-pouce.ox;dy=pouce.y-pouce.oy;const d=Math.hypot(dx,dy)||1;f=Math.min(1,d/42);dx/=d;dy/=d}
-    else if(route.length){const[x,y]=route[0];dx=x-moi.x;dy=y-moi.y;const d=Math.hypot(dx,dy)||1;f=1;dx/=d;dy/=d;if(d<7){route.shift();if(!route.length){const p=but;but=null;if(p&&Math.hypot(moi.x-p.x,moi.y-p.y)<52)p.fait()}}}}
-  const vit=190*f;moi.v=vit;if(!vit||!ouverte)return;
-  const nx=moi.x+dx*vit*dt,ny=moi.y+dy*vit*dt;if(libreA(nx,moi.y))moi.x=nx;if(libreA(moi.x,ny))moi.y=ny;
-  if(Math.abs(dy)>.3)moi.dos=dy<0;else moi.dos=false;moi.pas+=dt*11*f}
+    if(pouce&&pouce.actif){dx=pouce.x-pouce.ox;dy=pouce.y-pouce.oy;const d=Math.hypot(dx,dy)||1,f=Math.min(1,d/48);dx/=d;dy/=d;vise=f>.93?270:40+f*130}
+    else if(route.length){let[x,y]=route[0],d=Math.hypot(x-moi.x,y-moi.y);if(d<9){route.shift();if(!route.length){const p=but;but=null;if(p&&Math.hypot(moi.x-p.x,moi.y-p.y)<52)p.fait()}else{[x,y]=route[0];d=Math.hypot(x-moi.x,y-moi.y)}}
+      if(route.length){dx=(x-moi.x)/(d||1);dy=(y-moi.y)/(d||1);reste=d;for(let i=1;i<route.length;i++)reste+=Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);vise=reste>330?255:Math.min(165,55+reste*3)}}}
+  if(!ouverte)return;
+  /* on démarre et on s'arrête en douceur */
+  const k=1-Math.exp(-dt*(vise?9:14));moi.vx+=(dx*vise-moi.vx)*k;moi.vy+=(dy*vise-moi.vy)*k;
+  let v=Math.hypot(moi.vx,moi.vy);if(v<3){moi.vx=moi.vy=v=0}
+  const x0=moi.x,y0=moi.y;
+  if(v){const nx=moi.x+moi.vx*dt,ny=moi.y+moi.vy*dt;
+    if(libreA(nx,ny)){moi.x=nx;moi.y=ny}
+    else{const a=Math.atan2(moi.vy,moi.vx);for(const q of[.5,-.5,1,-1,1.45,-1.45]){const u=moi.x+Math.cos(a+q)*v*dt*Math.cos(q*.6),w=moi.y+Math.sin(a+q)*v*dt*Math.cos(q*.6);if(libreA(u,w)){moi.x=u;moi.y=w;break}}}}
+  const fait=Math.hypot(moi.x-x0,moi.y-y0),reel=fait/(dt||1);moi.v=reel;
+  moi.marche+=(Math.min(1,reel/90)-moi.marche)*(1-Math.exp(-dt*12));moi.course+=(borne((reel-175)/80,0,1)-moi.course)*(1-Math.exp(-dt*8));
+  moi.pas+=fait/(14+moi.course*12);if(moi.marche<.05)moi.pas=0;
+  /* il se tourne vers où il va, sans à-coup */
+  if(v>12){const cible=Math.atan2(moi.vx,moi.vy);let d=cible-moi.cap;d=Math.atan2(Math.sin(d),Math.cos(d));moi.cap+=d*(1-Math.exp(-dt*14))}
+  if(moi.course>.5&&Math.random()<dt*14)poussiere.push({x:moi.x+(Math.random()-.5)*8,y:moi.y,t:0});
+  for(const p of poussiere)p.t+=dt;while(poussiere[0]&&poussiere[0].t>.45)poussiere.shift()}
 function habit(k,d){const v=av&&av[k];return typeof v==='string'?v:(Perso.PALETTES[k]||[])[v]||d}
-function joueur_(){
-  c.strokeStyle='#ffd08a';c.lineWidth=1.8;c.beginPath();c.ellipse(moi.x+1,moi.y+1,17,8,0,0,7);c.stroke();
-  const chap=av&&av.chapeau|0;
-  gens(moi.x,moi.y,habit('veste','#24508c'),chap?habit('chapeauC','#a83a30'):habit('cheveux','#2b1d12'),habit('peau','#d8a878'),habit('pantalon','#2c3654'),moi.v?Math.sin(moi.pas):0,moi.dos,1.2,av&&(av.haut|0)===8)}
+function joueur_(t_){
+  for(const p of poussiere){const u=p.t/.45;rond(c,p.x,p.y-u*5,2+u*6,1.4+u*4,`rgba(236,214,180,${.6*(1-u)})`)}
+  c.strokeStyle='rgba(255,208,138,.9)';c.lineWidth=1.6;c.beginPath();c.ellipse(moi.x+1,moi.y+1,15,7,0,0,7);c.stroke();
+  const chap=av&&av.chapeau|0,veste=habit('veste','#24508c'),raye=!!av&&(av.haut|0)===8;
+  Bonhomme.dessiner(c,moi.x,moi.y,{cap:moi.cap,phase:moi.pas,marche:moi.marche,course:moi.course,t:t_,e:1.28,
+    look:{veste,manches:veste,raye,peau:habit('peau','#d8a878'),cheveux:habit('cheveux','#2b1d12'),chapeau:chap?habit('chapeauC','#a83a30'):null,bas:habit('pantalon','#2c3654'),pied:habit('chaussures','#3a281c')}})}
 function dessin(t_,dt){
   avancer(dt);if(!ouverte)return;const g_=g;c=g_;
-  const z=Z,l=390/z,h=VH/z,k=1-Math.pow(.004,dt);cam.x+=(moi.x-cam.x)*k;cam.y+=(moi.y-cam.y)*k;
+  const z=Z,l=390/z,h=VH/z,k=1-Math.pow(.02,dt);cam.x+=(moi.x+moi.vx*.3-cam.x)*k;cam.y+=(moi.y+moi.vy*.3-cam.y)*k;
   const vx=borne(cam.x-l/2,0,VW-l),vy=borne(cam.y-h/2,0,VH2-h);
   g.setTransform(K*z,0,0,K*z,-vx*K*z,-vy*K*z);
   tuiles.forEach((im,i)=>{const x=i%3*T,y=(i/3|0)*T;if(x<vx+l&&x+T>vx&&y<vy+h&&y+T>vy)g.drawImage(im,x,y,T+.5,T+.5)});
@@ -65,10 +76,11 @@ function dessin(t_,dt){
   const debout=[];
   for(const b of badauds){let[x0,y0]=b.R[b.k],[x1,y1]=b.R[b.k+1],d=Math.hypot(x1-x0,y1-y0)||1;b.u+=b.sens*b.v*dt/d;
     if(b.u>1){if(b.k<b.R.length-2){b.k++;b.u=0}else{b.u=1;b.sens=-1}}else if(b.u<0){if(b.k>0){b.k--;b.u=1}else{b.u=0;b.sens=1}}
-    [x0,y0]=b.R[b.k];[x1,y1]=b.R[b.k+1];b.x=x0+(x1-x0)*b.u+b.dx;b.y=y0+(y1-y0)*b.u+b.dy;b.dos=(y1-y0)*b.sens<0;
+    [x0,y0]=b.R[b.k];[x1,y1]=b.R[b.k+1];b.x=x0+(x1-x0)*b.u+b.dx;b.y=y0+(y1-y0)*b.u+b.dy;b.cap=Math.atan2((x1-x0)*b.sens,(y1-y0)*b.sens);b.pas+=b.v*dt/14;
     if(vu(b.x,b.y,50)&&!(((b.x-fx)/110)**2+((b.y-fy)/72)**2<1)&&b.y>470&&b.y<2240)debout.push(b)}
   debout.push(moi);debout.sort((a,b)=>a.y-b.y);
-  for(const b of debout)if(b===moi)joueur_();else gens(b.x,b.y,['#c8402e','#f0ece0','#e8a830','#3a7a5a','#8a4a7a','#54708c'][b.n%6],['#2b1d12','#6b4726','#1c140d','#c9c9c9'][b.n%4],['#e0aa82','#c48a62','#8a5a3c'][b.n%3],'#2c3654',Math.sin(t_*b.v*.22+b.n),b.dos,1.08);
+  for(const b of debout)if(b===moi)joueur_(t_);else{const haut_=['#c8402e','#f0ece0','#e8a830','#3a7a5a','#8a4a7a','#54708c'][b.n%6];
+    Bonhomme.dessiner(c,b.x,b.y,{cap:b.cap,phase:b.pas,marche:.75,course:0,t:t_,e:1.12,look:{veste:haut_,manches:haut_,raye:b.n%9===0,peau:['#e8c49a','#c08a58','#7d4e2a','#f0d0ae'][b.n%4],cheveux:['#2b1d12','#6b4726','#1c140d','#c9c9c9','#8a5f30'][b.n%5],chapeau:b.n%5===2?['#2c6a9c','#a83a30','#3f7d5a'][b.n%3]:null,bas:['#3a4358','#4a4038','#6b5f4a'][b.n%3],pied:'#3a281c'}})}
   /* le pointillé du trajet, les mouettes */
   for(let i=2;i<route.length;i+=3)rond(g,route[i][0],route[i][1],3,3,'rgba(255,246,232,.85)');
   if(route.length){const[x,y]=route[route.length-1],u=(t_*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2.4;g.beginPath();g.ellipse(x,y,8+u*16,(8+u*16)*.6,0,0,7);g.stroke()}
