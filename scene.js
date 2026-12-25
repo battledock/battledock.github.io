@@ -75,7 +75,7 @@ window.Scene={L,
  moi(av){perso=apparence(av)},
  moment_:()=>moment,
  actualiser(){if(regler()&&fixe)peindre()},
- taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.566);QY=Math.round(H*.708);peindre()},
+ taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.515);QY=Math.round(H*.655);peindre()},
  lieu(l){lieu=l;peindre()},
  get H(){return H},get HZ(){return HZ},get QY(){return QY},
  /* plan : 'fond' puis pecheur puis 'premier' */

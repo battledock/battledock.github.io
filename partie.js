@@ -50,44 +50,22 @@ const au=a=>a[Math.floor(Math.random()*a.length)];
 const dire=(s,d)=>{$('dire').textContent=s;message=d?t+d:0};
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
 const euros=n=>n.toLocaleString('fr-FR')+' €';
-function compteur(){Scene.actualiser();$('sous').textContent=euros(jeu.sous);$('sac').textContent=jeu.sac.length?jeu.sac.length+' à vendre':'Sac vide';
-  const d=new Date();$('heure').textContent=d.getHours()+' H '+String(d.getMinutes()).padStart(2,'0')+' · SAC '+jeu.sac.length+'/'+SACS[jeu.taille][2];$('lieu').textContent=COINS[lieu].nom}
+function compteur(){Scene.actualiser();$('sous').textContent=euros(jeu.sous);
+  const d=new Date();$('heure').textContent=d.getHours()+' H '+String(d.getMinutes()).padStart(2,'0')+' · SAC '+jeu.sac.length+'/'+SACS[jeu.taille][2];$('lieu').textContent=COINS[lieu].nom;
+  /* sous chaque bouton du menu : ce qui t'y attend */
+  const etat_=(id,texte,alerte)=>{$(id).querySelector('small').textContent=texte;$(id).classList.toggle('alerte',!!alerte)};
+  const total=jeu.sac.reduce((s,f)=>s+f[2],0),m=MISSIONS[jeu.mission],achat=Object.entries(BOUTIQUE).some(([k,[,l]])=>{const s=l[jeu[k==='sac'?'taille':k]+1];return s&&s[1]<=jeu.sous});
+  etat_('criee',total?'+'+euros(total):'Sac vide',total);
+  etat_('materiel',achat?'Achat possible':'Améliorer',achat);
+  etat_('contrats',!m?'Terminées':jeu.fait>=m[1]?'Prime à toucher':Math.min(jeu.fait,m[1])+' / '+m[1],m&&jeu.fait>=m[1]);
+  etat_('bcarnet',Object.keys(carnet).length+' / '+POISSONS.length)}
 const plein=()=>jeu.sac.length>=SACS[jeu.taille][2];
 
 /* ---------- les écrans ---------- */
-function ecran(e){etat=e;$('menu').hidden=e!=='menu';$('retour').hidden=!['pret','attente','mord','lance'].includes(e);$('jauges').hidden=e!=='combat';if(e!=='fiche'&&e!=='fin')$('fiche').hidden=true}
+function ecran(e){etat=e;if(e!=='fiche')$('fiche').className='';if(e==='fin')$('carte').className='';$('menu').hidden=e!=='menu';$('retour').hidden=!['pret','attente','mord','lance'].includes(e);$('jauges').hidden=e!=='combat';if(e!=='fiche'&&e!=='fin')$('fiche').hidden=true}
 function accueil(){tient=false;saut=null;mouette=null;ecran('menu');dire('');compteur()}
 function pret(){tient=false;saut=null;ecran('pret');dire('Touche l’eau pour lancer')}
 function lancer(){if(plein()){dire('Sac plein : passe à la criée',2500);return}pret()}
-function fiche(titre,corps,pied){ecran('fiche');dire('');$('carte').innerHTML='<header><h2>'+titre+'</h2><button id="fermer">Fermer</button></header>'+corps+(pied||'');$('fiche').hidden=false;$('carte').scrollTop=0;$('fermer').onclick=accueil}
-const citation=s=>'<p class="dit">« '+s+' »</p>';
-const ligne=(titre,sous,droite,dessin)=>'<div class="ligne">'+(dessin?'<canvas></canvas>':'')+'<div><b>'+titre+'</b><small>'+sous+'</small></div>'+(droite||'')+'</div>';
-function peindreLignes(ids,ombre){$('carte').querySelectorAll('.ligne canvas').forEach((c,i)=>sprite(c,ids[i],ombre&&ombre(ids[i])))}
-function vendre(){
-  const total=jeu.sac.reduce((s,f)=>s+f[2],0);
-  fiche('La criée',citation(au(PHRASES.marius))+(jeu.sac.length?jeu.sac.map(f=>ligne(POISSONS[f[0]][0],f[1]+' cm','<em>'+euros(f[2])+'</em>',true)).join(''):'<p class="vide">Rien à vendre.</p>'),jeu.sac.length?'<button class="plein" id="tout">Tout vendre · '+euros(total)+'</button>':'');
-  peindreLignes(jeu.sac.map(f=>f[0]));
-  const b=$('tout');if(b)b.onclick=()=>{jeu.sous+=total;jeu.sac=[];sauver();accueil();dire('+'+euros(total),2500)};
-}
-function mission(){
-  const m=MISSIONS[jeu.mission];
-  if(!m){fiche('Contrats',citation('Tu as tout fait. Le quartier t’appelle Monsieur.'));return}
-  const[p,n,prix,texte]=m,ok=jeu.fait>=n;
-  const ou=Object.values(COINS).filter(c=>c.chances[p]).map(c=>c.nom).join(' · ');
-  fiche('Contrats',citation(texte)+ligne(POISSONS[p][0]+' · '+Math.min(jeu.fait,n)+'/'+n,ou,'<em>'+euros(prix)+'</em>',true),ok?'<button class="plein" id="rendre">Encaisser</button>':'');
-  peindreLignes([p]);
-  const b=$('rendre');if(b)b.onclick=()=>{jeu.sous+=prix;jeu.mission++;jeu.fait=0;sauver();compteur();mission()};
-}
-function boutique(){
-  fiche('Matériel',citation(au(PHRASES.momo))+Object.entries(BOUTIQUE).map(([k,[titre,l]])=>{const cle=k==='sac'?'taille':k,s=l[jeu[cle]+1];
-    return ligne(titre,l[jeu[cle]][0]+(s?' → '+s[0]:' · au maximum'),s?'<button class="prix" data-k="'+cle+'" data-p="'+s[1]+'"'+(jeu.sous<s[1]?' disabled':'')+'>'+euros(s[1])+'</button>':'')}).join(''));
-  $('carte').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const p=+b.dataset.p;if(jeu.sous<p)return;jeu.sous-=p;jeu[b.dataset.k]++;sauver();compteur();boutique()});
-}
-function voirCarnet(){
-  const n=Object.keys(carnet).length;
-  fiche('Carnet · '+n+'/'+POISSONS.length,POISSONS.map((p,i)=>ligne(carnet[i]?p[0]:'Inconnu',carnet[i]?carnet[i][0]+' pris · record '+carnet[i][1]+' cm':'pas encore pêché','',true)).join(''));
-  peindreLignes(POISSONS.map((p,i)=>i),i=>!carnet[i]);
-}
 function changerLieu(){lieu=lieu==='joliette'?'calanque':'joliette';try{localStorage.setItem('bd_lieu',lieu)}catch(e){}Scene.lieu(lieu);compteur()}
 
 /* ---------- la pêche ---------- */
