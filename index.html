@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070d18">
-<title>Battle Dock</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Battle Dock</title>
 <style>
 @font-face{font-family:Oswald;font-weight:300;src:url(assets/fonts/oswald-latin-300-normal.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Oswald;font-weight:500;src:url(assets/fonts/oswald-latin-500-normal.woff2) format('woff2');font-display:swap}
@@ -15,6 +15,7 @@
 [hidden]{display:none!important}
 html,body{min-height:100%;background:#04070d;color:#fff;font-family:Inter,system-ui,sans-serif}
 html,body{touch-action:manipulation}
+main{user-select:none;-webkit-user-select:none;cursor:default}
 #decor{position:fixed;left:0;top:0;width:100%}
 main{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 26px) 24px calc(env(safe-area-inset-bottom) + 14px)}
 .ville{display:flex;align-items:center;gap:12px;font:500 12px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.42em;color:#ffd6a4}
@@ -40,6 +41,8 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 
 #go:active{transform:translateY(2px);filter:brightness(1.08)}
 #go:disabled{opacity:.6}
 #msg{min-height:30px;margin-top:10px;text-align:center;font-size:12px;line-height:1.5;color:rgba(255,255,255,.66);overflow-wrap:anywhere}
+#msg b{display:block;font-size:14px;color:#ffd6a4}
+#corriger,#installer{display:block;margin:0 auto;background:none;border:0;color:#ffd6a4;font:600 12px Inter,sans-serif;padding:9px 14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #msg.err{color:#ffb4a0}#msg.ok{color:#b4ffc6}
 @media(max-height:620px){.devise{display:none}h1{font-size:52px}.champ{margin-top:8px}input{height:44px}.champ>svg{top:12px}#go{height:46px;margin-top:10px}main{padding-top:20px}}
 </style>
@@ -52,14 +55,16 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 
   <div class="champ"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="email" type="email" autocomplete="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" enterkeyhint="next"></div>
   <div class="champ"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V8a4 4 0 0 1 8 0v2M12 14v2"/></svg><input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe" enterkeyhint="go"><button type="button" id="voir" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
   <button id="go">Embarquer</button>
-  <p id="msg" role="status">Pas encore de compte ? Il se crée tout seul.</p>
+  <button type="button" id="corriger" hidden>Corriger</button>
+  <p id="msg" role="status">Nouveau ? Un e-mail et un mot de passe suffisent.</p>
+  <button type="button" id="installer" hidden>Ajouter l’icône sur mon téléphone</button>
 </form>
 </main>
 <script>if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));</script>
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
 <script src="pecheur.js?v=5"></script>
-<script src="scene.js?v=10"></script>
+<script src="scene.js?v=11"></script>
 <script>
 /* qui est là ? on le sait avant la réponse du serveur : la session et le perso sont gardés sur le téléphone */
 let deja=false,monPerso=null;
@@ -72,16 +77,21 @@ if(deja){document.getElementById('email').hidden=document.getElementById('mdp').
 (function(){const c=document.getElementById('decor'),g=c.getContext('2d');let K=1,large=0;
 function taille(){if(innerWidth===large)return;large=innerWidth;const d=Math.min(2.5,devicePixelRatio||1);c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);c.style.height=innerHeight+'px';K=c.width/390;const H=Math.round(c.height/K),haut=document.getElementById('f').offsetTop*d/K;Scene.taille(H,Math.min(2,K),Math.min(.655,Math.max(.53,(haut-62)/H)))}
 addEventListener('resize',taille);taille();
+/* toucher le décor : le chat, les mouettes, le cargo, le réverbère, l'eau */
+document.querySelector('main').addEventListener('click',e=>{if(e.target.closest('form'))return;const k=390/innerWidth;
+  if(Scene.toucher(e.clientX*k,e.clientY*k,performance.now()/1000)&&navigator.vibrate)navigator.vibrate(18)});
 function dessin(ms){requestAnimationFrame(dessin);const s=ms/1000;g.setTransform(K,0,0,K,0,0);Scene.fond(g,s);
-  const[x,y]=Scene.pecheur(g,s,Math.sin(s*1.3));if(!deja||monPerso!==null){Scene.fil(g,x,y,x+4,Scene.QY+49,8,12,false,s);Scene.bouchon(g,x+4,Scene.QY+58,s)}Scene.voile(g)}
+  const[x,y]=Scene.pecheur(g,s,Math.sin(s*1.3));if(!deja||monPerso!==null){Scene.fil(g,x,y,x+4,Scene.QY+49,8,12,false,s);Scene.bouchon(g,x+4,Scene.QY+58,s);Scene.reactions(g,s)}Scene.voile(g)}
 requestAnimationFrame(dessin);setInterval(()=>Scene.actualiser(),60000)})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=i=>document.getElementById(i),SUITE='port.html';
-let sb,connecte=false;
+let sb,connecte=false,aCreer='';
+const INVITE='Nouveau ? Un e-mail et un mot de passe suffisent.';
 function dire(t,c){$('msg').textContent=t;$('msg').className=c||''}
-function formulaire(){$('email').hidden=$('mdp').hidden=false;$('go').textContent='Embarquer';$('go').disabled=false;dire('Pas encore de compte ? Il se crée tout seul.')}
+function formulaire(){$('email').hidden=$('mdp').hidden=false;$('go').textContent='Embarquer';$('go').disabled=false;dire(INVITE)}
+function oublier(){if(!aCreer)return;aCreer='';$('corriger').hidden=true;$('go').textContent='Embarquer';dire(INVITE)}
 try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
 sb.auth.getSession().then(async({data})=>{if(!data.session){if(deja)formulaire();return}
 const u=await sb.auth.getUser();
@@ -94,14 +104,19 @@ async function entrer(){
   const email=$('email').value.trim().toLowerCase(),password=$('mdp').value;
   if(!/^\S+@\S+\.\S+$/.test(email))return dire('Adresse e-mail incomplète.','err');
   if(password.length<6)return dire('Mot de passe : 6 caractères minimum.','err');
+  const creation=aCreer===email+'\n'+password;
   $('go').disabled=true;dire('Un instant…');
   try{
-    let {error}=await sb.auth.signInWithPassword({email,password});
-    if(!error){location.href=SUITE;return}
-    if(/not confirmed/i.test(error.message))return dire('Confirme d’abord ton adresse (regarde tes e-mails).','err');
-    if(!/invalid login/i.test(error.message))return dire('Erreur : '+error.message,'err');
+    if(!creation){
+      let {error}=await sb.auth.signInWithPassword({email,password});
+      if(!error){location.href=SUITE;return}
+      if(/not confirmed/i.test(error.message))return dire('Confirme d’abord ton adresse (regarde tes e-mails).','err');
+      if(!/invalid login/i.test(error.message))return dire('Erreur : '+error.message,'err');
+      /* adresse inconnue ou mauvais mot de passe : le serveur ne le dit pas. On demande avant de créer */
+      aCreer=email+'\n'+password;$('go').textContent='Créer mon compte';$('corriger').hidden=false;
+      dire('Nouveau ? Vérifie ton adresse. Sinon, c’est le mot de passe.');const b=document.createElement('b');b.textContent=email;$('msg').prepend(b);return}
     const r=await sb.auth.signUp({email,password});
-    if((r.error&&/already/i.test(r.error.message))||(r.data.user&&r.data.user.identities&&!r.data.user.identities.length))return dire('Mot de passe incorrect.','err');
+    if((r.error&&/already/i.test(r.error.message))||(r.data.user&&r.data.user.identities&&!r.data.user.identities.length)){oublier();return dire('Ce compte existe déjà : mot de passe incorrect.','err')}
     if(r.error)return dire('Erreur : '+r.error.message,'err');
     if(r.data.session){location.href=SUITE;return}
     dire('Compte créé. Clique sur le lien reçu par e-mail.','ok');
@@ -109,6 +124,15 @@ async function entrer(){
   finally{$('go').disabled=false}
 }
 $('voir').onclick=()=>{const v=$('mdp').type==='password';$('mdp').type=v?'text':'password';$('voir').classList.toggle('on',v)};
+$('email').addEventListener('input',oublier);$('mdp').addEventListener('input',oublier);
+$('corriger').onclick=()=>{oublier();$('email').focus()};
+/* l'icône sur l'écran d'accueil */
+const enAppli=matchMedia('(display-mode: standalone)').matches||navigator.standalone,iphone=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let invite=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;$('installer').hidden=false});
+addEventListener('appinstalled',()=>{$('installer').hidden=true});
+if(iphone&&!enAppli)$('installer').hidden=false;
+$('installer').onclick=async()=>{if(invite){invite.prompt();await invite.userChoice;invite=null;$('installer').hidden=true}else dire('Touche Partager, puis « Sur l’écran d’accueil ».')};
 $('f').addEventListener('submit',e=>{e.preventDefault();entrer()});
 </script>
 </body>
