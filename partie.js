@@ -128,9 +128,9 @@ function dessin(ms){
   if(etat==='lance'){fx=bx+(vise.x-bx)*vol;fy=by+(vise.y-by)*vol-Math.sin(vol*Math.PI)*110}
   if(etat==='combat'){fx+=(250-fx)*prise*.7+Math.sin(s*12)*6*(1+tension);fy+=(Scene.QY+30-fy)*prise*.6;if(saut){fx+=saut.s==='gauche'?-34:saut.s==='droite'?34:0;fy-=saut.s==='haut'?60:0}}
   if(etat==='attente')fy+=Math.sin(s*3)*1.5;if(etat==='mord')fy+=5+Math.sin(s*30)*2;
-  g.strokeStyle=etat==='combat'&&tension>.75?'#ff6a5a':'rgba(255,215,170,.8)';g.lineWidth=.8;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo((bx+fx)/2+(etat==='combat'?0:8),(by+fy)/2+(dans&&etat!=='combat'?14:0),fx,fy);g.stroke();
+  Scene.fil(g,bx,by,fx,dans&&etat!=='combat'?fy-9:fy,dans&&etat!=='combat'?14:0,etat==='combat'?0:8,etat==='combat'&&tension>.75,s);
   if(dans||etat==='menu'||etat==='fiche'){g.strokeStyle='#ffd9a8';g.lineWidth=.8;for(let i=0;i<3;i++){const c=(s*(etat==='mord'?48:16)+i*10)%30;g.globalAlpha=.7*(1-c/30);g.beginPath();g.ellipse(fx,fy,4+c,(4+c)*.28,0,0,7);g.stroke()}g.globalAlpha=1}
-  if(dans){g.fillStyle='#eaa764';g.beginPath();g.arc(fx,fy-1,etat==='combat'?0:2.6,0,7);g.fill()}
+  if(dans&&etat!=='combat')Scene.bouchon(g,fx,fy,s);
   if(etat==='combat'){g.fillStyle='rgba(2,6,12,.6)';g.beginPath();g.ellipse(fx+Math.sin(s*5)*8,fy+12,26,7,0,0,7);g.fill();
     g.fillStyle='#e8f0f8';for(let i=0;i<14;i++){g.globalAlpha=.7;g.fillRect(fx+Math.sin(s*20+i*2)*18,fy-Math.abs(Math.cos(s*17+i))*16,1.6,1.6)}g.globalAlpha=1;
     if(saut){if(saut.s==='haut'){const c=sauteur;g.save();g.translate(fx,fy-4);g.rotate(-.5);g.drawImage(c,-34,-17,68,34);g.restore()}grand(SENS[saut.s][0],fx,fy-48,52)}}
