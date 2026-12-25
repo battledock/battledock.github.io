@@ -63,31 +63,16 @@ function mer(t){
   g.globalAlpha=Math.max(0,(refl?.75*(1-k*.75):.16)*(.55+.45*Math.sin(t*2.1+i*1.7)));R(x-w/2,y+Math.sin(t*1.1+i)*.8,w,.8+k*1.4,refl?A.reflet:A.vague)}
  g.globalAlpha=1;
 }
-/* le pêcheur : le perso du joueur (sa tête, sa coupe, sa tenue), pris à contre-jour */
-const OMBRE={aube:['#1a1830',.34],jour:['#0c2038',.14],soir:['#0a0e18',.4],nuit:['#040814',.56]};
-let perso=apparence(0),tete=null,teteDe='';
-const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
-function tetePrete(){
- if(tete&&teteDe===moment)return tete;teteDe=moment;const c=document.createElement('canvas');c.width=60;c.height=47;const x=c.getContext('2d');
- x.drawImage(Perso.poseDe(perso,'droite',0),36,28,60,47,0,0,60,47);x.globalCompositeOperation='source-atop';x.globalAlpha=OMBRE[moment][1];x.fillStyle=OMBRE[moment][0];x.fillRect(0,0,60,47);return tete=c}
-function pecheur(t,plie){
- const X=130,y=QY,o=Math.sin(t*1.7)*.8,E=1.3,[fonce,f]=OMBRE[moment],PAL=Perso.PALETTES;
- const teint=(k)=>{const v=perso[k];return mel(typeof v==='string'?v:PAL[k][v]||PAL[k][0],fonce,f)};
- const veste=teint('veste'),pant=teint('pantalon'),chaus=teint('chaussures'),peau=teint('peau'),court=[1,2,4].includes(perso.bas|0);
- g.save();g.translate(X,y);g.scale(E,E);g.translate(-X,-y);
- /* les jambes pendent au bord du quai */
- T([[X-8,y-5],[X+14,y-3]],pant,9);T([[X+14,y-3],[X+19,y+18]],court?peau:pant,7);if(court)T([[X+13,y-3],[X+15,y+6]],pant,8);T([[X+19,y+20],[X+25,y+21]],chaus,6);
- P([[X-13,y-3],[X-15,y-30+o],[X-9,y-42+o],[X+3,y-43+o],[X+8,y-30+o],[X+7,y-4]],veste);
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(tetePrete(),X-19,y-67+o,34,26.6);
- T([[X-4,y-35+o],[X+9,y-23],[X+21,y-27]],mel(veste,'#000000',.22),6);rond(X+22,y-27,2.8,peau);
- g.globalAlpha=.55;T([[X+3,y-42+o],[X+8,y-30+o],[X+7,y-7]],A.reflet,1);T([[X+19,y],[X+22,y+15]],A.reflet,.8);g.globalAlpha=1;
- const bx=X+128-plie*.5,by=y-92+plie;
- g.strokeStyle='#05080e';g.lineWidth=1.8;g.beginPath();g.moveTo(X+16,y-25);g.quadraticCurveTo(X+84,y-74-plie*.3,bx,by);g.stroke();
- g.restore();
- return[X+(bx-X)*E,y+(by-y)*E];
+/* le pêcheur : voir pecheur.js. Ici, sa place, la lumière du moment et le bout de sa canne */
+const OMBRE={aube:['#1a1830',.3],jour:['#0c2038',.1],soir:['#141020',.34],nuit:['#040814',.5]};
+let perso=apparence(0);
+function pecheur(t,plie,opt){
+ const E=1.25,hx=140,hy=QY-8,tip=[hx+(124-plie*.45)*E,hy+(-94+plie)*E],[fonce,f]=OMBRE[moment];
+ Pecheur.dessine(g,{perso,t,plie,canne:opt&&opt.canne||0,mouline:opt&&opt.mouline,fonce,f,reflet:A.reflet,hx,hy,E,tip});
+ return tip;
 }
 window.Scene={L,
- moi(av){perso=apparence(av);tete=null},
+ moi(av){perso=apparence(av)},
  moment_:()=>moment,
  actualiser(){if(regler()&&fixe)peindre()},
  taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.566);QY=Math.round(H*.708);peindre()},
@@ -99,7 +84,7 @@ window.Scene={L,
    if(Math.sin(t*1.8)>.3)rond(286+196*.42*.45,HZ-196-2,1.6,'#ff6a50');bateau(t)}
   mer(t);
   for(let i=0;i<(moment==='nuit'?0:3);i++){const x=((t*(9+i*2)+i*140)%(L+60))-30,y=HZ*.42+i*22+Math.sin(t*.6+i)*5,a=Math.sin(t*5+i*2)*3;T([[x-6,y-a],[x,y],[x+6,y-a]],'rgba(9,14,24,.75)',1.2)}},
- pecheur(ctx,t,plie){g=ctx;g.drawImage(devant,0,0,L,H);return pecheur(t,plie)},
+ pecheur(ctx,t,plie,opt){g=ctx;g.drawImage(devant,0,0,L,H);return pecheur(t,plie,opt)},
  /* le bas s'assombrit pour le texte du menu */
  voile(ctx){g=ctx;R(0,QY,L,H-QY,grad(QY,H,['rgba(0,0,0,0)','rgba(3,6,12,.9)','rgba(3,6,12,.95)']))}
 };
