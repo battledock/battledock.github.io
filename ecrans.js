@@ -10,7 +10,7 @@ const ICONES={
 function page(cle,titre,aide,corps,pied){
   ecran('fiche');dire('');$('fiche').className='page';
   $('carte').className='p-'+cle;
-  $('carte').innerHTML='<div class="p-haut"><button id="fermer">← Port</button><span class="p-argent">'+euros(jeu.sous)+'</span></div><h2>'+titre+'</h2><p class="p-aide">'+aide+'</p>'+corps+(pied?'<div class="p-pied">'+pied+'</div>':'');
+  $('carte').innerHTML='<div class="p-haut"><button id="fermer">← Retour</button><span class="p-argent">'+euros(jeu.sous)+'</span></div><h2>'+titre+'</h2><p class="p-aide">'+aide+'</p>'+corps+(pied?'<div class="p-pied">'+pied+'</div>':'');
   $('fiche').hidden=false;$('carte').scrollTop=0;$('fermer').onclick=accueil;
 }
 const dessins=(sel,ids,ombre)=>$('carte').querySelectorAll(sel).forEach((c,i)=>sprite(c,ids[i],ombre&&ombre(ids[i])));
@@ -60,7 +60,7 @@ function voirCarnet(){
   const n=Object.keys(carnet).length;
   page('carnet','Poissons','Ta collection. Il te reste '+(POISSONS.length-n)+' espèces à découvrir.',
     '<div class="k-suivi"><i><u style="width:'+n/POISSONS.length*100+'%"></u></i><span>'+n+' / '+POISSONS.length+'</span></div><div class="k-grille">'+
-    POISSONS.map((p,i)=>{const c=carnet[i],ou=Object.values(COINS).filter(x=>x.chances[i]).map(x=>x.nom.replace('Quai de la ','La ')).join(', ');
+    POISSONS.map((p,i)=>{const c=carnet[i],ou=Object.values(COINS).filter(x=>x.chances[i]).map(x=>x.nom.toString()).join(', ');
       return '<div class="k-fiche'+(c?' pris':'')+'"><canvas></canvas><b>'+(c?p[0]:'? ? ?')+'</b><small>'+(c?'Record '+c[1]+' cm<br>Pris '+c[0]+' fois':'Se cache : '+ou)+'</small></div>'}).join('')+'</div>');
   dessins('.k-fiche canvas',POISSONS.map((p,i)=>i),i=>!carnet[i]);
 }

@@ -45,7 +45,7 @@ function sprite(c,i,ombre){
 let jeu={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0},carnet={},joueur=null;
 let etat='menu',t=0,quand=0,poisson=0,prise=0,tension=0,tient=false,vol=0,vise={x:300,y:560};
 let lieu='joliette',saut=null,sautQuand=0,serie=0,mouette=null,message=0,parti=null;
-const COINS={joliette:{nom:'Quai de la Joliette',chances:[34,26,18,10,6,0,6,0,8,0]},calanque:{nom:'La calanque',chances:[0,12,8,14,22,20,10,9,3,3]}};
+const COINS={joliette:{nom:'Le Port',chances:[34,26,18,10,6,0,6,0,8,0]},calanque:{nom:'Le Large',chances:[0,12,8,14,22,20,10,9,3,3]}};
 const au=a=>a[Math.floor(Math.random()*a.length)];
 const dire=(s,d)=>{$('dire').textContent=s;message=d?t+d:0};
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
@@ -66,7 +66,6 @@ function ecran(e){etat=e;if(e!=='fiche')$('fiche').className='';if(e==='fin')$('
 function accueil(){tient=false;saut=null;mouette=null;ecran('menu');dire('');compteur()}
 function pret(){tient=false;saut=null;ecran('pret');dire('Touche l’eau pour lancer')}
 function lancer(){if(plein()){dire('Sac plein : passe à la criée',2500);return}pret()}
-function changerLieu(){lieu=lieu==='joliette'?'calanque':'joliette';try{localStorage.setItem('bd_lieu',lieu)}catch(e){}Scene.lieu(lieu);compteur()}
 
 /* ---------- la pêche ---------- */
 function tirer(){const c=COINS[lieu].chances;let n=Math.random()*c.reduce((s,v)=>s+v,0);return c.findIndex(v=>(n-=v)<0)}
@@ -92,7 +91,7 @@ function maj(dt){
   }
   else if(etat==='mouette'&&t>mouette.fin){mouette=null;serie=0;montrer('<h3>Volé</h3><p>La mouette s’est tirée avec ton poisson. Elle n’a même pas dit merci.</p>')}
 }
-function montrer(html){ecran('fin');dire('');$('carte').innerHTML=html+'<button class="plein" id="suite">Relancer</button><button class="nu" id="lever">Retour au port</button>';
+function montrer(html){ecran('fin');dire('');$('carte').innerHTML=html+'<button class="plein" id="suite">Relancer</button><button class="nu" id="lever">Reprendre la mer</button>';
   setTimeout(()=>{if(etat!=='fin')return;$('fiche').hidden=false;$('suite').onclick=()=>{if(plein()){accueil();dire('Sac plein : passe à la criée',2500)}else pret()};$('lever').onclick=accueil},250)}
 let prisEnCours=null;
 function attrape(){
@@ -112,73 +111,8 @@ function garder(){
   sprite($('carte').querySelector('canvas'),p);
 }
 
-/* ---------- le dessin ---------- */
-const cv=$('jeu'),g=cv.getContext('2d');let K=1;
-function taille(){const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=cv.width/390;Scene.taille(Math.round(cv.height/K),Math.min(2,K))}
-let attendre=0;addEventListener('resize',()=>{clearTimeout(attendre);attendre=setTimeout(taille,120)});
-/* ---------- l'entrée en scène : la caméra part des portiques, descend sur ton perso, puis recule ---------- */
-let intro=null;   /* heure de départ ; 0 : pas encore partie */
-const DUREE=4200,doux=u=>u*u*(3-2*u);
-function camera(ms){
-  if(intro===null)return 0;
-  if(!intro)intro=ms;
-  const u=Math.min(1,(ms-intro)/DUREE),H=Scene.H,HZ=Scene.HZ,QY=Scene.QY,
-    C=[[296,HZ-168,1.9],[262,HZ-30,1.75],[168,QY-52,1.9],[195,H/2,1]],T=[0,.34,.68,1];
-  let i=0;while(i<2&&u>T[i+1])i++;
-  const v=doux((u-T[i])/(T[i+1]-T[i])),[x,y,z]=C[i].map((a,j)=>a+(C[i+1][j]-a)*v),
-    gx=Math.max(0,Math.min(390-390/z,x-195/z)),gy=Math.max(0,Math.min(H-H/z,y-H/2/z));
-  g.setTransform(K*z,0,0,K*z,-gx*K*z,-gy*K*z);
-  if(u>=1)finIntro();
-  return 1-doux(Math.max(0,(u-.68)/.32));   /* ce qui reste de l'entrée, pour faire venir le voile du menu */
-}
-function finIntro(){intro=null;$('menu').classList.remove('entree')}
-function dessin(ms){
-  requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
-  const s=ms/1000,HZ=Scene.HZ,H=Scene.H;g.setTransform(K,0,0,K,0,0);
-  const reste=camera(ms);
-  Scene.fond(g,s);
-  const plie=etat==='combat'?tension*26+Math.sin(s*30)*tension*2:etat==='mord'?9+Math.sin(s*34)*3:Math.sin(s*1.3);
-  const[bx,by]=Scene.pecheur(g,s,plie,{canne:jeu.canne,mouline:etat==='combat'&&tient}),dans=etat==='attente'||etat==='mord'||etat==='combat';
-  let fx=vise.x,fy=vise.y;
-  if(etat==='menu'||etat==='fiche'){fx=330;fy=Scene.QY+58}
-  else if(!dans&&etat!=='lance'){fx=bx+2+Math.sin(s*1.6)*2;fy=by+52}
-  if(etat==='lance'){fx=bx+(vise.x-bx)*vol;fy=by+(vise.y-by)*vol-Math.sin(vol*Math.PI)*110}
-  if(etat==='combat'){fx+=(250-fx)*prise*.7+Math.sin(s*12)*6*(1+tension);fy+=(Scene.QY+30-fy)*prise*.6;if(saut){fx+=saut.s==='gauche'?-34:saut.s==='droite'?34:0;fy-=saut.s==='haut'?60:0}}
-  if(etat==='attente')fy+=Math.sin(s*3)*1.5;if(etat==='mord')fy+=5+Math.sin(s*30)*2;
-  Scene.fil(g,bx,by,fx,dans&&etat!=='combat'?fy-9:fy,dans&&etat!=='combat'?14:0,etat==='combat'?0:8,etat==='combat'&&tension>.75,s);
-  if(dans||etat==='menu'||etat==='fiche'){g.strokeStyle='#ffd9a8';g.lineWidth=.8;for(let i=0;i<3;i++){const c=(s*(etat==='mord'?48:16)+i*10)%30;g.globalAlpha=.7*(1-c/30);g.beginPath();g.ellipse(fx,fy,4+c,(4+c)*.28,0,0,7);g.stroke()}g.globalAlpha=1}
-  if(dans&&etat!=='combat')Scene.bouchon(g,fx,fy,s);
-  if(etat==='combat'){g.fillStyle='rgba(2,6,12,.6)';g.beginPath();g.ellipse(fx+Math.sin(s*5)*8,fy+12,26,7,0,0,7);g.fill();
-    g.fillStyle='#e8f0f8';for(let i=0;i<14;i++){g.globalAlpha=.7;g.fillRect(fx+Math.sin(s*20+i*2)*18,fy-Math.abs(Math.cos(s*17+i))*16,1.6,1.6)}g.globalAlpha=1;
-    if(saut){if(saut.s==='haut'){const c=sauteur;g.save();g.translate(fx,fy-4);g.rotate(-.5);g.drawImage(c,-34,-17,68,34);g.restore()}grand(SENS[saut.s][0],fx,fy-48,52)}}
-  if(etat==='mord')grand('!',fx,fy-24,46);
-  if(etat==='menu'||etat==='fiche'){g.globalAlpha=1-reste;Scene.voile(g);g.globalAlpha=1}
-  if(mouette){const a=Math.min(1,(t-mouette.debut)/(mouette.fin-mouette.debut)),mx=420-a*190,my=HZ-120+a*230+Math.sin(s*9)*6,b=Math.sin(s*14)*14;
-    mouette.x=mx;mouette.y=my;g.fillStyle='#f1ece4';g.beginPath();g.moveTo(mx-24,my-b);g.quadraticCurveTo(mx-10,my-10,mx,my-2);g.quadraticCurveTo(mx+10,my-10,mx+24,my-b);g.quadraticCurveTo(mx+9,my,mx+3,my+6);g.lineTo(mx-4,my+6);g.quadraticCurveTo(mx-9,my,mx-24,my-b);g.fill();g.fillStyle='#eaa764';g.beginPath();g.moveTo(mx-4,my+2);g.lineTo(mx-13,my+5);g.lineTo(mx-4,my+6);g.fill()}
-}
-const sauteur=document.createElement('canvas');
-function grand(s,x,y,n){g.font='500 '+n+'px Oswald,sans-serif';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=10;g.fillText(s,x,y);g.shadowBlur=0}
-
-/* ---------- le doigt ---------- */
-const enScene=e=>({x:e.clientX*390/innerWidth,y:e.clientY*390/innerWidth});
-cv.addEventListener('pointerdown',e=>{
-  if(intro!==null){finIntro();return}   /* un toucher passe l'entrée */
-  cv.setPointerCapture(e.pointerId);const p=enScene(e);
-  if(etat==='pret'){ecran('lance');vol=0;vise={x:Math.min(372,Math.max(215,p.x)),y:Math.min(Scene.H*.86,Math.max(Scene.HZ+50,p.y))};dire('')}
-  else if(etat==='attente'){pret();dire('Ligne remontée',1500)}
-  else if(etat==='mord'){sprite(sauteur,poisson,true);combattre();parti=p}
-  else if(etat==='combat'){tient=true;parti=p}
-  else if(etat==='mouette'&&Math.hypot(p.x-mouette.x,p.y-mouette.y)<55){mouette=null;jeu.sous+=5;dire('Touchée · +5 €',1500);garder()}
-});
-cv.addEventListener('pointermove',e=>{
-  const p=enScene(e);
-  if(etat==='combat'&&saut&&parti){const dx=p.x-parti.x,dy=p.y-parti.y,seuil=35;
-    const geste=dy<-seuil&&-dy>Math.abs(dx)?'haut':dx<-seuil?'gauche':dx>seuil?'droite':null;
-    if(geste===saut.s){saut=null;prise+=.14;tension=Math.max(0,tension-.2);parti=p;sautQuand=t+1800+Math.random()*1800;vibre(30)}}
-});
-for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{tient=false;parti=null});
-addEventListener('contextmenu',e=>e.preventDefault());
-$('lancer').onclick=lancer;$('retour').onclick=accueil;$('criee').onclick=vendre;$('materiel').onclick=boutique;$('contrats').onclick=mission;$('bcarnet').onclick=voirCarnet;$('lieu').onclick=changerLieu;
+/* le dessin et le doigt : mer.js */
+$('lancer').onclick=lancer;$('retour').onclick=accueil;$('criee').onclick=vendre;$('materiel').onclick=boutique;$('contrats').onclick=mission;$('bcarnet').onclick=voirCarnet;
 
 /* ---------- la sauvegarde ---------- */
 function fondre(b){for(const k in b){const a=carnet[k];carnet[k]=a?[Math.max(a[0],b[k][0]),Math.max(a[1],b[k][1])]:b[k]}}
@@ -192,10 +126,10 @@ sb.auth.getUser().then(async({data})=>{
   if(!data.user){location.replace('index.html');return}
   const meta=data.user.user_metadata;
   if(meta.avatar===undefined){location.replace('creation.html');return}
-  joueur=data.user.id;Scene.moi(meta.avatar);try{localStorage.setItem('bd_avatar',JSON.stringify(meta.avatar))}catch(e){}
-  fondre(meta.carnet||{});let ici_=null;try{lieu=localStorage.getItem('bd_lieu')==='calanque'?'calanque':'joliette';fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'));ici_=JSON.parse(localStorage.getItem('bd_jeu_'+joueur))}catch(e){}
+  joueur=data.user.id;Mer.moi(meta.avatar);try{localStorage.setItem('bd_avatar',JSON.stringify(meta.avatar))}catch(e){}
+  fondre(meta.carnet||{});let ici_=null;try{fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'));ici_=JSON.parse(localStorage.getItem('bd_jeu_'+joueur))}catch(e){}
   const garde=[meta.jeu,ici_].filter(Boolean).sort((a,b)=>b.maj-a.maj)[0];if(garde)Object.assign(jeu,garde);
   try{await document.fonts.load('500 20px Oswald')}catch(e){}
-  taille();if(lieu!=='joliette')Scene.lieu(lieu);
+  taille();
   accueil();intro=0;$('menu').classList.add('entree');setInterval(compteur,20000);requestAnimationFrame(dessin);
 });
