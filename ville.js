@@ -19,7 +19,7 @@ function chercher(ax,ay,bx,by){
 function vue_(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/5);for(let i=1;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(!libreA(x,y)||!libreA(x-4,y)||!libreA(x+4,y))return false}return true}
 
 PORTES.forEach(p=>p.fait={criee:()=>vendre(),momo:()=>boutique(),bar:()=>mission(),aqua:()=>voirCarnet(),mer:()=>sortir()}[p.id]);
-const moi={x:P.depart[0],y:P.depart[1],cap:Math.PI,pas:0,v:0,vx:0,vy:0,marche:0,course:0},poussiere=[];
+const moi={x:P.depart[0],y:P.depart[1],cap:Math.PI,face:1,pas:0,v:0,vx:0,vy:0,marche:0,course:0},poussiere=[];
 let route=[],but=null,pouce=null,cam={x:P.depart[0],y:P.depart[1]-200},badauds=[];
 const RUES=P.rues;
 for(let i=0;i<80;i++){const R=RUES[i%RUES.length],k=Math.floor(al(i+3)*(R.length-1));badauds.push({pas:al(i)*6,cap:0,R,k,u:al(i*7),sens:i%2?1:-1,v:26+al(i+11)*30,dx:(al(i*3)-.5)*34,dy:(al(i*5)-.5)*34,n:i,x:0,y:0,a:0})}
@@ -54,15 +54,15 @@ function avancer(dt){
   moi.pas+=fait/(14+moi.course*12);if(moi.marche<.05)moi.pas=0;
   /* il se tourne vers où il va, sans à-coup */
   if(v>12){const cible=Math.atan2(moi.vx,moi.vy);let d=cible-moi.cap;d=Math.atan2(Math.sin(d),Math.cos(d));moi.cap+=d*(1-Math.exp(-dt*14))}
+  if(Math.abs(moi.vx)>25)moi.face=moi.vx<0?-1:1;
   if(moi.course>.5&&Math.random()<dt*14)poussiere.push({x:moi.x+(Math.random()-.5)*8,y:moi.y,t:0});
   for(const p of poussiere)p.t+=dt;while(poussiere[0]&&poussiere[0].t>.45)poussiere.shift()}
 function habit(k,d){const v=av&&av[k];return typeof v==='string'?v:(Perso.PALETTES[k]||[])[v]||d}
+const HABITANTS=[1,2,3,4,5,6,7,0].map(n=>apparence(n));
 function joueur_(t_){
   for(const p of poussiere){const u=p.t/.45;rond(c,p.x,p.y-u*5,2+u*6,1.4+u*4,`rgba(236,214,180,${.6*(1-u)})`)}
   c.strokeStyle='rgba(255,208,138,.9)';c.lineWidth=1.6;c.beginPath();c.ellipse(moi.x+1,moi.y+1,15,7,0,0,7);c.stroke();
-  const chap=av&&av.chapeau|0,veste=habit('veste','#24508c'),raye=!!av&&(av.haut|0)===8;
-  Bonhomme.dessiner(c,moi.x,moi.y,{cap:moi.cap,phase:moi.pas,marche:moi.marche,course:moi.course,t:t_,e:1.28,
-    look:{veste,manches:veste,raye,peau:habit('peau','#d8a878'),cheveux:habit('cheveux','#2b1d12'),chapeau:chap?habit('chapeauC','#a83a30'):null,bas:habit('pantalon','#2c3654'),pied:habit('chaussures','#3a281c')}})}
+  Bonhomme.dessiner(c,moi.x,moi.y,{perso:av||apparence(0),face:moi.face,phase:moi.pas,marche:moi.marche,course:moi.course,t:t_,e:1.55})}
 function dessin(t_,dt){
   avancer(dt);if(!ouverte)return;const g_=g;c=g_;
   const z=Z,l=390/z,h=VH/z,k=1-Math.pow(.02,dt);cam.x+=(moi.x+moi.vx*.3-cam.x)*k;cam.y+=(moi.y+moi.vy*.3-cam.y)*k;
@@ -79,8 +79,7 @@ function dessin(t_,dt){
     [x0,y0]=b.R[b.k];[x1,y1]=b.R[b.k+1];b.x=x0+(x1-x0)*b.u+b.dx;b.y=y0+(y1-y0)*b.u+b.dy;b.cap=Math.atan2((x1-x0)*b.sens,(y1-y0)*b.sens);b.pas+=b.v*dt/14;
     if(vu(b.x,b.y,50)&&!(((b.x-fx)/110)**2+((b.y-fy)/72)**2<1)&&b.y>470&&b.y<2240)debout.push(b)}
   debout.push(moi);debout.sort((a,b)=>a.y-b.y);
-  for(const b of debout)if(b===moi)joueur_(t_);else{const haut_=['#c8402e','#f0ece0','#e8a830','#3a7a5a','#8a4a7a','#54708c'][b.n%6];
-    Bonhomme.dessiner(c,b.x,b.y,{cap:b.cap,phase:b.pas,marche:.75,course:0,t:t_,e:1.12,look:{veste:haut_,manches:haut_,raye:b.n%9===0,peau:['#e8c49a','#c08a58','#7d4e2a','#f0d0ae'][b.n%4],cheveux:['#2b1d12','#6b4726','#1c140d','#c9c9c9','#8a5f30'][b.n%5],chapeau:b.n%5===2?['#2c6a9c','#a83a30','#3f7d5a'][b.n%3]:null,bas:['#3a4358','#4a4038','#6b5f4a'][b.n%3],pied:'#3a281c'}})}
+  for(const b of debout)if(b===moi)joueur_(t_);else Bonhomme.dessiner(c,b.x,b.y,{perso:HABITANTS[b.n%HABITANTS.length],face:Math.sin(b.cap)<0?-1:1,phase:b.pas,marche:1,course:0,t:t_,e:1.4});
   /* le pointillé du trajet, les mouettes */
   for(let i=2;i<route.length;i+=3)rond(g,route[i][0],route[i][1],3,3,'rgba(255,246,232,.85)');
   if(route.length){const[x,y]=route[route.length-1],u=(t_*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2.4;g.beginPath();g.ellipse(x,y,8+u*16,(8+u*16)*.6,0,0,7);g.stroke()}
