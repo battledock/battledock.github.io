@@ -149,7 +149,7 @@ c.addEventListener('pointermove',e=>{if(!doigt||e.pointerId!==doigt.id)return;co
   if(doigt.glisse&&!nuit&&!remonte&&mode==='trace'){const w=monde(p),d=route.at(-1)||bateau;if(dist(w,d)>14&&route.length<400)route.push({x:borne(w.x,40,W-40),y:borne(w.y,60,HM-60)})}});
 function fin(e,annule){if(!doigt||e.pointerId!==doigt.id)return;const d=doigt;doigt=null;if(d.glisse&&!nuit&&mode!=='trace')route=[];if(annule)return;const p=ecran_(e);
   if(!d.glisse){if(d.bouton==='port'&&surBouton(p)){vibre(25);ILES[0].fait();return}
-    if(d.bouton==='perso'){location.href='creation.html#changer';return}
+    if(d.bouton==='perso'){location.href='hub.html';return}
     if(d.bouton==='mode'&&surMode(p)){changerMode();return}
     if(nuit){const w=monde(p);piquer(w.x,w.y)}else if(!remonte){route=[monde(p)];appris=true}}}
 c.addEventListener('pointerup',e=>fin(e,false));c.addEventListener('pointercancel',e=>fin(e,true));
@@ -251,7 +251,7 @@ function interface_(){
   let d=g.createLinearGradient(0,0,0,150);d.addColorStop(0,'rgba(3,10,24,.72)');d.addColorStop(1,'rgba(3,10,24,0)');g.fillStyle=d;g.fillRect(0,0,390,150);
   txt(nuit?'NUIT NOIRE':'LA CALANQUE',22,36,11,500,'#ffe2b4','left',4);txt(nuit?'LE LAMPARO':'LE FILET',21,70,29,700,'#fff','left',2);
   const s=euros(jeu.sous);g.font='500 14px Oswald,sans-serif';const w=g.measureText(s).width+40;boite(372-w,22,w,30,15,'rgba(5,12,28,.66)');E(388-w,37,5,5,'#f0b450');txt(s,360,42,14,500,'#fff','right');
-  boite(294,70,78,28,14,'rgba(5,12,28,.5)');txt('MON PERSO',333,89,10,500,'#fff','center',1.5);
+  boite(294,70,78,28,14,'rgba(5,12,28,.5)');txt('⌂ LE DOCK',333,89,10,500,'#fff','center',1.5);
   if(nuit){txt('LUMIÈRE',22,96,9,500,'#ffe2b4','left',3);boite(22,103,120,6,3,'rgba(255,255,255,.18)');boite(22,103,Math.max(6,120*lumiere),6,3,lumiere>.6?'#ffd060':'#e0a860')}
   /* la cale et le retour au port */
   const n=jeu.sac.length,m=cap(),plein_=n>=m,b=BOUTON();boite(b.x,b.y,b.w,b.h,24,plein_?'#ffc884':'rgba(5,12,28,.84)');
