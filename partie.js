@@ -50,7 +50,7 @@ const au=a=>a[Math.floor(Math.random()*a.length)];
 const dire=(s,d)=>{$('dire').textContent=s;message=d?t+d:0};
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
 const euros=n=>n.toLocaleString('fr-FR')+' €';
-function compteur(){$('sous').textContent=euros(jeu.sous);$('sac').textContent=jeu.sac.length?jeu.sac.length+' à vendre':'Sac vide';
+function compteur(){Scene.actualiser();$('sous').textContent=euros(jeu.sous);$('sac').textContent=jeu.sac.length?jeu.sac.length+' à vendre':'Sac vide';
   const d=new Date();$('heure').textContent=d.getHours()+' H '+String(d.getMinutes()).padStart(2,'0')+' · SAC '+jeu.sac.length+'/'+SACS[jeu.taille][2];$('lieu').textContent=COINS[lieu].nom}
 const plein=()=>jeu.sac.length>=SACS[jeu.taille][2];
 

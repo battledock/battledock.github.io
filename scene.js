@@ -11,17 +11,30 @@ const rond=(x,y,a,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,a,0,7);g.fill()};
 const grad=(y0,y1,st)=>{const d=g.createLinearGradient(0,y0,0,y1);st.forEach((c,i)=>d.addColorStop(i/(st.length-1),c));return d};
 const halo=(x,y,a,c)=>{const d=g.createRadialGradient(x,y,0,x,y,a);d.addColorStop(0,c);d.addColorStop(1,'rgba(0,0,0,0)');R(x-a,y-a,2*a,2*a,d)};
 const toile=()=>{const c=document.createElement('canvas');c.width=L*D;c.height=H*D;const x=c.getContext('2d');x.scale(D,D);return[c,x]};
-const SX=262,GRUES=[[212,150,'#3a3444',0],[286,196,'#111521',1]];
+/* quatre ambiances, choisies d'après le soleil à Marseille */
+const AMBIANCES={
+ aube:{ciel:['#141c36','#34446a','#8a7a98','#e8a0a0','#ffd2a8'],astre:[96,38,15,'#fff0d0'],lueur:'rgba(255,170,160,.5)',nuage:'#2c2c4c',colline:'#7a6478',ville:'#453c58',fen:'rgba(255,214,150,.55)',mer:['#b08088','#3c4660','#101828','#080c16'],reflet:'#ffd8c0',vague:'#c0c8e0'},
+ jour:{ciel:['#1b4f82','#2e72a8','#5a9cc8','#98c6de','#d4e8ec'],astre:[252,196,14,'#fffdf0'],lueur:'rgba(255,250,220,.55)',nuage:'#f4f8fc',colline:'#8aa8bc',ville:'#c4b8a8',fen:'rgba(40,60,80,.55)',mer:['#6aa8c0','#2c6c90','#123c5c','#0a2438'],reflet:'#ffffff',vague:'#cde8f2'},
+ soir:{ciel:['#070d18','#14263a','#3d4a5c','#b4705a','#eaa764'],astre:[262,34,17,'#ffe3b0'],lueur:'rgba(255,170,90,.5)',nuage:'#0b1524',colline:'#5a4a55',ville:'#2c2a3a',fen:'#ffd08a',mer:['#8a5f58','#23303f','#070c15','#04070d'],reflet:'#ffc98a',vague:'#9db4c8'},
+ nuit:{ciel:['#02040c','#060c1c','#0c1730','#172746','#2a3c5c'],astre:[300,200,11,'#e8eefc'],lueur:'rgba(150,180,255,.28)',nuage:'#000208',colline:'#141e34',ville:'#0c1224',fen:'#ffce80',mer:['#1e3050','#0c1830','#050a16','#02040a'],reflet:'#bcd0f4',vague:'#5a7098'}};
+let moment='soir',A=AMBIANCES.soir;
+function quelMoment(d){const h=d.getHours()+d.getMinutes()/60,c=Math.cos(2*Math.PI*((d-new Date(d.getFullYear(),0,1))/864e5+10)/365),lever=7.1+1.1*c,coucher=19.25-2.1*c;
+ return h<lever-.7||h>=coucher+.7?'nuit':h<lever+1.2?'aube':h<coucher-1.2?'jour':'soir'}
+function regler(){const f=location.hash.slice(1),m=AMBIANCES[f]?f:quelMoment(new Date());if(m===moment)return false;moment=m;A=AMBIANCES[m];return true}
+let SX=262;const GRUES=[[212,150,'#3a3444',0],[286,196,'#111521',1]];
 function grue(x,h,c){const sol=HZ,w=h*.42,t=sol-h*.68;T([[x,sol],[x+w*.12,t]],c,h*.035);T([[x+w,sol],[x+w*.88,t]],c,h*.035);T([[x+w*.04,sol-h*.25],[x+w*.96,sol-h*.25]],c,h*.02);
  T([[x+w*.06,sol-h*.25],[x+w*.88,t]],c,h*.009);R(x-h*.3,t-h*.04,w+h*.5,h*.055,c);T([[x+w*.3,t],[x+w*.45,sol-h],[x+w*.75,t]],c,h*.02);T([[x+w*.45,sol-h],[x-h*.28,t]],c,h*.007);T([[x+w*.45,sol-h],[x+w+h*.18,t]],c,h*.007);R(x+w*.55,t-h*.09,h*.1,h*.06,c)}
 function peindre(){
  s=7;const[a,ax]=toile();g=ax;
  const k=HZ/430;
- R(0,0,L,HZ,grad(0,HZ,['#070d18','#14263a','#3d4a5c','#b4705a','#eaa764']));halo(SX,HZ-34,230,'rgba(255,170,90,.5)');rond(SX,HZ-34,17,'#ffe3b0');
- for(let i=0;i<26;i++){const y=(60+r()*280)*k,x=r()*430-60,w=60+r()*170;g.globalAlpha=.05+r()*.12;g.fillStyle='#0b1524';g.beginPath();g.ellipse(x,y,w,2+r()*5,0,0,7);g.fill()}g.globalAlpha=1;
- let p=[[0,HZ]];for(let x=0;x<=L;x+=10)p.push([x,HZ-26-Math.sin(x/63)*11-Math.sin(x/23)*4]);p.push([L,HZ]);P(p,'#5a4a55');
+ SX=A.astre[0];const[,haut,ray,teinte]=A.astre,ay=HZ-haut*k;
+ R(0,0,L,HZ,grad(0,HZ,A.ciel));
+ if(moment==='nuit')for(let i=0;i<150;i++){g.globalAlpha=.2+al(i+3)*.7;rond(al(i)*L,al(i+40)*HZ*.8,al(i+80)>.93?1.2:.6,'#dfe8ff')}g.globalAlpha=1;
+ halo(SX,ay,moment==='nuit'?110:230,A.lueur);rond(SX,ay,ray,teinte);
+ for(let i=0;i<26;i++){const y=(60+r()*280)*k,x=r()*430-60,w=60+r()*170;g.globalAlpha=(.05+r()*.12)*(moment==='jour'?2:1);g.fillStyle=A.nuage;g.beginPath();g.ellipse(x,y,w,2+r()*5,0,0,7);g.fill()}g.globalAlpha=1;
+ let p=[[0,HZ]];for(let x=0;x<=L;x+=10)p.push([x,HZ-26-Math.sin(x/63)*11-Math.sin(x/23)*4]);p.push([L,HZ]);P(p,A.colline);
  if(lieu==='joliette'){
-  for(let x=0;x<L;){const w=7+r()*14,h=7+r()*19;R(x,HZ-h,w,h,'#2c2a3a');for(let i=0;i<4;i++)if(r()>.6)R(x+2+r()*(w-4),HZ-h+2+r()*(h-4),1.2,1.6,'#ffd08a');x+=w+1}
+  for(let x=0;x<L;){const w=7+r()*14,h=7+r()*19;R(x,HZ-h,w,h,A.ville);for(let i=0;i<4;i++)if(r()>.6)R(x+2+r()*(w-4),HZ-h+2+r()*(h-4),1.2,1.6,A.fen);x+=w+1}
   for(const[x,h,c]of GRUES)grue(x,h,c);
  }else{
   /* les falaises de calcaire */
@@ -31,7 +44,7 @@ function peindre(){
   falaise([[0,HZ],[0,HZ-150],[24,HZ-168],[44,HZ-112],[70,HZ-126],[96,HZ-52],[138,HZ]],'#1a1826','rgba(255,180,130,.1)');
   for(let i=0;i<34;i++){const d=i%2,x=d?330+r()*60:r()*70,y=HZ-4-r()*40;g.fillStyle='#10131c';g.beginPath();g.ellipse(x,y,5+r()*9,4+r()*5,0,0,7);g.fill()}
  }
- R(0,HZ,L,H-HZ,grad(HZ,H,['#8a5f58','#23303f','#070c15','#04070d']));
+ R(0,HZ,L,H-HZ,grad(HZ,H,A.mer));
  grain(11,a,ax);fixe=a;
  const[b,bx]=toile();g=bx;
  P([[0,QY],[176,QY],[176,QY+9],[0,QY+9]],'#05080e');R(0,QY+9,168,H,'#05080e');R(0,QY,176,1.2,'rgba(255,205,150,.75)');for(const x of[26,88,150])R(x,QY,9,H,'#05080e');
@@ -47,7 +60,7 @@ function bateau(t){
 function mer(t){
  for(let i=0;i<430;i++){const u=al(i),y=HZ+2+u*u*(H-HZ),k=(y-HZ)/(H-HZ),refl=al(i+600)<.45,w=2+k*30*al(i+1200);
   const x=refl?SX+(al(i+1800)-.5)*(26+k*170)+Math.sin(t*1.4+i)*(2+k*8):((al(i+1800)*L+t*(2+k*12)*(i%2?1:-.6))%L+L)%L;
-  g.globalAlpha=Math.max(0,(refl?.75*(1-k*.75):.16)*(.55+.45*Math.sin(t*2.1+i*1.7)));R(x-w/2,y+Math.sin(t*1.1+i)*.8,w,.8+k*1.4,refl?'#ffc98a':'#9db4c8')}
+  g.globalAlpha=Math.max(0,(refl?.75*(1-k*.75):.16)*(.55+.45*Math.sin(t*2.1+i*1.7)));R(x-w/2,y+Math.sin(t*1.1+i)*.8,w,.8+k*1.4,refl?A.reflet:A.vague)}
  g.globalAlpha=1;
 }
 /* le pêcheur en ombre chinoise ; renvoie le bout de la canne */
@@ -61,7 +74,9 @@ function pecheur(t,plie){
  return[bx,by];
 }
 window.Scene={L,
- taille(h,d){H=h;D=d;HZ=Math.round(H*.566);QY=Math.round(H*.708);peindre()},
+ moment_:()=>moment,
+ actualiser(){if(regler()&&fixe)peindre()},
+ taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.566);QY=Math.round(H*.708);peindre()},
  lieu(l){lieu=l;peindre()},
  get H(){return H},get HZ(){return HZ},get QY(){return QY},
  /* plan : 'fond' puis pecheur puis 'premier' */
@@ -69,7 +84,7 @@ window.Scene={L,
   if(lieu==='joliette'){for(const[x,h,,i]of GRUES){const w=h*.42,y=HZ-h*.68,cx=x-h*.2+(w+h*.3)*(.5+.5*Math.sin(t*(.13+i*.05)+i*2)),b=y+h*(.16+.14*(.5+.5*Math.sin(t*.29+i)));T([[cx,y],[cx,b]],'#111521',1);R(cx-h*.045,b,h*.09,h*.04,'#111521')}
    if(Math.sin(t*1.8)>.3)rond(286+196*.42*.45,HZ-196-2,1.6,'#ff6a50');bateau(t)}
   mer(t);
-  for(let i=0;i<3;i++){const x=((t*(9+i*2)+i*140)%(L+60))-30,y=HZ*.42+i*22+Math.sin(t*.6+i)*5,a=Math.sin(t*5+i*2)*3;T([[x-6,y-a],[x,y],[x+6,y-a]],'rgba(9,14,24,.75)',1.2)}},
+  for(let i=0;i<(moment==='nuit'?0:3);i++){const x=((t*(9+i*2)+i*140)%(L+60))-30,y=HZ*.42+i*22+Math.sin(t*.6+i)*5,a=Math.sin(t*5+i*2)*3;T([[x-6,y-a],[x,y],[x+6,y-a]],'rgba(9,14,24,.75)',1.2)}},
  pecheur(ctx,t,plie){g=ctx;g.drawImage(devant,0,0,L,H);return pecheur(t,plie)},
  /* le bas s'assombrit pour le texte du menu */
  voile(ctx){g=ctx;R(0,QY,L,H-QY,grad(QY,H,['rgba(0,0,0,0)','rgba(3,6,12,.9)','rgba(3,6,12,.95)']))}
