@@ -145,7 +145,7 @@ function dessin(ms){
   const plie=etat==='combat'?tension*26+Math.sin(s*30)*tension*2:etat==='mord'?9+Math.sin(s*34)*3:Math.sin(s*1.3);
   const[bx,by]=Scene.pecheur(g,s,plie),dans=etat==='attente'||etat==='mord'||etat==='combat';
   let fx=vise.x,fy=vise.y;
-  if(etat==='menu'||etat==='fiche'){fx=272;fy=Scene.QY+58}
+  if(etat==='menu'||etat==='fiche'){fx=312;fy=Scene.QY+58}
   else if(!dans&&etat!=='lance'){fx=bx+2+Math.sin(s*1.6)*2;fy=by+52}
   if(etat==='lance'){fx=bx+(vise.x-bx)*vol;fy=by+(vise.y-by)*vol-Math.sin(vol*Math.PI)*110}
   if(etat==='combat'){fx+=(250-fx)*prise*.7+Math.sin(s*12)*6*(1+tension);fy+=(Scene.QY+30-fy)*prise*.6;if(saut){fx+=saut.s==='gauche'?-34:saut.s==='droite'?34:0;fy-=saut.s==='haut'?60:0}}
@@ -196,7 +196,7 @@ sb.auth.getUser().then(async({data})=>{
   if(!data.user){location.replace('index.html');return}
   const meta=data.user.user_metadata;
   if(meta.avatar===undefined){location.replace('creation.html');return}
-  joueur=data.user.id;
+  joueur=data.user.id;Scene.moi(meta.avatar);
   fondre(meta.carnet||{});let ici_=null;try{lieu=localStorage.getItem('bd_lieu')==='calanque'?'calanque':'joliette';fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'));ici_=JSON.parse(localStorage.getItem('bd_jeu_'+joueur))}catch(e){}
   const garde=[meta.jeu,ici_].filter(Boolean).sort((a,b)=>b.maj-a.maj)[0];if(garde)Object.assign(jeu,garde);
   try{await document.fonts.load('500 20px Oswald')}catch(e){}

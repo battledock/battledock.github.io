@@ -63,17 +63,31 @@ function mer(t){
   g.globalAlpha=Math.max(0,(refl?.75*(1-k*.75):.16)*(.55+.45*Math.sin(t*2.1+i*1.7)));R(x-w/2,y+Math.sin(t*1.1+i)*.8,w,.8+k*1.4,refl?A.reflet:A.vague)}
  g.globalAlpha=1;
 }
-/* le pêcheur en ombre chinoise ; renvoie le bout de la canne */
+/* le pêcheur : le perso du joueur (sa tête, sa coupe, sa tenue), pris à contre-jour */
+const OMBRE={aube:['#1a1830',.34],jour:['#0c2038',.14],soir:['#0a0e18',.4],nuit:['#040814',.56]};
+let perso=apparence(0),tete=null,teteDe='';
+const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+function tetePrete(){
+ if(tete&&teteDe===moment)return tete;teteDe=moment;const c=document.createElement('canvas');c.width=60;c.height=47;const x=c.getContext('2d');
+ x.drawImage(Perso.poseDe(perso,'droite',0),36,28,60,47,0,0,60,47);x.globalCompositeOperation='source-atop';x.globalAlpha=OMBRE[moment][1];x.fillStyle=OMBRE[moment][0];x.fillRect(0,0,60,47);return tete=c}
 function pecheur(t,plie){
- const c='#05080e',X=130,y=QY,o=Math.sin(t*1.7)*.8;
- P([[X-17,y],[X-11,y-4],[X+12,y-4],[X+22,y+22],[X+15,y+24],[X+7,y+5],[X-14,y+4]],c);
- P([[X-13,y-3],[X-15,y-30+o],[X-9,y-42+o],[X+3,y-43+o],[X+8,y-30+o],[X+7,y-4]],c);rond(X-1,y-50+o,7.5,c);P([[X-9,y-52+o],[X-7,y-58+o],[X+4,y-59+o],[X+9,y-53+o],[X+14,y-52+o],[X+14,y-50+o],[X-8,y-50+o]],c);
- T([[X-4,y-35+o],[X+9,y-23],[X+21,y-27]],c,6);T([[X-15,y-36+o],[X-5,y-35+o]],'rgba(255,190,130,.35)',1);
+ const X=130,y=QY,o=Math.sin(t*1.7)*.8,E=1.3,[fonce,f]=OMBRE[moment],PAL=Perso.PALETTES;
+ const teint=(k)=>{const v=perso[k];return mel(typeof v==='string'?v:PAL[k][v]||PAL[k][0],fonce,f)};
+ const veste=teint('veste'),pant=teint('pantalon'),chaus=teint('chaussures'),peau=teint('peau'),court=[1,2,4].includes(perso.bas|0);
+ g.save();g.translate(X,y);g.scale(E,E);g.translate(-X,-y);
+ /* les jambes pendent au bord du quai */
+ T([[X-8,y-5],[X+14,y-3]],pant,9);T([[X+14,y-3],[X+19,y+18]],court?peau:pant,7);if(court)T([[X+13,y-3],[X+15,y+6]],pant,8);T([[X+19,y+20],[X+25,y+21]],chaus,6);
+ P([[X-13,y-3],[X-15,y-30+o],[X-9,y-42+o],[X+3,y-43+o],[X+8,y-30+o],[X+7,y-4]],veste);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(tetePrete(),X-19,y-67+o,34,26.6);
+ T([[X-4,y-35+o],[X+9,y-23],[X+21,y-27]],mel(veste,'#000000',.22),6);rond(X+22,y-27,2.8,peau);
+ g.globalAlpha=.55;T([[X+3,y-42+o],[X+8,y-30+o],[X+7,y-7]],A.reflet,1);T([[X+19,y],[X+22,y+15]],A.reflet,.8);g.globalAlpha=1;
  const bx=X+128-plie*.5,by=y-92+plie;
- g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.moveTo(X+16,y-25);g.quadraticCurveTo(X+84,y-74-plie*.3,bx,by);g.stroke();
- return[bx,by];
+ g.strokeStyle='#05080e';g.lineWidth=1.8;g.beginPath();g.moveTo(X+16,y-25);g.quadraticCurveTo(X+84,y-74-plie*.3,bx,by);g.stroke();
+ g.restore();
+ return[X+(bx-X)*E,y+(by-y)*E];
 }
 window.Scene={L,
+ moi(av){perso=apparence(av);tete=null},
  moment_:()=>moment,
  actualiser(){if(regler()&&fixe)peindre()},
  taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.566);QY=Math.round(H*.708);peindre()},
