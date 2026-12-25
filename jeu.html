@@ -1,401 +1,83 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>DockCrush</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden}
-body{background:#f5f0eb;font-family:'Segoe UI',system-ui,sans-serif;color:#2a2a2a;-webkit-tap-highlight-color:transparent}
-.app{height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative}
-.topbar{display:flex;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);flex-shrink:0;box-shadow:0 1px 8px rgba(0,0,0,.04);gap:6px;z-index:50}
-.topbar .logo{font-size:14px;font-weight:900}
-.topbar .logo em{font-style:normal;background:linear-gradient(135deg,#ff6b6b,#ee5a24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.ts{font-size:8px;color:#888;padding:3px 6px;border:1px solid rgba(0,0,0,.06);border-radius:10px;white-space:nowrap;background:#fff;display:flex;align-items:center;gap:3px}
-.ts b{color:#2a2a2a;font-size:10px}
-.rb{width:40px;height:5px;border-radius:3px;background:rgba(0,0,0,.06);overflow:hidden}
-.rf{height:100%;border-radius:3px;background:linear-gradient(90deg,#ff6b6b,#ffcc44);transition:width .4s}
-.dashboard{flex:1;display:flex;flex-direction:column;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch;gap:12px}
-.dashboard::-webkit-scrollbar{display:none}
-.dh{text-align:center;padding:16px 0 8px}
-.dh h2{font-size:20px;font-weight:900;margin-bottom:4px}
-.dh p{font-size:11px;color:#888}
-.dgr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.db{background:#fff;border-radius:16px;padding:18px 14px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.05);cursor:pointer;transition:.15s;border:1px solid rgba(0,0,0,.04)}
-.db:active{transform:scale(.97)}
-.db .di{font-size:28px;margin-bottom:6px}
-.db .dl{font-size:12px;font-weight:800}
-.db .ds{font-size:9px;color:#888;margin-top:2px}
-.db.hl{border-color:rgba(255,100,80,.2);background:linear-gradient(135deg,rgba(255,107,107,.04),rgba(238,90,36,.04))}
-.slp{width:100%;padding:14px;border-radius:12px;border:none;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;box-shadow:0 4px 15px rgba(102,126,234,.25)}
-.slp:active{transform:scale(.97)}
-.slp:disabled{opacity:.3}
-.sev{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.05);border-left:4px solid #ff6b6b}
-.sev h3{font-size:14px;font-weight:900;margin-bottom:4px}
-.sev p{font-size:11px;color:#888;line-height:1.5}
-.nb{background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:6px 12px;cursor:pointer;flex-shrink:0;display:none}
-.nb.show{display:block}
-.scr{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;background:#f5f0eb}
-.scr.show{display:flex}
-.stp{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);box-shadow:0 1px 6px rgba(0,0,0,.03);flex-shrink:0}
-.sbk{font-size:18px;cursor:pointer;color:#888;padding:4px 8px}
-.stl{font-size:16px;font-weight:900;flex:1}
-.sbd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
-.sbd::-webkit-scrollbar{display:none}
-.cz{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:16px;background:linear-gradient(180deg,#f5f0eb,#ede5dd)}
-.card{position:absolute;width:calc(100% - 32px);max-width:360px;height:calc(100% - 20px);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.06);transition:transform .4s ease,opacity .4s ease;touch-action:none;cursor:grab}
-.card.swiping{transition:none}
-.card.gone-left{transform:translateX(-150%) rotate(-30deg);opacity:0}
-.card.gone-right{transform:translateX(150%) rotate(30deg);opacity:0}
-.ce{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);font-size:80px;filter:drop-shadow(0 4px 15px rgba(0,0,0,.15))}
-.cg{position:absolute;bottom:0;left:0;right:0;height:55%;background:linear-gradient(0deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.3) 40%,transparent)}
-.ci{position:absolute;bottom:0;left:0;right:0;padding:20px;color:#fff}
-.ci h2{font-size:22px;font-weight:900}
-.ci .age{font-size:14px;color:rgba(255,255,255,.7)}
-.ci .loc{font-size:11px;color:rgba(255,255,255,.45);margin-top:4px}
-.ci .bio{font-size:12px;color:rgba(255,255,255,.6);margin-top:8px;line-height:1.5}
-.ctg{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.tg{padding:4px 10px;background:rgba(255,255,255,.15);border-radius:12px;font-size:9px;font-weight:700;color:rgba(255,255,255,.7)}
-.stamp{position:absolute;top:40px;padding:8px 16px;border:4px solid;border-radius:8px;font-size:28px;font-weight:900;opacity:0;transition:opacity .15s;pointer-events:none}
-.sl{right:20px;color:#44dd88;border-color:#44dd88;transform:rotate(15deg)}
-.sn{left:20px;color:#ff4466;border-color:#ff4466;transform:rotate(-15deg)}
-.ne{text-align:center;padding:40px 20px;color:#888;font-size:14px}
-.acts{display:flex;gap:16px;justify-content:center;padding:14px 20px;flex-shrink:0;background:#fff;border-top:1px solid rgba(0,0,0,.06)}
-.act{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;border:2px solid;font-size:24px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.act:active{transform:scale(.9)}
-.an{border-color:rgba(255,68,102,.25);color:#ff4466}
-.al{border-color:rgba(68,221,136,.25);color:#44dd88}
-.mi{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 6px rgba(0,0,0,.04);cursor:pointer;transition:.15s;margin-bottom:8px}
-.mi:active{background:#f8f4f0}
-.mie{font-size:32px;flex-shrink:0}
-.mii{flex:1;min-width:0}
-.min{font-size:13px;font-weight:800}
-.mil{font-size:10px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mib{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex-shrink:0}
-.nm{text-align:center;padding:40px;color:#aaa;font-size:13px}
-.cm{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#f5f0eb}
-.cm::-webkit-scrollbar{display:none}
-.msg{max-width:82%;padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.5;font-weight:500;animation:ma .3s ease}
-@keyframes ma{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.mt{background:#fff;border-radius:16px 16px 16px 4px;align-self:flex-start;color:#2a2a2a;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.mm{background:linear-gradient(135deg,#ff6b6b,#ee5a24);border-radius:16px 16px 4px 16px;align-self:flex-end;color:#fff}
-.ms2{align-self:center;color:#aaa;font-size:10px;font-style:italic;padding:4px}
-.mac{align-self:center;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:12px;color:#aa7755;font-size:10px;font-style:italic;padding:8px 14px;text-align:center}
-.typ{align-self:flex-start;padding:10px 18px;background:#fff;border-radius:16px;font-size:18px;animation:ta 1s infinite}
-@keyframes ta{0%,100%{opacity:.3}50%{opacity:1}}
-.cc{padding:12px 16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(0,0,0,.06);background:#fff;flex-shrink:0}
-.ch{padding:12px 16px;background:#f8f4f0;border:1px solid rgba(0,0,0,.06);border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
-.ch:active{background:#f0e8e0}
-.apc{background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.05);margin-bottom:16px}
-.ape{font-size:60px;margin-bottom:12px}
-.apn{font-size:18px;font-weight:900;margin-bottom:4px}
-.apd{font-size:12px;color:#888;line-height:1.5;margin-bottom:12px}
-.ub{padding:14px 24px;border-radius:12px;border:none;font-size:14px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ff6b6b,#ee5a24);box-shadow:0 4px 12px rgba(255,100,80,.2)}
-.ub:active{transform:scale(.97)}
-.ub:disabled{opacity:.3}
-.mc{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 8px rgba(0,0,0,.04);margin-bottom:10px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:.15s;border:1px solid rgba(0,0,0,.04)}
-.mc:active{background:#f8f4f0}
-.mc.done{opacity:.5}
-.mc.lk{opacity:.3;pointer-events:none}
-.mce{font-size:28px;flex-shrink:0}
-.mci{flex:1}
-.mcn{font-size:12px;font-weight:800;margin-bottom:2px}
-.mcd{font-size:10px;color:#888}
-.mcr{font-size:10px;color:#44aa66;font-weight:700;margin-top:2px}
-.mcs{font-size:9px;font-weight:800;padding:3px 8px;border-radius:8px}
-.mcs.av{background:rgba(255,100,80,.1);color:#ee5a24}
-.mcs.cp{background:rgba(68,170,102,.1);color:#44aa66}
-.mcs.lks{background:rgba(0,0,0,.04);color:#aaa}
-.scc{background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.05)}
-.sce{font-size:50px;margin-bottom:12px}
-.sct2{font-size:16px;font-weight:900;margin-bottom:6px}
-.scx{font-size:13px;color:#666;line-height:1.6;margin-bottom:16px}
-.sco{display:flex;flex-direction:column;gap:8px}
-.scop{padding:14px;background:#f8f4f0;border:1px solid rgba(0,0,0,.06);border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;text-align:left}
-.scop:active{background:#f0e8e0}
-.scr{margin-top:16px;padding:14px;background:rgba(68,170,102,.06);border:1px solid rgba(68,170,102,.15);border-radius:12px;font-size:12px;color:#44aa66;font-weight:700}
-.scr.bad{background:rgba(255,68,102,.06);border-color:rgba(255,68,102,.15);color:#ff4466}
-.scnx{margin-top:12px;padding:12px 24px;border-radius:10px;border:none;background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
-.scnx:active{transform:scale(.97)}
-.popup{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:30px}
-.popup.show{display:flex}
-.pbg{position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.pc{position:relative;z-index:2;background:#fff;border-radius:24px;padding:30px 24px;text-align:center;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.15)}
-.pe{font-size:60px;margin-bottom:12px}
-.pt2{font-size:28px;font-weight:900;margin-bottom:4px;background:linear-gradient(135deg,#ff6b6b,#ffcc44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.ps{font-size:12px;color:#999;margin-bottom:16px}
-.pn{font-size:18px;font-weight:900;margin-bottom:20px}
-.pb{padding:14px;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:8px;border:none;width:100%;text-align:center}
-.pb:active{transform:scale(.97)}
-.pp{background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff}
-.p2{background:#f0ebe5;color:#666}
-.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-100px);background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;padding:12px 20px;font-size:11px;font-weight:700;z-index:300;transition:.4s;opacity:0;text-align:center;max-width:320px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
-.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-.intro{position:fixed;inset:0;z-index:500;background:#f5f0eb;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
-.intro.hide{display:none}
-.intro h1{font-size:28px;font-weight:900;margin-bottom:8px}
-.intro h1 em{font-style:normal;background:linear-gradient(135deg,#ff6b6b,#ee5a24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.intro p{font-size:13px;color:#888;line-height:1.6;margin-bottom:24px;max-width:300px}
-.ib{padding:16px 40px;border-radius:14px;border:none;background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(255,100,80,.3)}
-</style>
-</head>
-<body>
-<div class="intro" id="intro"><div style="font-size:60px;margin-bottom:16px">&#128139;</div><h1>Dock<em>Crush</em></h1><p>T'es nouveau a Marseille. T'es fauche. T'as un studio moisi. Tu connais PERSONNE.<br><br>Ta seule arme ? Cette appli de rencontres douteuse.</p><button class="ib" onclick="startGame()">Commencer l'aventure</button></div>
-<div class="app" id="app" style="display:none">
-<div class="topbar"><div class="logo">Dock<em>Crush</em></div><div class="ts">&#128197;J<b id="td">1</b></div><div class="ts">&#128176;<b id="tm">50</b>&#8364;</div><div class="ts">&#9889;<b id="te">5</b>/5</div><div class="ts"><div class="rb"><div class="rf" id="rf" style="width:30%"></div></div></div></div>
-<div class="nb" id="nb" onclick="this.classList.remove('show')"></div>
-<div class="dashboard" id="dash">
-<div class="dh"><h2 id="dg">Bienvenue a Marseille</h2><p id="dsu">Jour 1 - Studio moisi, 50&#8364;</p></div>
-<div class="dgr">
-<div class="db hl" onclick="oS()"><div class="di">&#128149;</div><div class="dl">Swiper</div><div class="ds">1 &#9889; par swipe</div></div>
-<div class="db" onclick="oM()"><div class="di">&#128172;</div><div class="dl">Messages</div><div class="ds" id="mc2">0 matchs</div></div>
-<div class="db" onclick="oA()"><div class="di">&#127968;</div><div class="dl">Mon appart</div><div class="ds" id="al2">Niv. 1</div></div>
-<div class="db" onclick="oMi()"><div class="di">&#127919;</div><div class="dl">Missions</div><div class="ds" id="ms2">0 dispo</div></div>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#070d18"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Battle Dock · Le port</title><style>
+@font-face{font-family:Oswald;font-weight:300;src:url(assets/fonts/oswald-latin-300-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Oswald;font-weight:500;src:url(assets/fonts/oswald-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Oswald;font-weight:700;src:url(assets/fonts/oswald-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Inter;font-weight:400;src:url(assets/fonts/inter-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Inter;font-weight:600;src:url(assets/fonts/inter-latin-600-normal.woff2) format('woff2');font-display:swap}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#070d18;color:#fff;font-family:Inter,system-ui,sans-serif;touch-action:none}
+canvas#jeu{position:fixed;inset:0;width:100%;height:100%}
+button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.maj{font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.14em;white-space:nowrap}
+#menu{position:fixed;inset:0;pointer-events:none;transition:opacity .6s}
+#menu.entree{opacity:0;visibility:hidden}
+#menu .bas{transition:opacity .25s}#menu nav,#lieu,#lieu+small{display:none}#menu.roule .bas{opacity:0}#menu.roule .bas button{pointer-events:none}
+#menu>*{position:absolute;left:24px;right:24px}
+#menu button{pointer-events:auto}
+.tete{top:calc(env(safe-area-inset-top) + 22px);display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.tete span:first-child{letter-spacing:.42em}
+#sous{font-size:18px}
+#heure{top:calc(env(safe-area-inset-top) + 52px);font-size:10px;letter-spacing:.14em;opacity:.65;text-transform:uppercase}
+#lieu{top:calc(env(safe-area-inset-top) + 76px);right:auto;text-align:left;font:300 31px/1.2 Oswald,sans-serif;padding:4px 0}
+#lieu+small{top:calc(env(safe-area-inset-top) + 126px);font-size:11px;opacity:.55}
+.bas{bottom:calc(env(safe-area-inset-bottom) + 22px)}
+#lancer{display:block;width:100%;text-align:left;font-size:26px;font-weight:300;letter-spacing:.16em;padding:10px 0 12px;border-bottom:1px solid rgba(255,255,255,.35);position:relative}
+#lancer::after{content:"";position:absolute;left:0;bottom:-2px;width:62px;height:3px;background:#eaa764}
+#lancer:active{color:#eaa764}
+nav button{text-transform:uppercase}
+nav button:active{color:#eaa764}
+#retour{position:fixed;left:14px;top:calc(env(safe-area-inset-top) + 14px);font-size:13px;padding:12px 10px}
+#dire{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24%);text-align:center;font:300 22px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 12px #000;pointer-events:none;padding:0 20px}
+#menu:not([hidden])~#dire{bottom:calc(env(safe-area-inset-bottom) + 232px)}
+#jauges{position:fixed;left:24px;right:24px;top:14%;pointer-events:none;font-size:11px;text-shadow:0 0 6px #000}
+.barre{height:4px;background:rgba(255,255,255,.2);margin:8px 0 18px}
+.barre i{display:block;height:100%;width:0;background:#eaa764}
+#fiche{position:fixed;inset:0;z-index:3;background:rgba(4,8,15,.55);display:flex;flex-direction:column;justify-content:flex-end}
+#carte{max-height:84dvh;overflow-y:auto;touch-action:pan-y;background:rgba(7,12,21,.96);border-top:2px solid #eaa764;padding:20px 24px calc(env(safe-area-inset-bottom) + 24px)}
+header{display:flex;justify-content:space-between;align-items:center}
+h2,h3{font:300 30px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+#fermer{font-size:12px;opacity:.65;padding:12px 0 12px 16px;text-transform:uppercase;letter-spacing:.14em}
+.dit{font-size:14px;line-height:1.5;opacity:.7;margin:10px 0 14px}
+.vide{font-size:14px;padding:18px 0;border-top:1px solid rgba(255,255,255,.12)}
+.ligne{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.12)}
+.ligne canvas{width:64px;height:32px;flex:none}
+.ligne div{flex:1}
+.ligne b{display:block;font:500 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.ligne small{font-size:12px;opacity:.6}
+em{font-style:normal;color:#eaa764;font-weight:600;white-space:nowrap}
+.prix{border:1px solid #eaa764;color:#eaa764;padding:10px 12px;font-size:13px;white-space:nowrap}
+.prix:disabled{opacity:.35}
+.plein{display:block;width:100%;margin-top:18px;height:54px;background:#eaa764;color:#14100c;font:500 18px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.14em}
+.nu{display:block;width:100%;height:48px;margin-top:6px;font-size:13px;opacity:.7}
+#carte>small{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#eaa764}
+#carte>canvas{display:block;width:192px;height:96px;margin:12px 0}
+#carte>p:not(.dit):not(.vide){font-size:14px;line-height:1.7;margin-top:8px}
+#menu #perso{pointer-events:auto;right:auto;left:14px;top:calc(env(safe-area-inset-top) + 72px);padding:10px;font-size:12px;color:#fff;text-decoration:none;opacity:.8}
+</style><link rel="stylesheet" href="ecrans.css?v=1"></head><body data-lieu="port">
+<canvas id="jeu"></canvas>
+<div id="menu" hidden>
+ <div class="tete maj"><span>Battle Dock</span><span id="sous"></span></div>
+ <div id="heure"></div>
+ <div id="lieu"></div><small>Glisse pour piloter · touche une île pour y aller</small>
+ <a id="perso" class="maj" href="creation.html#changer">Mon perso</a>
+ <div class="bas">
+  <button id="lancer" class="maj">Lancer la ligne</button>
+  <nav class="maj"><button id="criee"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M30 17a9 9 0 1 0 0 14M12 21h13M12 27h13"/></svg>Vendre<small></small></button><button id="materiel"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42 40 6M6 42l7-7" /><circle cx="19" cy="35" r="5"/><path d="M40 6v24a3 3 0 0 1-6 0"/></svg>Matériel<small></small></button><button id="contrats"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h18l8 8v28H12zM30 6v8h8M18 24h14M18 32h10"/></svg>Missions<small></small></button><button id="bcarnet"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24c8-13 22-13 30 0-8 13-22 13-30 0zM36 24l8-8v16z"/><circle cx="15" cy="22" r="1.5" fill="currentColor"/></svg>Poissons<small></small></button></nav>
+ </div>
 </div>
-<div id="sz"></div>
-<button class="slp" id="slp" onclick="nxD()">Dormir &#127769; Passer au jour suivant</button>
-</div></div>
-<div class="scr" id="S1"><div class="stp"><div class="sbk" onclick="X('S1')">&#8592;</div><div class="stl">Swiper</div><div class="ts">&#9889;<b id="se">5</b></div></div><div class="cz"><div id="nem" class="ne" style="display:none"></div><div class="card" id="card" style="display:none"><div id="cbg" style="position:absolute;inset:0"></div><div class="ce" id="cem"></div><div class="cg"></div><div class="stamp sl" id="stl2">LIKE</div><div class="stamp sn" id="stn">NOPE</div><div class="ci"><h2 id="cn"></h2><div class="age" id="ca"></div><div class="loc" id="cl"></div><div class="bio" id="cb"></div><div class="ctg" id="ct"></div></div></div></div><div class="acts" id="sa"><div class="act an" onclick="dSw('left')">&#10006;</div><div class="act al" onclick="dSw('right')">&#9829;</div></div></div>
-<div class="scr" id="S2"><div class="stp"><div class="sbk" onclick="X('S2')">&#8592;</div><div class="stl">Messages</div></div><div class="sbd" id="ml"></div></div>
-<div class="scr" id="S3" style="z-index:150"><div class="stp"><div class="sbk" onclick="X('S3')">&#8592;</div><div class="stl" id="chn"></div><div id="chs" style="font-size:9px;color:#cc7755">en ligne</div></div><div class="cm" id="cms"></div><div class="cc" id="cch"></div></div>
-<div class="scr" id="S4"><div class="stp"><div class="sbk" onclick="X('S4')">&#8592;</div><div class="stl">Mon appart</div></div><div class="sbd" id="ab"></div></div>
-<div class="scr" id="S5"><div class="stp"><div class="sbk" onclick="X('S5')">&#8592;</div><div class="stl">Missions</div></div><div class="sbd" id="mb"></div></div>
-<div class="scr" id="S6" style="z-index:160"><div class="stp"><div class="sbk" onclick="cSc()">&#8592;</div><div class="stl" id="sctitle">Mission</div></div><div class="sbd" id="scb"></div></div>
-<div class="popup" id="mpop"><div class="pbg"></div><div class="pc"><div class="pe" id="mpe"></div><div class="pt2">MATCH !</div><div class="ps" id="mps"></div><div class="pn" id="mpn"></div><div class="pb pp" onclick="m2c()">Envoyer un message</div><div class="pb p2" onclick="document.getElementById('mpop').classList.remove('show')">Continuer</div></div></div>
-<div class="toast" id="toast"></div>
-<script>
-if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});
-if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})});
-var SB='https://zpfkekiavlfphialvphi.supabase.co',SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98';
-var sb=supabase.createClient(SB,SK);sb.auth.getSession().then(function(r){if(!r.data.session)location.href='index.html'});
-var G={day:1,money:50,energy:5,mE:5,rep:30,ap:0,matches:[],seen:[],mis:{}};
-function sv(){try{localStorage.setItem('dc4',JSON.stringify(G))}catch(e){}}
-function ld(){try{var s=localStorage.getItem('dc4');if(s){G=JSON.parse(s);return true}}catch(e){}return false}
-var P=[
-{id:'mamie',name:'Mamie Suzette',age:78,loc:'Le Panier',bio:"Reine de la bouillabaisse. Cherche quelqu'un pour porter mes courses. Et accessoirement l'amour. Mais surtout les courses.",tags:['Cuisine','Pastis','Commerage'],emoji:'&#128117;',bg:'linear-gradient(135deg,#8B5CF6,#6366F1)',day:1},
-{id:'dj',name:'DJ Pastaga',age:34,loc:'Vieux-Port',bio:"DJ le jour, docker la nuit. Mon ex dit que je suis \"trop bruyant\". Mon ex a tort.",tags:['Musique','Ambiance','Pastis'],emoji:'&#127911;',bg:'linear-gradient(135deg,#0EA5E9,#2563EB)',day:1},
-{id:'kevin',name:'Kevin la Mouette',age:5,loc:'Partout',bio:"CRIIIII. CEO de la mafia des frites. Ne me regarde pas dans les yeux. CRIIIII.",tags:['Vol','Frites','Chaos'],emoji:'&#129413;',bg:'linear-gradient(135deg,#64748B,#475569)',day:1},
-{id:'marcel',name:'Le Chat Marcel',age:14,loc:'Sous une voiture',bio:"*te fixe* Je tolere les humains. A peine. Nourris-moi et je t'ignorerai avec elegance.",tags:['Sieste','Mepris','Thon'],emoji:'&#128008;',bg:'linear-gradient(135deg,#78716C,#57534E)',day:2},
-{id:'didier',name:'Didier le Plombier',age:47,loc:'La Joliette',bio:"Devis gratuit, sourire en option. Je passe entre 8h et 17h. 4eme mariage en cours.",tags:['Tuyaux','Devis','Retard'],emoji:'&#128295;',bg:'linear-gradient(135deg,#B45309,#D97706)',day:2},
-{id:'jessica',name:'Jessica',age:29,loc:'Le Prado',bio:"Mon ex aussi avait Tinder. T'as beaucoup de points communs avec mon ex. Suspect.",tags:['Ex','Drama','Compare'],emoji:'&#128133;',bg:'linear-gradient(135deg,#EC4899,#DB2777)',day:3},
-{id:'bernard',name:'Tonton Bernard',age:62,loc:'La Corniche',bio:"Retraite depuis 20 minutes. Expert en TOUT. 62 tours du soleil. CA FORCE LE RESPECT.",tags:['Opinions','Fort','Sagesse'],emoji:'&#128104;',bg:'linear-gradient(135deg,#92400E,#B45309)',day:3},
-{id:'nathalie',name:'Nathalie',age:38,loc:'6eme etage',bio:"Oui c'est moi le bruit. Non j'arreterai pas. Mes talons, mes regles.",tags:['Talons','3h du mat','Fetes'],emoji:'&#128131;',bg:'linear-gradient(135deg,#E11D48,#F43F5E)',day:4},
-{id:'sofiane',name:'Sofiane',age:24,loc:'Quelque part',bio:"Livreur Uber Eats. Mon GPS dit que je suis en Espagne.",tags:['Perdu','Scooter','GPS'],emoji:'&#128665;',bg:'linear-gradient(135deg,#059669,#10B981)',day:5},
-{id:'jm',name:'Jean-Michel',age:55,loc:'Partout',bio:"1 etoile. Cette bio manque d'originalite.",tags:['Critique','1 etoile','Negatif'],emoji:'&#129488;',bg:'linear-gradient(135deg,#4338CA,#6366F1)',day:5}
-];
-var AP=[{name:'Studio moisi',desc:"Cafards inclus, vue sur poubelles.",c:1,emoji:'&#128686;'},{name:'T2 potable',desc:"Les cafards ont peur de toi.",c:3,cost:400,emoji:'&#127970;'},{name:'Bel appart',desc:"Vue sur le port ! Balcon 1m2.",c:6,cost:1500,emoji:'&#127961;'},{name:'Penthouse',desc:"Terrasse panoramique. Mamie fait le menage.",c:9,cost:5000,emoji:'&#127747;'},{name:'Villa piscine',desc:"Jean-Michel a mis 3 etoiles. MIRACLE.",c:10,cost:15000,emoji:'&#127958;'}];
-var MS={
-mamie:[
-{id:'m1',name:'Porteur de courses',desc:'Accompagne Mamie au marche.',rw:30,rp:10,en:1,sc:[
-{e:'&#128722;',t:'Au marche',x:"\"Montre-moi comment tu choisis une tomate. CA VA DETERMINER NOTRE RELATION.\"",o:[
-{t:'La plus rouge',r:1,x:"\"Pas MAL. Raymond prenait les vertes. VERTES ! 45 ans !\"",m:10,rp:5},
-{t:'Au hasard',r:0,x:"\"AU HASARD ?! C'est comme choisir un mari ! Bon j'ai aussi choisi Raymond au hasard.\"",m:5,rp:-5},
-{t:"C'est quoi une tomate ?",r:0,x:"\"PARDON ?? T'as grandi sur MARS ?? Meme Marcel SAIT !\"",m:0,rp:-10}]},
-{e:'&#129472;',t:'Le fromager',x:"\"Si tu me sors du Babybel tu rentres A PIED.\"",o:[
-{t:'Un bon comte',r:1,x:"\"ENFIN quelqu'un d'EDUQUE ! Raymond voulait du Kiri. DU KIRI !\"",m:10,rp:5},
-{t:'Du chevre ?',r:1,x:"\"Acceptable. C'est pas du KIRI.\"",m:10,rp:3},
-{t:"J'aime pas le fromage",r:0,x:"\"Tu vis en FRANCE. C'est ILLEGAL.\"",m:0,rp:-15}]}]},
-{id:'m2',name:'Le repas test',desc:'Diner chez Mamie. Survie pas garantie.',rw:50,rp:15,en:1,sc:[
-{e:'&#127858;',t:'A table !',x:"Table de 3m. Bouffe pour 15. \"MANGE TOUT.\"",o:[
-{t:'Ca sent incroyable !',r:1,x:"\"EVIDEMMENT ! Pas comme les jeunes avec les SUSHIS. Du POISSON CRU ! On est pas des PHOQUES !\"",m:15,rp:10},
-{t:"Y'a beaucoup...",r:0,x:"\"BEAUCOUP ?? Raymond a dit ca en 1987. J'en parle ENCORE.\"",m:5,rp:-5},
-{t:"T'as du coca ?",r:0,x:"\"DU COCA ?? AVEC MA BOUILLABAISSE ??\"",m:0,rp:-10}]},
-{e:'&#127860;',t:'La question fatale',x:"\"La rouille : AVANT ou APRES ?\"",o:[
-{t:'Apres ! Crouton !',r:1,x:"\"*larme* Tu SAIS. Raymond mettait la rouille DANS la soupe. 45 ans.\"",m:20,rp:10},
-{t:'Avant ?',r:0,x:"\"AVANT ?? Chaussures avant le pantalon. CONTRE-NATURE.\"",m:5,rp:-5},
-{t:"C'est quoi la rouille ?",r:0,x:"\"GINETTE ! Y'A QUELQU'UN QUI CONNAIT PAS LA ROUILLE !\"",m:0,rp:-15}]}]},
-{id:'m3',name:'Raymond revient',desc:"L'ex-mari debarque.",rw:100,rp:20,en:2,sc:[
-{e:'&#128561;',t:'Surprise !',x:"Raymond. 78 ans, bronzage Canaries, chaine en or. \"SUZETTE JE SUIS REVENU !\"",o:[
-{t:'Je le vire ?',r:1,x:"\"OUI ! Dis-lui que j'ai un(e) AMOUREUX(SE) ! C'est LUI/ELLE !\"",m:30,rp:15},
-{t:"Il a l'air sympa",r:0,x:"\"SYMPA ?? Il met du KETCHUP sur le poisson ! Il ronfle en DO MAJEUR !\"",m:10,rp:-10},
-{t:'Je me mele pas',r:0,x:"\"T'es venu manger mon gratin 14 fois et tu te MELES PAS ??\"",m:0,rp:-5}]},
-{e:'&#127917;',t:'Le duel',x:"Raymond : \"Je sais faire des pates !\" Mamie : \"Des PATES ? En 45 ans ?\"",o:[
-{t:'Duel de cuisine !',r:1,x:"\"OUI ! Tes pates VS ma bouillabaisse !\" Raymond transpire.",m:40,rp:10},
-{t:'Raymond pars',r:1,x:"Il part. \"Bon debarras. MANGE. Y'a du gratin.\"",m:30,rp:5},
-{t:'Remettez-vous ensemble',r:0,x:"\"45 ans pour me DEBARRASSER et tu veux que je le REPRENNE ??\"",m:0,rp:-20}]}]}],
-dj:[
-{id:'d1',name:'Road trip sono',desc:'Les enceintes en scooter.',rw:40,rp:10,en:1,sc:[
-{e:'&#128665;',t:'Le scooter',x:"2 enceintes en scotch. \"MONTE !\" Bruit de machine a laver.",o:[
-{t:'YOLO',r:1,x:"\"ENORME ! Si les enceintes tombent TU les rattrapes. J'ai perdu les 3 dernieres.\"",m:15,rp:5},
-{t:'Le bus ?',r:0,x:"\"Le BUS ?? DJ PASTAGA dans le BUS ?? JAMAIS.\"",m:5,rp:-5},
-{t:'Poubelle',r:0,x:"\"340000 km ! Plus de retroviseur et freins optionnels mais elle ROULE !\"",m:5,rp:-10}]},
-{e:'&#128165;',t:'Panne !',x:"Mort sur la Canebiere. \"Ce truc noir qui fume c'est pas normal.\"",o:[
-{t:'Appelle Didier !',r:1,x:"\"Un PLOMBIER pour un SCOOTER ? Genie ! Didier tape dessus. Devis : 800 euros. POUR UN COUP.\"",m:15,rp:5},
-{t:'On porte a pied',r:1,x:"\"40 kilos chacune ! *30 min* Plus de bras. LEGENDAIRE.\"",m:15,rp:10},
-{t:'J\'abandonne',r:0,x:"\"Bon OK une fois. Mix techno-musette. Les gens pleuraient.\"",m:0,rp:-5}]}]},
-{id:'d2',name:'Le concert',desc:'Gere la soiree.',rw:80,rp:15,en:1,sc:[
-{e:'&#127926;',t:'Soundcheck',x:"Bruit de dauphin electrocute. \"C'est normal ! DOLPHIN BASS.\"",o:[
-{t:'J\'adore',r:1,x:"\"ENFIN ! L'an dernier : SEAGULL TRAP. Les mouettes dansaient.\"",m:20,rp:5},
-{t:'Cassees',r:0,x:"\"C'est de l'ART ! Comme Picasso ! Bon il est mort.\"",m:10,rp:-5},
-{t:'Annule',r:0,x:"\"Une fois. Pastis renverse sur platines. Et sur le public.\"",m:5,rp:-10}]},
-{e:'&#127880;',t:'Le public',x:"50 personnes. Bernard veut du Johnny. Kevin survole le buffet. CHAOS.",o:[
-{t:'Securite',r:1,x:"Tu vires 3 mecs bourres. Tu empeches Kevin (echec). \"T'es EMBAUCHE !\"",m:40,rp:10},
-{t:'Je danse',r:1,x:"Kevin crowdsurf. Mamie shuffle. Bernard pleure sur du Johnny. LEGENDAIRE.",m:30,rp:5},
-{t:'Je pars',r:0,x:"\"Tu PARS en plein set ?? *Kevin mange les larmes des gens*\"",m:0,rp:-15}]}]},
-{id:'d3',name:'Le clip',desc:'Tourne un clip.',rw:150,rp:20,en:2,sc:[
-{e:'&#127909;',t:'Tournage',x:"\"Theme : un DJ sauve Marseille. Mamie = sage. Kevin = aigle. Marcel = chat.\"",o:[
-{t:'Cameraman',r:1,x:"Mamie refuse le script. Kevin s'envole avec la camera. Marcel ne bouge pas. \"PARFAIT.\"",m:50,rp:10},
-{t:'Scenario nul',r:0,x:"\"NUL ?? 15 MINUTES d'ecriture ! Mais MOI j'ai le PASTIS comme inspiration.\"",m:20,rp:-5},
-{t:'Je suis le heros',r:1,x:"\"TOI le heros ? GENIAL ! Mamie joue le mechant. NATUREL.\"",m:50,rp:5}]}]}],
-kevin:[{id:'k1',name:'Braquage de frites',desc:'10 frites a voler.',rw:25,rp:5,en:1,sc:[
-{e:'&#127839;',t:'Briefing',x:"\"Le touriste allemand. GRANDE frite. C'est notre cible.\"",o:[
-{t:'Operation GO',r:1,x:"\"CRIIIII ! Phase 1 : je crie. Phase 2 : tu piques. Professionnel.\"",m:10,rp:5},
-{t:'Achete tes frites',r:0,x:"\"ACHETER ? J'ai pas de POCHES ! REDISTRIBUTION ALIMENTAIRE.\"",m:5,rp:-5},
-{t:"C'est du vol",r:0,x:"\"Robin des Bois des FRITES.\"",m:5,rp:0}]},
-{e:'&#128168;',t:'L\'attaque',x:"Kevin plonge. 7 frites en vol. MAJESTUEUX. Le serveur te reconnait.",o:[
-{t:'CONNAIS PAS CETTE MOUETTE',r:1,x:"Tu cours. Kevin crie. Il t'en donne 2. \"C'est BEAUCOUP. J'en donne jamais.\"",m:10,rp:5},
-{t:'*sprint*',r:1,x:"12 secondes. Usain Bolt pleurerait.",m:10,rp:5},
-{t:'Desole monsieur',r:0,x:"9 euros. Kevin les mange. \"Merci pour l'investissement.\"",m:-9,rp:-5}]}]}],
-marcel:[{id:'c1',name:'Le demenagement',desc:'Marcel change de voiture.',rw:20,rp:5,en:1,sc:[
-{e:'&#128663;',t:'Test',x:"Inspecte une Clio. \"*descend* Le tissu est INACCEPTABLE.\"",o:[
-{t:'BMW ?',r:1,x:"\"*ronronne* Le cuir est acceptable. 7/10. PROVISOIREMENT adoptee.\"",m:10,rp:5},
-{t:'Fais pas le difficile',r:0,x:"\"J'ai des STANDARDS. Je suis pas un CHIEN.\"",m:0,rp:-10},
-{t:'Un scooter ?',r:0,x:"\"Ca VIBRE. Ca sent l'ESSENCE. NON.\"",m:5,rp:-5}]}]}],
-didier:[{id:'di1',name:'Le devis',desc:'Didier inspecte ton evier.',rw:0,rp:10,en:1,sc:[
-{e:'&#128295;',t:'Inspection',x:"\"Hmm\" x14. \"C'est GRAVE.\" 3 gouttes/h.",o:[
-{t:'Combien ?',r:1,x:"\"Total 1247 euros. Pour toi : 1246.\"",m:0,rp:5},
-{t:'3 gouttes Didier',r:0,x:"\"Sur 10 ans c'est un OCEAN dans ta cuisine !\"",m:0,rp:-5},
-{t:'Mon ex reparait en 5 min',r:0,x:"\"Mon ex AUSSI plombiere ! La 2eme. Ou 3eme.\"",m:0,rp:0}]},
-{e:'&#129309;',t:'Le deal',x:"\"Tu m'aides sur un chantier, -50%. PLUS je te presente ma fille.\"",o:[
-{t:'Deal !',r:1,x:"\"TOPE LA ! Demain 7h chez Mme Dupont. Inondation ou chat coince.\"",m:0,rp:10},
-{t:'Ta fille sur DockCrush ?',r:1,x:"\"*verifie* OUI ! Elle a matche avec MARCEL ?? C'est un CHAT !\"",m:0,rp:5},
-{t:'Non merci',r:0,x:"\"Personne dit non a Didier ! Bon ma femme. Les 4.\"",m:0,rp:-10}]}]}],
-jessica:[{id:'j1',name:'Le stalking',desc:'Elle veut stalker son ex.',rw:30,rp:5,en:1,sc:[
-{e:'&#128270;',t:'Enquete',x:"\"Mon ex est sur cette appli. C'est DJ Pastaga.\"",o:[
-{t:'PASTAGA ton ex ??',r:1,x:"\"6 mois ! Il m'a quittee parce que je 'parlais trop de mes ex'. D'ailleurs mon ex d'avant disait pareil.\"",m:10,rp:5},
-{t:'Du stalking',r:0,x:"\"C'est de la RECHERCHE. Comme les scientifiques.\"",m:5,rp:-5},
-{t:'On espionne ?',r:1,x:"\"OUI ! Il est avec... LE CHAT MARCEL ?? Remplacee par un CHAT ??\"",m:15,rp:5}]}]}],
-bernard:[{id:'b1',name:'Le banc',desc:'Son banc vole par la mairie.',rw:40,rp:10,en:1,sc:[
-{e:'&#129681;',t:'Le crime',x:"\"ILS ONT PRIS MON BANC ! 40 ANS ! LE BANC AVAIT LA FORME DE MON DOS !\"",o:[
-{t:'On le recupere',r:1,x:"\"T'es un HEROS ! Il est a la fouriere. Prison pour meubles. BRAQUAGE de BANC.\"",m:10,rp:10},
-{t:"C'est qu'un banc",r:0,x:"\"QU'UN BANC ?? C'est la Tour Eiffel c'est qu'un bout de FER !\"",m:5,rp:-10},
-{t:'Assieds-toi par terre',r:0,x:"\"Par TERRE ?? 62 ans par TERRE ??\"",m:0,rp:-5}]}]}],
-nathalie:[{id:'n1',name:'Le bruit',desc:'Tu montes a 3h du mat.',rw:0,rp:20,en:1,sc:[
-{e:'&#127925;',t:'3h du matin',x:"BAM BAM talons. Elle ouvre. Robe. Champagne. \"ENTRE !\"",o:[
-{t:'Me plaindre...',r:1,x:"\"Te PLAINDRE ? ENTRE. Champagne et Pastaga dans 20 min.\"",m:0,rp:15},
-{t:'J\'entre',r:1,x:"30 personnes dans 40m2. Nathalie danse sur la table. Best nuit.",m:0,rp:20},
-{t:'La police',r:0,x:"\"Mon voisin EST policier ! JEAN-MARC ! *leve son verre*\"",m:0,rp:-5}]}]}],
-sofiane:[{id:'s1',name:'La livraison',desc:'GPS mort.',rw:30,rp:5,en:1,sc:[
-{e:'&#128666;',t:'La commande',x:"\"Rue de la Republique. Mon GPS dit : milieu de la mer.\"",o:[
-{t:'C\'est DANS Marseille',r:1,x:"\"DANS ? Mon GPS dit ZURICH ! Je suis Place Castellane bordel !\"",m:10,rp:5},
-{t:'Monte je guide',r:1,x:"\"ENFIN ! Mon dernier passager m'a envoye a AIX. Par accident.\"",m:15,rp:5},
-{t:'Achete un GPS',r:0,x:"\"50 balles ! 47 livraisons ! La moitie au MAUVAIS endroit !\"",m:5,rp:-5}]}]}],
-jm:[{id:'jm1',name:'Le restaurant',desc:'Accompagne le critique.',rw:25,rp:5,en:1,sc:[
-{e:'&#127869;',t:'Le critique',x:"Serveur : \"PAS LUI.\" Jean-Michel : \"Eclairage : 2/10.\"",o:[
-{t:'Normal',r:0,x:"\"NORMAL ? La nappe a un pli. -0.5 etoile. On est a -3.\"",m:5,rp:-5},
-{t:'Tu critiques AVANT ?',r:1,x:"\"Porte grince : -1. Serveur soupire : -2. Soupir melodieux : +0.5.\"",m:10,rp:5},
-{t:'Fais semblant',r:1,x:"\"En 2003 j'ai dit 'pas mal'. Ils l'ont mis sur leur vitrine. MORTIFIE.\"",m:10,rp:5}]}]}]
-};
-var SE=[{d:3,t:'Mystere du pastis',x:"400L disparus. Kevin suspect. \"C'ETAIT PAS MOI !\"",e:'&#127867;'},{d:5,t:'Greve des mouettes',x:"Kevin organise une greve. Les touristes mangent en paix. TERRIFIANT.",e:'&#129413;'},{d:7,t:'Raymond revient',x:"Restaurant en face de Mamie. \"Chez Raymond - Mieux que Suzette\". MODE GUERRE.",e:'&#128561;'},{d:10,t:'La fete du port',x:"Tout le monde. Pastaga aux platines. Mamie buffet. LEGENDAIRE.",e:'&#127880;'},{d:15,t:'Le complot',x:"Jean-Michel et Marcel ont vole le pastis. Marcel voulait voir le monde BRULER.",e:'&#128373;'}];
-var NT=["Mamie a partage ta photo. CELLE-LA.","Kevin a vole ta bio","Marcel te surveille. 3h. Sans cligner.","Pastaga t'a dedie 'TRAHISON BASS BOOSTED'","Bernard : poeme sur toi. 47 pages.","Jessica : compare a 12 ex. T'es 8eme.","Didier : devis pour ton coeur. 2400E.","Nathalie fait du bruit. Normal.","Sofiane te livre. Il est a Lyon.","Jean-Michel : 1 etoile.","Marcel : '*baille*'","Pastaga et Jessica recroises. DRAMA.","Didier se remarie. 5eme fois.","Marcel a hacke ta bio : '*baille*'"];
-var MPh=["Statistiquement ca finira mal.","Le bonheur dure 4 messages.","T'as ete like. Ou erreur.","Ton ex serait jaloux(se).","Les regrets commencent."];
-var GR=['Bienvenue','Jour de fauche','Le chaos continue','Ca sent le pastis','Encore un jour','Les mouettes saluent','C\'est reparti','La routine','Reveille-toi','Ca continue'];
-function startGame(){document.getElementById('intro').classList.add('hide');document.getElementById('app').style.display='flex';if(!ld()){G={day:1,money:50,energy:5,mE:5,rep:30,ap:0,matches:[],seen:[],mis:{}};sv()}uUI();setTimeout(rn,5000)}
-function uUI(){
-document.getElementById('td').textContent=G.day;document.getElementById('tm').textContent=G.money;document.getElementById('te').textContent=G.energy;
-document.getElementById('rf').style.width=Math.min(100,G.rep)+'%';
-document.getElementById('mc2').textContent=G.matches.length+' match'+(G.matches.length>1?'s':'');
-document.getElementById('al2').textContent='Niv. '+(G.ap+1);
-document.getElementById('dsu').textContent='Jour '+G.day+' - '+AP[G.ap].name+', '+G.money+'\u20ac';
-document.getElementById('dg').textContent=G.day<=1?'Bienvenue a Marseille':GR[G.day%GR.length];
-document.getElementById('slp').disabled=G.energy>0;
-var av=0;G.matches.forEach(function(id){var ms=MS[id];if(ms)ms.forEach(function(m){if(!G.mis[m.id]&&cD(m,id))av++})});
-document.getElementById('ms2').textContent=av+' dispo';
-var sz=document.getElementById('sz');sz.innerHTML='';
-SE.forEach(function(e){if(e.d===G.day)sz.innerHTML+='<div class="sev"><h3>'+e.e+' '+e.t+'</h3><p>'+e.x+'</p></div>'});
-sv();
-}
-function cD(m,id){var ms=MS[id];if(!ms)return false;var i=ms.indexOf(m);return i===0||G.mis[ms[i-1].id]}
-function X(id){document.getElementById(id).classList.remove('show')}
-function oS(){if(G.energy<=0){tst("Plus d'energie !");return}document.getElementById('S1').classList.add('show');document.getElementById('se').textContent=G.energy;lC()}
-function oM(){document.getElementById('S2').classList.add('show');rM()}
-function oA(){document.getElementById('S4').classList.add('show');rA()}
-function oMi(){document.getElementById('S5').classList.add('show');rMi()}
-function cSc(){X('S6');uUI()}
-var card=document.getElementById('card'),sx=0,cx=0,dr=false,_p=null;
-card.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;dr=true;card.classList.add('swiping')});
-card.addEventListener('touchmove',function(e){if(!dr)return;cx=e.touches[0].clientX-sx;card.style.transform='translateX('+cx+'px) rotate('+(cx*.08)+'deg)';document.getElementById('stl2').style.opacity=cx>50?Math.min((cx-50)/80,1):0;document.getElementById('stn').style.opacity=cx<-50?Math.min((-cx-50)/80,1):0});
-card.addEventListener('touchend',function(){dr=false;card.classList.remove('swiping');if(cx>100)dSw('right');else if(cx<-100)dSw('left');else{card.style.transform='';document.getElementById('stl2').style.opacity=0;document.getElementById('stn').style.opacity=0}cx=0});
-function lC(){
-var av=P.filter(function(p){return p.day<=G.day&&G.seen.indexOf(p.id)<0&&G.matches.indexOf(p.id)<0});
-if(!av.length){document.getElementById('card').style.display='none';document.getElementById('nem').style.display='block';document.getElementById('nem').textContent="Plus de profils !";document.getElementById('sa').style.display='none';return}
-var p=av[0];_p=p;document.getElementById('card').style.display='block';document.getElementById('nem').style.display='none';document.getElementById('sa').style.display='flex';
-document.getElementById('cbg').style.background=p.bg;document.getElementById('cem').innerHTML=p.emoji;
-document.getElementById('cn').textContent=p.name;document.getElementById('ca').textContent=p.age+' ans';document.getElementById('cl').textContent=p.loc;document.getElementById('cb').textContent=p.bio;
-var t=document.getElementById('ct');t.innerHTML='';p.tags.forEach(function(x){t.innerHTML+='<div class="tg">'+x+'</div>'});
-card.classList.remove('gone-left','gone-right');card.style.transform='';card.style.opacity='1';
-}
-function dSw(d){
-document.getElementById('stl2').style.opacity=0;document.getElementById('stn').style.opacity=0;
-card.classList.add(d==='right'?'gone-right':'gone-left');
-if(!_p)return;G.energy--;G.seen.push(_p.id);document.getElementById('se').textContent=G.energy;
-if(d==='right'){G.matches.push(_p.id);var p=_p;setTimeout(function(){document.getElementById('mpe').innerHTML=p.emoji;document.getElementById('mpn').textContent=p.name;document.getElementById('mps').textContent=MPh[Math.floor(Math.random()*MPh.length)];document.getElementById('mpop').classList.add('show')},400)}
-setTimeout(function(){if(G.energy<=0){document.getElementById('card').style.display='none';document.getElementById('nem').style.display='block';document.getElementById('nem').textContent="Plus d'energie !";document.getElementById('sa').style.display='none'}else lC();uUI()},500);
-}
-function m2c(){document.getElementById('mpop').classList.remove('show');X('S1');oM()}
-function rM(){
-var ml=document.getElementById('ml');ml.innerHTML='';
-if(!G.matches.length){ml.innerHTML='<div class="nm">Aucun match. Va swiper !</div>';return}
-G.matches.forEach(function(id){var p=P.find(function(x){return x.id===id});if(!p)return;ml.innerHTML+='<div class="mi" onclick="oC(\''+id+'\')"><div class="mie">'+p.emoji+'</div><div class="mii"><div class="min">'+p.name+'</div><div class="mil">Tape pour discuter</div></div><div class="mib"></div></div>'});
-}
-function oC(id){
-var p=P.find(function(x){return x.id===id});
-document.getElementById('S3').classList.add('show');document.getElementById('chn').textContent=p.name;
-document.getElementById('cms').innerHTML='';document.getElementById('cch').innerHTML='';
-aM('Match avec '+p.name+' !','s');setTimeout(function(){cF(id)},800);
-}
-function cF(id){
-var ms=MS[id];if(!ms){aM("Pas de missions.","s");document.getElementById('cch').innerHTML='<div class="ch" onclick="X(\'S3\')">Retour</div>';return}
-var av=null;for(var i=0;i<ms.length;i++){if(!G.mis[ms[i].id]&&cD(ms[i],id)){av=ms[i];break}}
-if(!av){aM("Toutes les missions terminees !","s");document.getElementById('cch').innerHTML='<div class="ch" onclick="X(\'S3\')">Retour</div>';return}
-sT();setTimeout(function(){rT();aM("Hey ! J'ai un truc...","t");setTimeout(function(){aM(av.name+' ('+av.rw+'\u20ac)','a');document.getElementById('cch').innerHTML='<div class="ch" onclick="acM(\''+id+'\',\''+av.id+'\')">Accepter !</div><div class="ch" onclick="dcL()">Pas maintenant</div>'},600)},1200);
-}
-function dcL(){aM('Pas maintenant...','m');sT();setTimeout(function(){rT();aM("OK reviens !","t");document.getElementById('cch').innerHTML='<div class="ch" onclick="X(\'S3\')">Retour</div>'},1000)}
-function acM(id,mid){aM("Go !","m");X('S3');var ms=MS[id];var m=ms.find(function(x){return x.id===mid});lMi(id,m)}
-function aM(t,w){var c=document.getElementById('cms');var d=document.createElement('div');d.className='msg'+(w==='s'?' ms2':w==='a'?' mac':w==='t'?' mt':' mm');d.textContent=t;c.appendChild(d);c.scrollTop=c.scrollHeight}
-function sT(){var c=document.getElementById('cms');var d=document.createElement('div');d.className='typ';d.id='ty';d.textContent='...';c.appendChild(d);c.scrollTop=c.scrollHeight;document.getElementById('chs').textContent='ecrit...'}
-function rT(){var t=document.getElementById('ty');if(t)t.remove();document.getElementById('chs').textContent='en ligne'}
-function rMi(){
-var b=document.getElementById('mb');b.innerHTML='';
-if(!G.matches.length){b.innerHTML='<div class="nm">Matche d\'abord !</div>';return}
-G.matches.forEach(function(id){
-var p=P.find(function(x){return x.id===id});var ms=MS[id];if(!p||!ms)return;
-b.innerHTML+='<div style="font-size:14px;font-weight:900;margin:16px 0 8px">'+p.emoji+' '+p.name+'</div>';
-ms.forEach(function(m){
-var dn=G.mis[m.id];var av=cD(m,id);var s=dn?'cp':av?'av':'lks';var st=dn?'Fait':av?'Dispo':'Bloque';
-b.innerHTML+='<div class="mc'+(dn?' done':'')+(!av&&!dn?' lk':'')+'" onclick="'+(av&&!dn?"lMi('"+id+"',MS['"+id+"'].find(function(x){return x.id==='"+m.id+"'}))":'')+'">'+'<div class="mce">'+p.emoji+'</div><div class="mci"><div class="mcn">'+m.name+'</div><div class="mcd">'+m.desc+'</div>'+(dn?'':'<div class="mcr">+'+m.rw+'\u20ac / +'+m.rp+' rep</div>')+'</div><div class="mcs '+s+'">'+st+'</div></div>';
-});
-});
-}
-function lMi(id,m){if(!m)return;if(G.energy<m.en){tst('Pas assez d\'energie !');return}G.energy-=m.en;document.getElementById('S6').classList.add('show');document.getElementById('sctitle').textContent=m.name;window._m=m;window._i=0;sS();uUI()}
-function sS(){
-var m=window._m,i=window._i;
-if(i>=m.sc.length){G.mis[m.id]=true;G.money+=m.rw;G.rep=Math.min(100,G.rep+m.rp);document.getElementById('scb').innerHTML='<div class="scc"><div class="sce">&#127881;</div><div class="sct2">Mission terminee !</div><div class="scx">'+m.name+'</div><div class="scr">+'+m.rw+'\u20ac | +'+m.rp+' rep</div><button class="scnx" onclick="cSc()">Super !</button></div>';sv();return}
-var s=m.sc[i];var h='<div class="scc"><div class="sce">'+s.e+'</div><div class="sct2">'+s.t+'</div><div class="scx">'+s.x+'</div><div class="sco">';
-s.o.forEach(function(o,j){h+='<div class="scop" onclick="pO('+j+')">'+o.t+'</div>'});
-h+='</div><div id="sr"></div></div>';document.getElementById('scb').innerHTML=h;
-}
-function pO(j){
-var s=window._m.sc[window._i],o=s.o[j];
-document.querySelectorAll('.scop').forEach(function(e){e.style.pointerEvents='none';e.style.opacity='.5'});
-document.getElementById('sr').innerHTML='<div class="scr'+(o.r===0?' bad':'')+'">'+o.x+'</div>'+(o.m?'<div style="font-size:11px;color:'+(o.m>0?'#44aa66':'#ff4466')+';margin-top:6px;font-weight:700">'+(o.m>0?'+':'')+o.m+'\u20ac</div>':'')+'<button class="scnx" onclick="nS()">Continuer</button>';
-G.money+=(o.m||0);G.rep=Math.max(0,Math.min(100,G.rep+(o.rp||0)));uUI();
-}
-function nS(){window._i++;sS()}
-function rA(){
-var b=document.getElementById('ab'),a=AP[G.ap],n=AP[G.ap+1];
-var h='<div class="apc"><div class="ape">'+a.emoji+'</div><div class="apn">'+a.name+'</div><div class="apd">'+a.desc+'</div><div style="font-size:11px;color:#888;margin-bottom:12px">Confort : <b>'+a.c+'/10</b></div></div>';
-if(n)h+='<div class="apc"><div class="ape">'+n.emoji+'</div><div class="apn">'+n.name+'</div><div class="apd">'+n.desc+'</div><div style="font-size:11px;color:#888;margin-bottom:12px">Prix : <b>'+n.cost+'\u20ac</b></div><button class="ub" onclick="uA()" '+(G.money<n.cost?'disabled':'')+'>Demenager ('+(G.money>=n.cost?n.cost+'\u20ac':'Pas assez')+')</button></div>';
-else h+='<div class="apc"><div class="ape">&#128081;</div><div class="apn">Maximum !</div><div class="apd">Le maire est jaloux.</div></div>';
-b.innerHTML=h;
-}
-function uA(){var n=AP[G.ap+1];if(!n||G.money<n.cost)return;G.money-=n.cost;G.ap++;tst(AP[G.ap].name+' !');rA();uUI()}
-function nxD(){if(G.energy>0){tst("T'as encore de l'energie !");return}G.day++;G.energy=G.mE;tst('Jour '+G.day+' !');uUI()}
-function tst(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},3000)}
-function rn(){if(document.getElementById('app').style.display==='none')return;document.getElementById('nb').textContent=NT[Math.floor(Math.random()*NT.length)];document.getElementById('nb').classList.add('show');setTimeout(rn,15000+Math.random()*20000)}
-if(ld()&&G.day>0)startGame();
-</script>
-</body>
-</html>
+<button id="retour" class="maj" hidden>← Naviguer</button>
+<div id="jauges" class="maj" hidden>Ta prise<div class="barre"><i id="prise" style="background:#8fd6a0"></i></div>Tension du fil<div class="barre"><i id="tension"></i></div></div>
+<div id="dire"></div>
+<div id="fiche" hidden><div id="carte"></div></div>
+<script src="personnage.js?v=7"></script>
+<script src="avatars.js?v=6"></script>
+<script src="scene.js?v=12"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ecrans.js?v=4"></script>
+<script src="mer.js?v=4"></script>
+<script src="ville-plan.js?v=1"></script>
+<script src="ville.js?v=4"></script>
+<script src="partie.js?v=12"></script>
+</body></html>

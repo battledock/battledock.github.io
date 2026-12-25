@@ -277,7 +277,7 @@ const cam={x:750,y:1430,z:1};let intro=null;const DUREE=3200;
 function finIntro(){intro=null;document.getElementById('menu').classList.remove('entree')}
 function taille(){const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=cv.width/390;VH=cv.height/K;zmin=Math.min(390/MW,(VH-300)/MH);
   if(typeof Scene!=='undefined'){Scene.actualiser();ton=TONS[Scene.moment_()]||TONS.jour}
-  peindreMoire();peindreFond();peindreNuage();ILES.forEach(peindreIle)}
+  if(document.body.dataset.lieu!=='port'){peindreMoire();peindreFond();peindreNuage();ILES.forEach(peindreIle)}}
 let attendre=0;addEventListener('resize',()=>{clearTimeout(attendre);attendre=setTimeout(taille,120)});
 function cadrer(dt,ms){
   let x=boat.x+boat.vx*.42,y=boat.y+boat.vy*.42+(etat==='menu'?35:0),z=1-Math.min(.22,boat.v/1400);
@@ -302,7 +302,7 @@ function minicarte(vx,vy,z){const m=mini(),k=m.w/MW;if(plan){bar(g,m.x,m.y-6,m.w
 function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   if(etat==='fiche'&&document.getElementById('fiche').classList.contains('page'))return;   /* un écran couvre tout : inutile de peindre la mer */
-  const s=ms/1000;if(Ville.ouverte){Ville.dessin(s,dt);return}naviguer(dt);majBancs();cadrer(dt,ms);const[vx,vy,z]=vue();
+  const s=ms/1000;if(document.body.dataset.lieu==='port'){if(Ville.ouverte)Ville.dessin(s,dt);return}naviguer(dt);majBancs();cadrer(dt,ms);const[vx,vy,z]=vue();
   g.setTransform(K*z,0,0,K*z,-vx*K*z,-vy*K*z);
   eau(s,vx,vy,z);faune(s);
   const voit=(o)=>o.x+o.iw/2>vx&&o.x-o.iw/2<vx+390/z&&o.y+o.ih/2>vy&&o.y-o.ih/2<vy+VH/z;
