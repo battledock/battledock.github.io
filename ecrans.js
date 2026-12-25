@@ -52,7 +52,7 @@ function mission(){
     ok?'<button class="plein" id="rendre">Encaisser '+euros(prix)+'</button>':'<button class="plein" id="aller">Pêcher : '+COINS[ici].nom+'</button>');
   dessins('.c-cible canvas',[p]);
   const r=$('rendre');if(r)r.onclick=()=>{jeu.sous+=prix;jeu.mission++;jeu.fait=0;sauver();compteur();mission();vibre(60)};
-  const a=$('aller');if(a)a.onclick=()=>{if(lieu!==ici)changerLieu();accueil();lancer()};
+  const a=$('aller');if(a)a.onclick=()=>{if(Ville.ouverte)Ville.sortir();if(lieu===ici){accueil();lancer()}else{accueil();dire(ici==='calanque'?'Mets le cap au large':'Reviens près du port',3000)}};
 }
 
 /* ---------- les poissons ---------- */

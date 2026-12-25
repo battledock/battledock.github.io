@@ -62,10 +62,10 @@ function compteur(){Scene.actualiser();$('sous').textContent=euros(jeu.sous);
 const plein=()=>jeu.sac.length>=SACS[jeu.taille][2];
 
 /* ---------- les écrans ---------- */
-function ecran(e){etat=e;if(e!=='fiche')$('fiche').className='';if(e==='fin')$('carte').className='';$('menu').hidden=e!=='menu';$('retour').hidden=!['pret','attente','mord','lance'].includes(e);$('jauges').hidden=e!=='combat';if(e!=='fiche'&&e!=='fin')$('fiche').hidden=true}
+function ecran(e){etat=e;if(e!=='fiche')$('fiche').className='';if(e==='fin')$('carte').className='';$('menu').hidden=e!=='menu'||Ville.ouverte;$('retour').hidden=!['pret','attente','mord','lance'].includes(e);$('jauges').hidden=e!=='combat';if(e!=='fiche'&&e!=='fin')$('fiche').hidden=true}
 function accueil(){tient=false;saut=null;mouette=null;ecran('menu');dire('');compteur()}
 function pret(){tient=false;saut=null;ecran('pret');dire('Touche l’eau pour lancer')}
-function lancer(){if(plein()){dire('Sac plein : passe à la criée',2500);return}pret()}
+function lancer(){if(Ville.ouverte)Ville.sortir();if(plein()){dire('Sac plein : passe à la criée',2500);return}pret()}
 
 /* ---------- la pêche ---------- */
 function tirer(){const c=COINS[lieu].chances;let n=Math.random()*c.reduce((s,v)=>s+v,0);return c.findIndex(v=>(n-=v)<0)}
