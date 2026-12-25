@@ -19,6 +19,21 @@ let lumiere=0,nuiteux=[],trait=null,recharge=0;
 const dire_=(s,d)=>{msg=s;msgFin=T+(d||2)};
 const cap=()=>SACS[jeu.taille][2];
 
+/* les trois pilotages, au choix (gardé sur le téléphone) */
+const MODES=['joystick','doigt','trace'],NOMS={joystick:'JOYSTICK',doigt:'SUIT LE DOIGT',trace:'TRACÉ'};
+const AIDES={joystick:'Pose le pouce et incline : la barque suit',doigt:'La barque va sous ton doigt',trace:'Dessine la route, la barque la suit'};
+let mode='joystick';try{const m=localStorage.getItem('bd_barre');if(MODES.includes(m))mode=m}catch(e){}
+const surMode=p=>!nuit&&p.x<180&&p.y>78&&p.y<116;
+function changerMode(){mode=MODES[(MODES.indexOf(mode)+1)%3];try{localStorage.setItem('bd_barre',mode)}catch(e){}route=[];dire_(AIDES[mode],2.6);vibre(15)}
+function barrer(dt){
+  if(!doigt||!doigt.glisse||mode==='trace')return 1;
+  if(mode==='doigt'){const w={x:borne(doigt.x+cam.x,40,W-40),y:borne(doigt.y-58+cam.y,60,HM-60)},d=dist(w,bateau);route=d>6?[w]:[];return borne(d/45,.35,1.5)}
+  const dx=doigt.x-doigt.x0,dy=doigt.y-doigt.y0,d=Math.hypot(dx,dy);
+  if(d>56){doigt.x0=doigt.x-dx/d*56;doigt.y0=doigt.y-dy/d*56}
+  if(d<9){route=[];return 0}
+  const voulu=Math.atan2(dx,-dy);doigt.cap=doigt.cap===undefined?voulu:doigt.cap+ecart(voulu-doigt.cap)*Math.min(1,dt*9);
+  route=[{x:bateau.x+Math.sin(doigt.cap)*24,y:bateau.y-Math.cos(doigt.cap)*24}];return borne(d/44,.3,1.2)}
+
 /* ---------- le décor ---------- */
 function rocher(r){const m=Math.ceil(r*3.2),t=document.createElement('canvas');t.width=t.height=m*2;const x=t.getContext('2d');x.scale(2,2);x.translate(m/2,m/2);
   x.fillStyle='rgba(2,30,40,.4)';x.filter='blur(5px)';x.beginPath();x.ellipse(9,13,r*1.15,r*.9,0,0,TAU);x.fill();x.filter='none';
@@ -60,7 +75,7 @@ function coupe(a,b,c_,d){const s=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x
 const dedans=(p,poly)=>{let in_=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)in_=!in_}return in_};
 const aire=p=>Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a.x*b.y-b.x*a.y},0))/2;
 function avancer(dt){
-  let reste=VIT()*dt,bouge=false;
+  let reste=VIT()*barrer(dt)*dt,bouge=false;
   while(route.length&&reste>0){const p=route[0],d=dist(p,bateau);if(d<3){route.shift();continue}
     const n=Math.min(d,reste);bateau.x+=(p.x-bateau.x)/d*n;bateau.y+=(p.y-bateau.y)/d*n;reste-=n;bouge=true;
     bateau.a+=ecart(Math.atan2(p.x-bateau.x,-(p.y-bateau.y))-bateau.a)*Math.min(1,n/14)}
@@ -126,15 +141,16 @@ const ecran_=e=>({x:e.clientX*390/innerWidth,y:e.clientY*390/innerWidth}),monde=
 const BOUTON=()=>({x:75,y:H-70,w:240,h:48});
 const surBouton=p=>{const b=BOUTON();return p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h};
 const surPerso=p=>p.x>285&&p.y>68&&p.y<108;
-c.addEventListener('pointerdown',e=>{e.preventDefault();if(doigt||!pret_)return;const p=ecran_(e);doigt={id:e.pointerId,x:p.x,y:p.y,x0:p.x,y0:p.y,glisse:false,bouton:surBouton(p)?'port':surPerso(p)?'perso':null};
+c.addEventListener('pointerdown',e=>{e.preventDefault();if(doigt||!pret_)return;const p=ecran_(e);doigt={id:e.pointerId,x:p.x,y:p.y,x0:p.x,y0:p.y,glisse:false,bouton:surBouton(p)?'port':surPerso(p)?'perso':surMode(p)?'mode':null};
   try{c.setPointerCapture(e.pointerId)}catch(err){}
   if(prise_&&prise_.t>.5)prise_=null});
 c.addEventListener('pointermove',e=>{if(!doigt||e.pointerId!==doigt.id)return;const p=ecran_(e);doigt.x=p.x;doigt.y=p.y;
   if(!doigt.glisse&&Math.hypot(p.x-doigt.x0,p.y-doigt.y0)>14){doigt.glisse=true;doigt.bouton=null;if(!nuit&&!remonte){route=[];appris=true;if(jeu.sac.length>=cap())dire_('Cale pleine : rentre au port',2.4)}}
-  if(doigt.glisse&&!nuit&&!remonte){const w=monde(p),d=route.at(-1)||bateau;if(dist(w,d)>14&&route.length<400)route.push({x:borne(w.x,40,W-40),y:borne(w.y,60,HM-60)})}});
-function fin(e,annule){if(!doigt||e.pointerId!==doigt.id)return;const d=doigt;doigt=null;if(annule)return;const p=ecran_(e);
+  if(doigt.glisse&&!nuit&&!remonte&&mode==='trace'){const w=monde(p),d=route.at(-1)||bateau;if(dist(w,d)>14&&route.length<400)route.push({x:borne(w.x,40,W-40),y:borne(w.y,60,HM-60)})}});
+function fin(e,annule){if(!doigt||e.pointerId!==doigt.id)return;const d=doigt;doigt=null;if(d.glisse&&!nuit&&mode!=='trace')route=[];if(annule)return;const p=ecran_(e);
   if(!d.glisse){if(d.bouton==='port'&&surBouton(p)){vibre(25);ILES[0].fait();return}
     if(d.bouton==='perso'){location.href='creation.html#changer';return}
+    if(d.bouton==='mode'&&surMode(p)){changerMode();return}
     if(nuit){const w=monde(p);piquer(w.x,w.y)}else if(!remonte){route=[monde(p)];appris=true}}}
 c.addEventListener('pointerup',e=>fin(e,false));c.addEventListener('pointercancel',e=>fin(e,true));
 c.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
@@ -155,7 +171,8 @@ function maj(dt){
     for(const b of bancs)nagerBanc(b,dt);for(const o of isoles)nagerSeul(o,dt)}
   /* le regard : il ne bouge presque pas tant qu'on dessine */
   const tx=borne(bateau.x-195,0,W-390),ty=borne(bateau.y-H*(nuit?.55:.56),0,Math.max(0,HM-H));let k=2.4;
-  if(doigt&&doigt.glisse&&!nuit){const ex=bateau.x-cam.x,ey=bateau.y-cam.y;k=(ex<42||ex>348||ey<115||ey>H-130)?1.4:0}
+  if(doigt&&doigt.glisse&&!nuit&&mode==='joystick')k=3.2;
+  else if(doigt&&doigt.glisse&&!nuit){const ex=bateau.x-cam.x,ey=bateau.y-cam.y;k=(ex<42||ex>348||ey<115||ey>H-130)?1.4:0}
   const s=Math.min(1,dt*k);cam.x+=(tx-cam.x)*s;cam.y+=(ty-cam.y)*s}
 
 /* ---------- le dessin ---------- */
@@ -212,7 +229,7 @@ function dessinJour(){
   for(const m of meduses)if(vu(m.x,m.y,50))meduse(m);
   if(remonte){const u=Math.min(1,remonte.t/1.1),e=u*u;filet(remonte.poly.concat([remonte.poly[0]]).map(p=>({x:p.x+(bateau.x-p.x)*e,y:p.y+(bateau.y-p.y)*e})),1-u*.6)}
   else filet(sillage.concat([{x:bateau.x,y:bateau.y}]),1);
-  if(route.length){g.setLineDash([3,9]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(bateau.x-cam.x,bateau.y-cam.y);for(const p of route)g.lineTo(p.x-cam.x,p.y-cam.y);g.stroke();g.setLineDash([])}
+  if(route.length&&mode==='trace'){g.setLineDash([3,9]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(bateau.x-cam.x,bateau.y-cam.y);for(const p of route)g.lineTo(p.x-cam.x,p.y-cam.y);g.stroke();g.setLineDash([])}
   barque()}
 function dessinNuit(){
   mer();g.fillStyle='rgba(2,7,30,.82)';g.fillRect(0,0,390,H);
@@ -242,7 +259,8 @@ function interface_(){
   /* la mission en cours */
   const mi=MISSIONS[jeu.mission];if(mi)txt('MISSION : '+Math.min(jeu.fait,mi[1])+'/'+mi[1]+' '+POISSONS[mi[0]][0].toUpperCase(),195,b.y-12,11,500,'rgba(255,255,255,.85)','center',2);
   let aide=T<msgFin?msg:'';
-  if(!aide&&!appris)aide=nuit?'Touche un poisson pour le piquer':'Dessine une boucle autour du banc';
+  if(!aide&&!appris)aide=nuit?'Touche un poisson pour le piquer':'Fais une boucle autour du banc';
+  if(!nuit){boite(18,84,152,28,14,'rgba(5,12,28,.62)');txt('⇄ '+NOMS[mode],94,103,11,500,'#ffe2b4','center',1.5)}
   if(aide){g.font='500 15px Oswald,sans-serif';const lw=Math.min(360,g.measureText(aide.toUpperCase()).width*1.12+34);boite(195-lw/2,122,lw,36,18,'rgba(5,12,28,.82)');txt(aide.toUpperCase(),195,145,14,500,'#fff','center',1)}
   /* le banc le plus proche quand on n'en voit aucun */
   if(!nuit&&!remonte&&!bancs.some(b_=>vu(b_.x,b_.y,-30))){const q=bancs.reduce((a,z)=>dist(z,bateau)<dist(a,bateau)?z:a),dx=q.x-cam.x-195,dy=q.y-cam.y-H/2,k=Math.min(150/Math.abs(dx||1),(H/2-200)/Math.abs(dy||1)),x=195+dx*k,y=H/2+dy*k,a=Math.atan2(dy,dx);
@@ -250,6 +268,7 @@ function interface_(){
   if(prise_){const p=prise_,u=Math.min(1,p.t/.3),a=Math.min(1,(3.4-p.t)/.3),h=62+p.lignes.length*44,y=176+(1-u)*-20;g.globalAlpha=Math.min(u,a);
     boite(46,y,298,h,22,'rgba(5,14,30,.93)');txt('REMONTÉ !',195,y+30,13,700,'#ffd9a0','center',4);
     p.lignes.forEach((l,i)=>{const yy=y+62+i*44;PoissonsHaut.dessiner(g,l.p,92,yy-6,0,66,T*8);txt(l.n+' × '+l.nom.toUpperCase(),136,yy,15,500,'#fff','left',1);if(l.neuf)txt('NOUVEAU',136,yy+14,9,700,'#8affd8','left',2);txt('+'+euros(l.prix),326,yy,15,700,'#ffd9a0','right')});g.globalAlpha=1}
+  if(doigt&&doigt.glisse&&!nuit&&mode==='joystick'){E(doigt.x0,doigt.y0,56,56,'rgba(5,12,28,.28)');g.strokeStyle='rgba(255,226,180,.55)';g.lineWidth=1.5;g.beginPath();g.arc(doigt.x0,doigt.y0,56,0,TAU);g.stroke()}
   if(doigt&&doigt.glisse){E(doigt.x,doigt.y,24,24,'rgba(255,255,255,.18)');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(doigt.x,doigt.y,24,0,TAU);g.stroke()}}
 function boucle(ms){
   requestAnimationFrame(boucle);const dt=Math.min(.05,(ms-prec)/1000||0);prec=ms;
