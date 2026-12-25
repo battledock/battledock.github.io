@@ -48,7 +48,7 @@ function peindre(){
  grain(11,a,ax);fixe=a;
  const[b,bx]=toile();g=bx;
  P([[0,QY],[176,QY],[176,QY+9],[0,QY+9]],'#05080e');R(0,QY+9,168,H,'#05080e');R(0,QY,176,1.2,'rgba(255,205,150,.75)');for(const x of[26,88,150])R(x,QY,9,H,'#05080e');
- rond(52,QY-4,6,'#05080e');R(46,QY-10,12,8,'#05080e');devant=b;
+ devant=b;
 }
 function grain(n,c,x){const d=x.getImageData(0,0,c.width,c.height),q=d.data;let v=12345;for(let i=0;i<q.length;i+=4){v=(v*1103515245+12345)&0x7fffffff;const e=((v>>16)/32768-.5)*n;q[i]+=e;q[i+1]+=e;q[i+2]+=e}x.putImageData(d,0,0)}
 function bateau(t){

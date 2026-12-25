@@ -22,7 +22,7 @@ function dessine(ctx,o){
 
  /* ---- jambe de derrière ---- */
  const jambe=(dx,dy,k)=>{const c=sombre(pant,k),court=bas===1||bas===5,jupe=bas===2||bas===4,pe=sombre(peau,k);
-  const cuisse=`M ${-10+dx} ${-9+dy} Q ${14+dx} ${-12+dy} ${40+dx} ${-8+dy} Q ${50+dx} ${-6+dy} ${49+dx} ${3+dy} L ${45+dx} ${7+dy} Q ${20+dx} ${7+dy} ${-8+dx} ${7+dy} Z`;
+  const cuisse=`M ${-5+dx} ${-8+dy} Q ${16+dx} ${-11+dy} ${40+dx} ${-8+dy} Q ${51+dx} ${-7+dy} ${50+dx} ${1+dy} Q ${49+dx} ${8+dy} ${41+dx} ${8+dy} Q ${18+dx} ${8+dy} ${-5+dx} ${7+dy} Q ${-10+dx} ${dy} ${-5+dx} ${-8+dy} Z`;
   const tibia=`M ${39+dx} ${-5+dy} Q ${50+dx} ${-7+dy} ${50+dx} ${3+dy} Q ${51+dx} ${16+dy} ${50+dx} ${37+dy} L ${43+dx} ${38+dy} Q ${39+dx} ${20+dy} ${38+dx} ${6+dy} Z`;
   volume(tibia,court||jupe?pe:c,36+dx,52+dx);
   if(jupe){const L=bas===4?24:4;volume(`M ${-10+dx} ${-10+dy} Q ${22+dx} ${-13+dy} ${48+dx} ${-8+dy} L ${52+dx} ${L+dy} Q ${28+dx} ${L+8+dy} ${-9+dx} ${9+dy} Z`,c,-10+dx,52+dx)}
@@ -35,7 +35,7 @@ function dessine(ctx,o){
   volume(`M ${43+dx} ${(haute?31:36)+dy} L ${50.5+dx} ${(haute?31:35)+dy} Q ${51+dx} ${39+dy} ${56+dx} ${40+dy} Q ${64+dx} ${42+dy} ${63+dx} ${47+dy} L ${42+dx} ${47+dy} Q ${41+dx} ${42+dy} ${43+dx} ${36+dy} Z`,ch,42+dx,64+dx);
   forme(`M ${42+dx} ${46+dy} L ${63+dx} ${46+dy} Q ${63+dx} ${50+dy} ${59+dx} ${50+dy} L ${43+dx} ${50+dy} Z`,perso.souliers===1?melF('#e8e4da'):'#0b0806');
   trait(`M ${50+dx} ${39+dy} l -3 2 M ${53+dx} ${41+dy} l -3 2`,clair(ch,.35),.8);trait(`M ${55+dx} ${41+dy} q 6 1 7 5`,mel(ch,reflet,.4),.9)};
- jambe(-6,-4,.32);
+ jambe(6,-3,.34);
 
  /* ---- la canne : sa courbe ---- */
  const B=[2,-13],A=[40,-33],Cx=(A[0]+tx)/2-2,Cy=(A[1]+ty)/2-12-plie*.35;
@@ -45,14 +45,16 @@ function dessine(ctx,o){
  const manche=haut!==4,court_m=[1,13,14,15].includes(haut);
  const bras=(S,C,M,k)=>{const c=sombre(manche?veste:peau,k),p=sombre(peau,k);
   const seg=(a,b,w0,w1,col)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy),x=-dy/n,y=dx/n;
-   volume(`M ${a[0]+x*w0} ${a[1]+y*w0} L ${b[0]+x*w1} ${b[1]+y*w1} Q ${b[0]+dx/n*w1} ${b[1]+dy/n*w1} ${b[0]-x*w1} ${b[1]-y*w1} L ${a[0]-x*w0} ${a[1]-y*w0} Q ${a[0]-dx/n*w0} ${a[1]-dy/n*w0} ${a[0]+x*w0} ${a[1]+y*w0} Z`,col,Math.min(a[0],b[0])-w0,Math.max(a[0],b[0])+w0)};
+   const d=`M ${a[0]+x*w0} ${a[1]+y*w0} L ${b[0]+x*w1} ${b[1]+y*w1} Q ${b[0]+dx/n*w1*1.6} ${b[1]+dy/n*w1*1.6} ${b[0]-x*w1} ${b[1]-y*w1} L ${a[0]-x*w0} ${a[1]-y*w0} Q ${a[0]-dx/n*w0*1.6} ${a[1]-dy/n*w0*1.6} ${a[0]+x*w0} ${a[1]+y*w0} Z`;
+   trait(d,sombre(col,.5),1.3);volume(d,col,Math.min(a[0],b[0])-w0,Math.max(a[0],b[0])+w0);
+   if(haut===8&&col===c){g.save();g.clip(new Path2D(d));for(let v=3;v<n+4;v+=6){const px=a[0]+dx/n*v,py=a[1]+dy/n*v;trait(`M ${px+x*9} ${py+y*9} L ${px-x*9} ${py-y*9}`,sombre(melF('#f2ece0'),k),2.2)}g.restore()}};
   seg(S,C,6.2,4.8,c);seg(C,M,4.8,3.2,court_m?p:c);
   if(manche&&!court_m){const u=.86;trait(`M ${C[0]+(M[0]-C[0])*u-1} ${C[1]+(M[1]-C[1])*u-3.6} l 2 7`,sombre(c,.35),1.8);trait(`M ${C[0]-3} ${C[1]-3} q 4 1 5 5`,sombre(c,.3),.8)}
-  trait(`M ${S[0]+2} ${S[1]-5} L ${C[0]+1} ${C[1]-4.4} L ${M[0]} ${M[1]-3}`,mel(court_m?p:c,reflet,.4),.8)};
+  };
  bras([8,-47+s],[25,-27],[38,-31],.3);
 
  /* ---- le torse ---- */
- const torse=`M -11 4 Q -14 -16 -10 -34 Q -8 ${-51+s} 3 ${-55+s} Q 12 ${-56+s} 17 ${-49+s} Q 20 ${-38+s} 16 -24 Q 13 -12 14 1 Q 2 7 -11 4 Z`;
+ const torse=`M -11 -2 Q -14 -16 -10 -34 Q -8 ${-51+s} 3 ${-55+s} Q 12 ${-56+s} 17 ${-49+s} Q 20 ${-38+s} 16 -24 Q 13 -14 14 -3 Q 2 1 -11 -2 Z`;
  volume(torse,haut===4?melF('#e8e4da'):veste,-13,20);
  g.save();g.clip(new Path2D(torse));
  if(haut===8)for(let y=-48;y<2;y+=7)trait(`M -16 ${y} q 16 4 36 -1`,melF('#f2ece0'),2.6);
@@ -63,8 +65,8 @@ function dessine(ctx,o){
  trait(`M 6 ${-52+s} Q 13 -38 11 -24 L 11 2`,sombre(veste,.32),.9);                      /* la fermeture */
  if([0,2,5,10,11,13,18].includes(haut))for(const y of[-41,-31,-21,-11])rond(13.4,y,.8,clair(veste,.45));
  trait(`M -6 -10 q 9 4 17 1 M -8 -28 q 6 5 4 13`,sombre(veste,.26),.8);
- trait(`M -11 3 Q 2 7 14 1`,sombre(veste,.4),2.6);                                        /* la taille */
- if(bas!==2&&bas!==4){trait('M -10 6 Q 2 9 13 4',melF('#3a281a'),2.4);forme('M 8 3.6 h 4 v 4 h -4 Z',melF('#c9a24a'))}
+ volume('M -11.5 -4 Q 2 -1 14.2 -5 Q 17 2 13 7.4 Q 0 9 -9 7 Q -14 3 -11.5 -4 Z',pant,-13,17);   /* le bassin */
+ if(bas!==2&&bas!==4){trait('M -11.2 -3 Q 2 0 14.2 -4',melF('#3a281a'),2.4);forme('M 8 -4.6 h 4 v 4 h -4 Z',melF('#c9a24a'))}
  trait(`M 12 ${-54+s} Q 19 ${-48+s} 18.4 -36 Q 16 -22 14 -8`,mel(veste,reflet,.5),1);
  if(haut===9)volume(`M -2 ${-57+s} Q -17 ${-55+s} -14 ${-42+s} Q -4 ${-40+s} 3 ${-52+s} Z`,veste,-16,4);
 
@@ -77,7 +79,7 @@ function dessine(ctx,o){
  const cheveuxBas=()=>{ /* ce qui tombe derrière la tête */
   if([4,5,6,7,14].includes(coif)){const l=coif===7?30:coif===6?22:coif===4?10:15;volume(`M -4 -11 Q -15 -8 -14 4 Q -15 ${l} -8 ${l+3} Q -1 ${l} 1 6 Z`,chev,-15,3);if(coif===14)trait(`M -11 2 q 4 4 0 8 q 4 4 0 8`,clair(chev,.18),.8)}
   if(coif===8)volume('M -9 -4 Q -21 -3 -18 14 Q -13 8 -12 4 Q -10 2 -8 2 Z',chev,-21,-7);
-  if(coif===9)for(const x of[-15,-6])volume(`M ${x} 0 q -8 4 -3 17 q 5 -5 6 -12 Z`,chev,x-9,x+4);
+  if(coif===9){volume('M -8 -4 Q -18 -4 -18 6 Q -18 14 -13 20 Q -11 12 -9 8 Q -6 2 -8 -4 Z',chev,-18,-6);trait('M -13.5 -2.5 L -8.5 2',melF('#c8402e'),2.4)}
   if(coif===10)rond(-12,-3,5.5,chev);if(coif===11)rond(-4,-14,6,chev);
   if(coif===12||coif===13)for(let i=0;i<7;i++){rond(-10-Math.sin(i)*1.2,3+i*4,3.4-i*.25,chev,2.6);if(coif===13)rond(-4-Math.sin(i)*1.2,6+i*4,2.8-i*.2,sombre(chev,.2),2.2)}
   if(coif===17)for(let i=0;i<9;i++)trait(`M ${-9+i*1.1} -5 q -6 ${8+i} -${3+i%3} ${16+i%4*4}`,i%2?chev:sombre(chev,.3),2.6);
@@ -144,13 +146,13 @@ function dessine(ctx,o){
  for(let i=1;i<9;i++){const u=i/9,x=B[0]+(A[0]-B[0])*u,y=B[1]+(A[1]-B[1])*u;rond(x+Math.sin(i*7)*1,y+Math.cos(i*5)*1.4,.55,melF('#8a6038'))}
  const M=u=>[B[0]+(A[0]-B[0])*u,B[1]+(A[1]-B[1])*u];
  const metal=(u,v,w)=>{const[x,y]=M(u),[a,b]=M(v);trait(`M ${x} ${y} L ${a} ${b}`,melF('#c4cad4'),w);trait(`M ${x} ${y-1.4} L ${a} ${b-1.4}`,'rgba(255,255,255,.5)',.6)};
- metal(.38,.66,6.4);metal(.97,1.02,6.8);
+ metal(.4,.64,5.6);
  trait(`M ${B[0]-2.6} ${B[1]+1.3} L ${B[0]+.6} ${B[1]-.4}`,'#14100e',7);
  /* le moulinet sous la main */
  const[mx,my]=M(.55);trait(`M ${mx} ${my+2} L ${mx+2} ${my+9}`,melF('#9aa0aa'),2.6);
- rond(mx+2.6,my+12,6.6,melF('#2a2e38'));rond(mx+2.6,my+12,5,melF('#c4cad4'));rond(mx+2.6,my+12,3.4,melF(corps[1]));rond(mx+2.6,my+12,1.3,'#e8ecf2');
- g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=.7;g.beginPath();g.arc(mx+2.6,my+12,5.8,-2.4,-.6);g.stroke();
- const a=mouline?t*16:.7,kx=mx+2.6+Math.cos(a)*8,ky=my+12+Math.sin(a)*8;trait(`M ${mx+2.6} ${my+12} L ${kx} ${ky}`,melF('#aab0ba'),1.6);rond(kx,ky,2.2,'#14100e');
+ rond(mx+2.6,my+12,5.6,melF('#2a2e38'));rond(mx+2.6,my+12,4.3,melF('#c4cad4'));rond(mx+2.6,my+12,2.9,melF(corps[1]));rond(mx+2.6,my+12,1.3,'#e8ecf2');
+ g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=.7;g.beginPath();g.arc(mx+2.6,my+12,5,-2.4,-.6);g.stroke();
+ const a=mouline?t*16:.7,kx=mx+2.6+Math.cos(a)*6.6,ky=my+12+Math.sin(a)*6.6;trait(`M ${mx+2.6} ${my+12} L ${kx} ${ky}`,melF('#aab0ba'),1.6);rond(kx,ky,2.2,'#14100e');
 
  }
  /* ---- la main de derrière se referme sur la poignée ---- */
