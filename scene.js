@@ -23,25 +23,17 @@ function quelMoment(d){const h=d.getHours()+d.getMinutes()/60,c=Math.cos(2*Math.
 function regler(){const f=location.hash.slice(1),m=AMBIANCES[f]?f:quelMoment(new Date());if(m===moment)return false;moment=m;A=AMBIANCES[m];return true}
 let SX=262;
 /* quand on touche le décor : ce qui réagit, et depuis quand */
-const R_={chat:-9,mouettes:-9,corne:-9,eau:null,eteint:false};
+const R_={chat:-9,corne:-9};
 const bateauX=t=>(250+t*2.4)%640-178;
 function toucher(x,y,t){
  if(Math.abs(x-49)<22&&y>QY-56&&y<QY){R_.chat=t;return'chat'}
- if(x<46&&y>QY-112&&y<QY){R_.eteint=!R_.eteint;return'lampe'}
  const X=bateauX(t);if(lieu==='joliette'&&x>X&&x<X+184&&y>HZ-46&&y<HZ+22){R_.corne=t;return'cargo'}
- if(y<HZ-20){R_.mouettes=t;return'mouettes'}
- if(y>HZ+4){R_.eau={x,y,t};return'eau'}
  return''}
 function bulle(x,y,texte,a){g.globalAlpha=a;g.font='700 9px Oswald,sans-serif';g.textAlign='center';const w=g.measureText(texte).width+12;g.fillStyle='#fff4e2';g.beginPath();if(g.roundRect)g.roundRect(x-w/2,y-11,w,15,7);else g.rect(x-w/2,y-11,w,15);g.fill();P([[x-3,y+3.6],[x+3,y+3.6],[x-4,y+9]],'#fff4e2');g.fillStyle='#1c1008';g.fillText(texte,x,y);g.textAlign='left';g.globalAlpha=1}
 function reactions(t){
  let u=t-R_.chat;if(u>=0&&u<1.8)bulle(58,QY-52-Math.min(1,u*4)*5,u<.9?'Miaou !':'Et ma sardine ?',Math.min(1,(1.8-u)*3));
  u=t-R_.corne;if(u>=0&&u<2.2){const x=Math.max(34,Math.min(L-34,bateauX(t)+92));bulle(x,HZ-58,'TUUUUT !',Math.min(1,(2.2-u)*3));
   for(let i=0;i<6;i++){const v=u*.9-i*.13;if(v>0&&v<1){g.globalAlpha=.6*(1-v);rond(bateauX(t)+5-v*30,HZ-22-v*48,3+v*11,'#eef2f6')}}g.globalAlpha=1}
- const e=R_.eau;if(e){u=t-e.t;if(u>2)R_.eau=null;else if(u>=0){
-  for(let i=0;i<3;i++){const v=u*1.3-i*.22;if(v>0&&v<1){g.globalAlpha=.7*(1-v);g.strokeStyle=A.reflet;g.lineWidth=.9;g.beginPath();g.ellipse(e.x,e.y,4+v*30,(4+v*30)*.24,0,0,7);g.stroke()}}g.globalAlpha=1;
-  /* un poisson saute là où l'on a touché */
-  if(u<1){const px=e.x-16+u*32,py=e.y-Math.sin(u*Math.PI)*34;g.save();g.translate(px,py);g.rotate((u-.5)*2.4);g.fillStyle='#b8ccd8';g.beginPath();g.ellipse(0,0,8,3,0,0,7);g.fill();P([[-7,0],[-12,-3.6],[-12,3.6]],'#8aa4b8');g.fillStyle='#54708a';g.beginPath();g.ellipse(1,-1.2,6,1.4,0,0,7);g.fill();rond(4.6,-.6,.8,'#0b0d14');g.restore();
-   for(let i=0;i<5;i++)if(u<.3||u>.75)rond(e.x+(u<.3?-16:16)+(i-2)*3,e.y-Math.abs(Math.sin(i*2.1))*7,.9,'#eef6fa')}}}
 }
 const GRUES=[[212,150,'#3a3444',0],[286,196,'#111521',1]];
 /* la couleur d'une chose au loin : la sienne, noyée dans la lumière du moment */
@@ -119,8 +111,7 @@ function quaiProche(){
 /* ce qui vit sur le quai : la flamme du réverbère et le chat qui attend sa part */
 function vieQuai(t){
  const lum=moment==='jour',u=t-R_.chat,saut=u>=0&&u<.5?Math.sin(u*2*Math.PI)*9:0;
- if(R_.eteint){rond(29,QY-91,3,'#1a1c24')}
- else if(!lum){g.globalAlpha=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);halo(29,QY-91,moment==='nuit'?78:52,'rgba(255,196,110,.42)');g.globalAlpha=1;rond(29,QY-91,2.2,'#fff4d6');
+ if(!lum){g.globalAlpha=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);halo(29,QY-91,moment==='nuit'?78:52,'rgba(255,196,110,.42)');g.globalAlpha=1;rond(29,QY-91,2.2,'#fff4d6');
   g.save();g.translate(32,QY+1);g.scale(1,.16);halo(0,0,62,'rgba(255,196,110,.5)');g.restore()}
  const poil=mel('#d08a48','#14101c',lum?.05:moment==='nuit'?.62:.4),clair_=mel(poil,'#ffffff',.3),fonce_=mel(poil,'#000000',.35),x=48,y=QY-19-saut,q=Math.sin(t*(saut?14:1.4)),ov=(a,b,c,d,col,rot)=>{g.fillStyle=col;g.beginPath();g.ellipse(a,b,c,d,rot||0,0,7);g.fill()};
  g.strokeStyle=poil;g.lineWidth=3.2;g.lineCap='round';g.beginPath();g.moveTo(x-7,y-3);g.bezierCurveTo(x-16,y-1,x-18-q*2,y+6,x-13-q*4,y+11);g.stroke();
@@ -203,9 +194,8 @@ function oiseau(x,y,e,t,n){const phase=t*(5.2+n%3*.6)+n*2.1,plane=Math.max(0,Mat
  g.fillStyle=corps;g.beginPath();g.ellipse(.4,.4,3.4,1.35,0,0,7);g.fill();rond(3.5,-.2,1.05,corps);T([[4.4,-.1],[5.8,.2]],'#e8a040',.6);P([[-2.6,0],[-5.6,-.5],[-5.2,1.4],[-2.4,1.2]],corps);
  g.restore()}
 function oiseaux(t){if(moment==='nuit')return;
- const u=t-R_.mouettes,peur=u>=0&&u<5?Math.sin(u/5*Math.PI):0;
  for(const[v,dx,h,e,n]of[[11,40,.42,1,0],[9.4,190,.49,.72,1],[13,300,.37,.85,2],[7,110,.6,.5,3],[7,121,.617,.42,4],[7,97,.622,.4,5]]){
-  oiseau((t*v+dx)%(L+80)-40+peur*(n%2?70:-70),HZ*h+Math.sin(t*.5+n*1.3)*7-peur*HZ*(.2+n*.03),e,peur?t*2.2:t,n)}}
+  oiseau((t*v+dx)%(L+80)-40,HZ*h+Math.sin(t*.5+n*1.3)*7,e,t,n)}}
 /* le fil de pêche : fin, qui pend un peu, avec un éclat qui glisse dessus */
 function fil(x0,y0,x1,y1,creux,cx,alerte,t){
  const mx=(x0+x1)/2+cx,my=(y0+y1)/2+creux,pt=u=>[(1-u)*(1-u)*x0+2*u*(1-u)*mx+u*u*x1,(1-u)*(1-u)*y0+2*u*(1-u)*my+u*u*y1],base=alerte?'255,110,90':'255,232,204';
