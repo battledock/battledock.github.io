@@ -157,7 +157,7 @@ function turboter(){if(reserve<1||etat!=='menu')return;reserve=0;turbo=1.5;secou
 function naviguer(dt){
   let veut=null,gaz=0;
   if(etat==='menu'){
-    if(manche&&manche.actif){const dx=manche.x-manche.ox,dy=manche.y-manche.oy,d=Math.hypot(dx,dy);if(d>6){veut=Math.atan2(dx,-dy);gaz=Math.min(1,d/52)}}
+    if(manche&&manche.actif){const dx=manche.x-manche.ox,dy=manche.y-manche.oy,d=Math.hypot(dx,dy);if(d>6){if(vueLarge()){veut=boat.a+borne(dx/52,-1,1)*1.1;gaz=borne(Math.max(-dy/52,Math.abs(dx)/52*.4),0,1)}else{veut=Math.atan2(dx,-dy);gaz=Math.min(1,d/52)}}}
     else if(cap){const dx=cap.x-boat.x,dy=cap.y-boat.y,d=Math.hypot(dx,dy);
       if(d<22){cap=null;if(dest){const o=dest;dest=null;boat.v=boat.vx=boat.vy=0;vibre(30);o.fait()}}
       else{veut=Math.atan2(dx,-dy);gaz=Math.min(1,.2+d/190)}}
@@ -303,6 +303,8 @@ function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   if(etat==='fiche'&&document.getElementById('fiche').classList.contains('page'))return;   /* un écran couvre tout : inutile de peindre la mer */
   const s=ms/1000;if(document.body.dataset.lieu==='port'){if(Ville.ouverte)Ville.dessin(s,dt);return}naviguer(dt);majBancs();cadrer(dt,ms);const[vx,vy,z]=vue();
+  const large=vueLarge();document.getElementById('menu').classList.toggle('large',large);
+  if(large){if(intro!==null)finIntro();Large.dessin(s,dt);dessinMouette(s);return}
   g.setTransform(K*z,0,0,K*z,-vx*K*z,-vy*K*z);
   eau(s,vx,vy,z);faune(s);
   const voit=(o)=>o.x+o.iw/2>vx&&o.x-o.iw/2<vx+390/z&&o.y+o.ih/2>vy&&o.y-o.ih/2<vy+VH/z;
@@ -322,11 +324,15 @@ function dessin(ms){
   if(etat==='menu'&&intro===null){let d=g.createLinearGradient(0,0,0,210);d.addColorStop(0,'rgba(5,12,24,.78)');d.addColorStop(1,'rgba(5,12,24,0)');g.fillStyle=d;g.fillRect(0,0,390,210);
     d=g.createLinearGradient(0,VH-230,0,VH);d.addColorStop(0,'rgba(5,12,24,0)');d.addColorStop(.55,'rgba(5,12,24,.66)');d.addColorStop(1,'rgba(5,12,24,.92)');g.fillStyle=d;g.fillRect(0,VH-230,390,230);
     etiquettes(vx,vy,z);if(!plan)reperes(s,vx,vy,z);minicarte(vx,vy,z)}
-  if(etat==='mouette'&&mouette){const a=Math.min(1,(t-mouette.debut)/(mouette.fin-mouette.debut)),mx=430-a*210,my=VH*.24+a*VH*.28+Math.sin(s*9)*6,b=Math.sin(s*14)*14;
-    mouette.x=mx;mouette.y=my;g.fillStyle='#f1ece4';g.beginPath();g.moveTo(mx-28,my-b);g.quadraticCurveTo(mx-11,my-11,mx,my-2);g.quadraticCurveTo(mx+11,my-11,mx+28,my-b);g.quadraticCurveTo(mx+10,my,mx+3,my+7);g.lineTo(mx-4,my+7);g.quadraticCurveTo(mx-10,my,mx-28,my-b);g.fill();poly(g,[[mx-4,my+2],[mx-14,my+6],[mx-4,my+7]],'#eaa764')}
+  dessinMouette(s);
 }
 
+function dessinMouette(s){g.setTransform(K,0,0,K,0,0);
+  if(etat==='mouette'&&mouette){const a=Math.min(1,(t-mouette.debut)/(mouette.fin-mouette.debut)),mx=430-a*210,my=VH*.24+a*VH*.28+Math.sin(s*9)*6,b=Math.sin(s*14)*14;
+    mouette.x=mx;mouette.y=my;g.fillStyle='#f1ece4';g.beginPath();g.moveTo(mx-28,my-b);g.quadraticCurveTo(mx-11,my-11,mx,my-2);g.quadraticCurveTo(mx+11,my-11,mx+28,my-b);g.quadraticCurveTo(mx+10,my,mx+3,my+7);g.lineTo(mx-4,my+7);g.quadraticCurveTo(mx-10,my,mx-28,my-b);g.fill();poly(g,[[mx-4,my+2],[mx-14,my+6],[mx-4,my+7]],'#eaa764')}}
+
 /* ---------- le doigt ---------- */
+const vueLarge=()=>typeof Large!=='undefined'&&Large.actif;
 const enScene=e=>({x:e.clientX*390/innerWidth,y:e.clientY*390/innerWidth});
 const enMonde=p=>{const[vx,vy,z]=vue();return{x:vx+p.x/z,y:vy+p.y/z}};
 function aller(o){dest=o;cap={x:o.quai[0],y:o.quai[1]};plan=false;dire('Cap sur '+o.nom.split(' · ')[0].toLowerCase().replace(/(^| )\S/g,c=>c.toUpperCase()),1600)}
@@ -334,10 +340,12 @@ cv.addEventListener('pointerdown',e=>{
   if(intro!==null){finIntro();cam.z=1;cam.x=boat.x;cam.y=boat.y+35;return}
   cv.setPointerCapture(e.pointerId);const p=enScene(e);
   if(Ville.ouverte){Ville.appui(e,p);return}
-  if(etat==='menu'){const m=mini(),u=boutonTurbo();if(p.x>m.x-8&&p.x<m.x+m.w+8&&p.y>m.y-8&&p.y<m.y+m.h+20){plan=!plan;return}
+  if(etat==='menu'&&vueLarge()){if(!manche)manche={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,actif:false}}
+  else if(etat==='menu'){const m=mini(),u=boutonTurbo();if(p.x>m.x-8&&p.x<m.x+m.w+8&&p.y>m.y-8&&p.y<m.y+m.h+20){plan=!plan;return}
     if(!plan&&Math.hypot(p.x-u.x,p.y-u.y)<u.r+12){turboter();return}
     const q=quaiProche(),b=pastilleQuai();if(!plan&&q&&boat.v<90&&Math.abs(p.x-b.x)<b.w/2+8&&Math.abs(p.y-b.y)<b.h/2+8){cap=null;dest=null;boat.v=boat.vx=boat.vy=0;vibre(30);q.fait();return}
     if(!manche)manche={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,actif:false}}
+  else if(etat==='pret'&&vueLarge()){vise=Large.viser(p.x,p.y);ecran('lance');vol=0;dire('')}
   else if(etat==='pret'){const w=enMonde(p);let dx=w.x-boat.x,dy=w.y-boat.y,d=Math.hypot(dx,dy)||1;const n=borne(d,75,150);vise={x:boat.x+dx/d*n,y:boat.y+dy/d*n};ecran('lance');vol=0;dire('')}
   else if(etat==='attente'){pret();dire('Ligne remontée',1500)}
   else if(etat==='mord'){sprite(sauteur,poisson,true);combattre();parti=p}
@@ -355,10 +363,13 @@ cv.addEventListener('pointermove',e=>{const p=enScene(e);
 function lacher(e,annule){
   if(Ville.ouverte){Ville.lache(e,annule);return}
   if(manche&&e.pointerId===manche.id){const m=manche;manche=null;
-    if(!annule&&!m.actif&&etat==='menu'){const p={x:m.ox,y:m.oy},w=enMonde(p),o=ILES.find(o=>o.et&&p.x>o.et[0]&&p.x<o.et[0]+o.et[2]&&p.y>o.et[1]&&p.y<o.et[1]+o.et[3])||ILES.find(o=>Math.hypot((w.x-o.x)/(o.rx*1.1),(w.y-o.y)/(o.ry*1.1))<1);
+    if(!annule&&!m.actif&&etat==='menu'&&vueLarge()){if(!Large.toucher(m.ox,m.oy)&&m.oy>Large.horizon()+12){const w=Large.monde(m.ox,m.oy);dest=null;cap={x:borne(w.x,30,MW-30),y:borne(w.y,40,MH-30)}}}
+    else if(!annule&&!m.actif&&etat==='menu'){const p={x:m.ox,y:m.oy},w=enMonde(p),o=ILES.find(o=>o.et&&p.x>o.et[0]&&p.x<o.et[0]+o.et[2]&&p.y>o.et[1]&&p.y<o.et[1]+o.et[3])||ILES.find(o=>Math.hypot((w.x-o.x)/(o.rx*1.1),(w.y-o.y)/(o.ry*1.1))<1);
       if(o)aller(o);else{dest=null;cap={x:borne(w.x,30,MW-30),y:borne(w.y,40,MH-30)};plan=false}}
     return}
   tient=false;parti=null}
+/* sans ça, le « clic » que le téléphone ajoute après le doigt tombe sur le bouton qui vient d'apparaître dessous */
+cv.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('pointerup',e=>lacher(e));cv.addEventListener('pointercancel',e=>lacher(e,true));
 addEventListener('contextmenu',e=>e.preventDefault());
 window.Mer={moi(a){av=apparence(a)},boat,ILES,aller,bancs};
