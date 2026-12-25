@@ -1,5 +1,5 @@
 /* Le personnage debout : le même dessin que le pêcheur de la personnalisation (tête, torse, bras, chaussures),
-   avec des jambes qui marchent. Fichier à part : pecheur.js n'est pas modifié. */
+   avec un squelette animé. Fichier à part : pecheur.js n'est pas modifié. */
 const Bonhomme=(()=>{
 let g;
 const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
@@ -13,13 +13,51 @@ function volume(d,c,x0,x1,lisere){const p=new Path2D(d),gr=g.createLinearGradien
  if(lisere){g.save();g.clip(p);g.translate(-1.1,.5);g.globalAlpha=.55;g.strokeStyle=lisere;g.lineWidth=1.3;g.stroke(new Path2D(lisere===1?'':d.split('Z')[0]));g.restore()}}
 
 
-const PIED=4,L1=29,L2=27,SOL=62,K=3,CADRE=[-52,-100,116,170],N=24,CACHE=new Map();
-/* une image de la marche, vue vers la droite */
-function pose(perso,phase,marche,course,t){
+const PIED=4,L1=29,L2=27,SOL=62,CHEV=SOL-13,CADRE=[-70,-138,152,212],N=24,CACHE=new Map();
+/* longueur d'un cycle (deux pas) : le pied posé avance exactement comme le sol, il ne glisse pas */
+const PAS={marche:{S:52,d:.6,h:10},course:{S:62,d:.36,h:24}};
+const mix=(a,b,k)=>a+(b-a)*k,doux=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+const cycle=course=>mix(PAS.marche.S/PAS.marche.d,PAS.course.S/PAS.course.d,course);
+const DUREES={salut:2.2,joie:1.15,danse:3.2,montre:2.6,etire:2.8,gratte:2.4,regarde:3,poches:3.4};
+/* la jambe : on pose le pied, le genou se déduit */
+function jambeIK(hx,hy,fx,fy){const dx=fx-hx,dy=fy-hy,d=Math.min(Math.hypot(dx,dy),L1+L2-.05)||1,a=Math.atan2(dx,dy),q=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))));
+  const ge=[hx+Math.sin(a+q)*L1,hy+Math.cos(a+q)*L1],b=Math.atan2(fx-ge[0],fy-ge[1]);return{h:[hx,hy],ge,pi:[ge[0]+Math.sin(b)*L2,ge[1]+Math.cos(b)*L2]}}
+function calculer(o){
+  const{phase,marche,course,t}=o,u=phase/(Math.PI*2),S=mix(PAS.marche.S,PAS.course.S,course),d=mix(PAS.marche.d,PAS.course.d,course),H=mix(PAS.marche.h,PAS.course.h,course);
+  const pied=(dec,repos)=>{const v=(((u+dec)%1)+1)%1;let x,y=0,r=0;
+    if(v<d){const k=v/d;x=S/2-S*k;r=k<.18?-.28*(1-k/.18):k>.68?.62*Math.pow((k-.68)/.32,2):0;y=-Math.max(0,r)*11}
+    else{const k=(v-d)/(1-d);x=-S/2+S*(course>.5?doux(k):.5-.5*Math.cos(Math.PI*k));y=-Math.sin(Math.PI*Math.pow(k,.8))*H-(1-k)*(1-k)*6.8;r=mix(.62+course*.35,-.28,doux(k*1.15))}
+    return{x:mix(repos,x,marche),y:y*marche,r:r*marche}};
+  const creux=56-Math.sqrt(56*56-(PAS.marche.S/2)**2),souffle=Math.sin(t*2.1)*(1-marche);
+  const hyM=CHEV-55.6+creux*(1+Math.cos(u*Math.PI*4))/2,hyC=CHEV-50.5-7*Math.max(0,-Math.cos((u*2-d)*Math.PI*2));
+  const P={hx:2,hy:mix(CHEV-55.9,mix(hyM,hyC,course),marche)+souffle*.35,penche:(.03*marche+.15*course)+(o.elan||0),tete:0,teteY:0,souffle,ecrase:0,saut:0,yeux:o.cligne?0:1,
+    loin:pied(.5,6),pres:pied(0,-3),bras:[],tourne:0};
+  const amp=mix(.42,.9,course)*marche,coude=mix(.22,1.35,course);
+  for(const dec of[.5,0]){const w=(u+dec)*Math.PI*2,a=-Math.cos(w)*amp+course*.12;P.bras.push([a+(1-marche)*(.02+souffle*.012),a+mix(.16,coude,marche)+Math.max(0,-Math.cos(w-.7))*amp*.55])}
+  P.tete=marche*(-.02-course*.07)+Math.sin(u*Math.PI*4-.9)*.022*marche+souffle*.008;P.teteY=-Math.cos(u*Math.PI*4-.8)*(.5+course)*marche;
+  if(o.geste)gestes(P,o.geste,o.gt);
+  return P}
+/* les gestes : chacun entre et sort en douceur */
+function gestes(P,nom,t){
+  const D=DUREES[nom];if(!D||t>D)return;const k=doux(Math.min(t/.38,(D-t)/.38)),[L,R]=P.bras;
+  const vers=(b,a,c,kk=k)=>{b[0]=mix(b[0],a,kk);b[1]=mix(b[1],c,kk)};
+  if(nom==='salut'){vers(R,2.05,2.95+Math.sin(t*11)*.42);P.tete-=.07*k;P.hy+=Math.abs(Math.sin(t*5.5))*.8*k;P.sourire=k}
+  else if(nom==='montre'){vers(R,.34,2.05);vers(L,.12,.9,k*.6);P.tete+=.24*k;P.penche+=.04*k}
+  else if(nom==='etire'){const m=Math.sin(t*3)*.08;vers(R,3.2+m,3.32+m);vers(L,2.8+m,3.1+m);P.penche-=.13*k;P.tete-=.18*k;P.hy-=1.5*k;P.pres.r+=.2*k;if(t>.8&&t<2)P.yeux=0}
+  else if(nom==='gratte'){vers(R,2.75,4.15+Math.sin(t*17)*.12);P.tete+=.11*k;P.penche+=.03*k}
+  else if(nom==='regarde'){const g=Math.sin(t*2.2);P.tourne=k*(g<0?doux(-g*3):0);P.tete+=(g>0?-.2*doux(g*2):.05)*k;vers(R,.75,2.9,k*(g>0?doux(g*2):0))}
+  else if(nom==='poches'){vers(R,-.18,.62);vers(L,-.12,.7);const b=Math.sin(t*3.4);P.pres.r+=Math.max(0,b)*.3*k;P.loin.r+=Math.max(0,b)*.3*k;P.hy-=Math.max(0,b)*3.2*k;P.pres.y-=Math.max(0,b)*3*k;P.loin.y-=Math.max(0,b)*3*k;P.tete-=.05*k}
+  else if(nom==='joie'){const acc=t<.22?doux(t/.22):t<.32?1-doux((t-.22)/.1):0,v=(t-.28)/.56,air=v>0&&v<1?4*v*(1-v):0,choc=t>.84?Math.sin(doux((t-.84)/.31)*Math.PI):0;
+    P.saut=air*30;P.hy+=acc*13+choc*9;P.pres.y-=air*15;P.loin.y-=air*9;P.pres.x+=air*7;P.loin.x-=air*9;P.pres.r+=air*.5;P.loin.r+=air*.7;P.penche+=acc*.2+choc*.14;
+    const bk=doux(Math.min(1,Math.max(0,(t-.18)/.18)))*doux((D-t)/.28);vers(R,mix(-.6,3.15,doux((t-.18)/.2)),mix(.1,3.25,doux((t-.18)/.22)),Math.max(bk,acc));vers(L,mix(-.8,2.75,doux((t-.18)/.2)),mix(0,3,doux((t-.18)/.22)),Math.max(bk,acc));P.sourire=1;P.yeux=air>.5?0:P.yeux}
+  else if(nom==='danse'){const b=t*7.4,s=Math.sin(b),c=Math.cos(b);P.hy+=(3+Math.abs(c)*5)*k;P.hx+=s*5*k;P.penche+=s*.09*k;P.tete-=Math.sin(b-.5)*.13*k;
+    vers(R,1.25+s*.9,2.5+s*.7);vers(L,1.25-s*.9,2.5-s*.7);P.pres.y-=Math.max(0,s)*11*k;P.pres.r+=Math.max(0,s)*.5*k;P.loin.y-=Math.max(0,-s)*11*k;P.loin.r+=Math.max(0,-s)*.5*k;P.sourire=k}
+}
+function peindre(perso,P,course){
  const PAL=Perso.PALETTES,reflet='#ffd9a0',melF=c=>c;
  const coul=k=>{const v=perso[k];return typeof v==='string'?v:PAL[k][v]||PAL[k][0]};
  const veste=coul('veste'),pant=coul('pantalon'),chaus=coul('chaussures'),peau=coul('peau'),chev=coul('cheveux');
- const haut=perso.haut|0,bas=perso.bas|0,coif=perso.coiffe|0,barbe=perso.barbe|0,chap=perso.chapeau|0,s=marche?0:Math.sin(t)*.9;
+ const haut=perso.haut|0,bas=perso.bas|0,coif=perso.coiffe|0,barbe=perso.barbe|0,chap=perso.chapeau|0,s=P.souffle*.8,t=0;
  const manche=haut!==4,court_m=[1,13,14,15].includes(haut);
  const bras=(S,C,M,k)=>{const c=sombre(manche?veste:peau,k),p=sombre(peau,k);
   const seg=(a,b,w0,w1,col)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy),x=-dy/n,y=dx/n;
@@ -30,29 +68,28 @@ function pose(perso,phase,marche,course,t){
   if(manche&&!court_m){const u=.86;trait(`M ${C[0]+(M[0]-C[0])*u-1} ${C[1]+(M[1]-C[1])*u-3.6} l 2 7`,sombre(c,.35),1.8);trait(`M ${C[0]-3} ${C[1]-3} q 4 1 5 5`,sombre(c,.3),.8)}
   };
 
- /* les jambes : cuisse, genou, tibia ; le pied le plus bas touche toujours le sol */
- const A=(.46+course*.3)*marche,B=(.85+course*.75)*marche;
- const calc=(k,hx)=>{const f=phase+k,th=A*Math.sin(f),pli=B*Math.pow(Math.max(0,Math.cos(f)),1.5)+.05,h=[hx,2],ge=[h[0]+Math.sin(th)*L1,h[1]+Math.cos(th)*L1],a=th-pli;return{h,ge,pi:[ge[0]+Math.sin(a)*L2,ge[1]+Math.cos(a)*L2],a}};
- const loin=calc(Math.PI,5),pres=calc(0,-1),dy=SOL-13-Math.max(loin.pi[1],pres.pi[1])-course*Math.max(0,Math.cos(phase*2))*5;
  const os=(a,b,w0,w1,col)=>{const dx=b[0]-a[0],ey=b[1]-a[1],n=Math.hypot(dx,ey)||1,x=-ey/n,y=dx/n;
-  const d=`M ${a[0]+x*w0} ${a[1]+y*w0} L ${b[0]+x*w1} ${b[1]+y*w1} Q ${b[0]+dx/n*w1*1.5} ${b[1]+ey/n*w1*1.5} ${b[0]-x*w1} ${b[1]-y*w1} L ${a[0]-x*w0} ${a[1]-y*w0} Q ${a[0]-dx/n*w0*1.5} ${a[1]-ey/n*w0*1.5} ${a[0]+x*w0} ${a[1]+y*w0} Z`;
+  const d=`M ${a[0]+x*w0} ${a[1]+y*w0} Q ${a[0]+dx*.3+x*w0*1.08} ${a[1]+ey*.3+y*w0*1.08} ${b[0]+x*w1} ${b[1]+y*w1} Q ${b[0]+dx/n*w1*1.4} ${b[1]+ey/n*w1*1.4} ${b[0]-x*w1} ${b[1]-y*w1} Q ${a[0]+dx*.3-x*w0*1.08} ${a[1]+ey*.3-y*w0*1.08} ${a[0]-x*w0} ${a[1]-y*w0} Q ${a[0]-dx/n*w0*1.2} ${a[1]-ey/n*w0*1.2} ${a[0]+x*w0} ${a[1]+y*w0} Z`;
   trait(d,sombre(col,.5),1.3);volume(d,col,Math.min(a[0],b[0])-w0,Math.max(a[0],b[0])+w0)};
- const jambe=(j,k)=>{const c=sombre(pant,k),court=bas===1||bas===5,jupe=bas===2||bas===4,pe=sombre(peau,k);
-  os(j.ge,j.pi,6,4.3,court||jupe?pe:c);
-  if(!jupe){os(j.h,j.ge,8,6,c);if(!court)rond(j.ge[0],j.ge[1],5.6,c)}else os(j.h,j.ge,6.5,5.5,pe);
-  g.save();g.translate(j.pi[0],j.pi[1]);g.rotate(-j.a*.45);g.translate(-46.75,-37);const dx=0,dy=0;
+ const jambe=(f,hx,k)=>{const j=jambeIK(hx,P.hy,hx+f.x,CHEV+f.y),c=sombre(pant,k),court=bas===1||bas===5,jupe=bas===2||bas===4,pe=sombre(peau,k);
+  os(j.ge,j.pi,6,4.2,court||jupe?pe:c);
+  if(!jupe){os(j.h,j.ge,8.4,5.9,c);if(!court){rond(j.ge[0],j.ge[1],5.3,sombre(c,.06));os(j.ge,[mix(j.ge[0],j.pi[0],.86),mix(j.ge[1],j.pi[1],.86)],5.8,4.6,c)}}else os(j.h,j.ge,6.5,5.4,pe);
+  g.save();g.translate(j.pi[0],j.pi[1]);g.rotate(f.r);g.translate(-46.75,-37);const dx=0,dy=0;
   const ch=sombre(chaus,k),haute=[0,4,5,7].includes(perso.souliers|0);
   volume(`M ${43+dx} ${(haute?31:36)+dy} L ${50.5+dx} ${(haute?31:35)+dy} Q ${51+dx} ${39+dy} ${56+dx} ${40+dy} Q ${64+dx} ${42+dy} ${63+dx} ${47+dy} L ${42+dx} ${47+dy} Q ${41+dx} ${42+dy} ${43+dx} ${36+dy} Z`,ch,42+dx,64+dx);
   forme(`M ${42+dx} ${46+dy} L ${63+dx} ${46+dy} Q ${63+dx} ${50+dy} ${59+dx} ${50+dy} L ${43+dx} ${50+dy} Z`,perso.souliers===1?melF('#e8e4da'):'#0b0806');
   trait(`M ${50+dx} ${39+dy} l -3 2 M ${53+dx} ${41+dy} l -3 2`,clair(ch,.35),.8);trait(`M ${55+dx} ${41+dy} q 6 1 7 5`,mel(ch,reflet,.4),.9);
   forme('M 42 46 L 63 46 Q 63 50 59 50 L 43 50 Z',perso.souliers===1?'#e8e4da':'#0b0806');
-  g.restore()};
- const balance=(k,S,dos)=>{const f=phase+k,a=-Math.sin(f)*(.42+course*.45)*marche+course*.15,b=a+.22+course*1.15+Math.max(0,a)*.35,C=[S[0]+Math.sin(a)*21,S[1]+Math.cos(a)*21],M=[C[0]+Math.sin(b)*19,C[1]+Math.cos(b)*19];
-  bras(S,C,M,dos);const p=sombre(peau,dos);rond(M[0]+Math.sin(b)*2.5,M[1]+Math.cos(b)*2.5,3.9,sombre(p,.45),4.5);rond(M[0]+Math.sin(b)*2.5,M[1]+Math.cos(b)*2.5,3.2,p,3.8);rond(M[0]+Math.sin(b)*1+2.2,M[1]+Math.cos(b),1.5,p,2.2)};
- g.save();g.translate(0,dy);
- balance(0,[8,-45+s],.3);
- jambe(loin,.3);
- g.save();g.rotate(course*.16);
+  g.restore();return j};
+ /* le bras : deux angles (0 vers le bas, positif vers l'avant), et une main */
+ const balance=(i,S,dos)=>{const[a,b]=P.bras[i],C=[S[0]+Math.sin(a)*21,S[1]+Math.cos(a)*21],M=[C[0]+Math.sin(b)*19,C[1]+Math.cos(b)*19];
+  bras(S,C,M,dos);const p=sombre(peau,dos);g.save();g.translate(M[0],M[1]);g.rotate(-b);rond(0,3.2,3.9,sombre(p,.45),4.9);rond(0,3.2,3.2,p,4.2);
+  trait('M 2.2 1 Q 5 2.6 3.6 5.4',sombre(p,.42),3.2);trait('M 2.2 1 Q 5 2.6 3.6 5.4',p,2);trait('M -1.6 4.6 l .4 2.4 M .4 5 l .2 2.2',sombre(p,.3),.5);g.restore()};
+ const buste=f=>{g.save();g.translate(P.hx,P.hy-2);g.rotate(P.penche);f();g.restore()};
+ g.save();g.translate(0,-P.saut);
+ buste(()=>balance(0,[8,-45+s],.3));
+ jambe(P.loin,P.hx+3,.3);
+ buste(()=>{
  const torse=`M -11 -2 Q -14 -16 -10 -34 Q -8 ${-51+s} 3 ${-55+s} Q 12 ${-56+s} 17 ${-49+s} Q 20 ${-38+s} 16 -24 Q 13 -14 14 -3 Q 2 1 -11 -2 Z`;
  volume(torse,haut===4?melF('#e8e4da'):veste,-13,20);
  g.save();g.clip(new Path2D(torse));
@@ -71,9 +108,11 @@ function pose(perso,phase,marche,course,t){
 
  if(haut===3){trait(`M 2 ${-54+s} Q 10 ${-48+s} 16 ${-52+s}`,sombre(veste,.3),3.4);for(let x=-9;x<14;x+=3)trait(`M ${x} -1 l 0 4`,sombre(veste,.28),.8)}
 
- g.restore();
- jambe(pres,0);
- g.save();g.rotate(course*.16);
+ });
+ jambe(P.pres,P.hx-2,0);
+ buste(()=>{
+  g.save();g.translate(9,-57);g.rotate(P.tete);g.translate(-9,57+P.teteY);
+  if(P.tourne>.5){g.translate(18,0);g.scale(-1,1)}
  g.save();g.translate(9,-70+s);
  const cheveuxBas=()=>{ /* ce qui tombe derrière la tête */
   if([4,5,6,7,14].includes(coif)){const l=coif===7?30:coif===6?22:coif===4?10:15;volume(`M -4 -11 Q -15 -8 -14 4 Q -15 ${l} -8 ${l+3} Q -1 ${l} 1 6 Z`,chev,-15,3);if(coif===14)trait(`M -11 2 q 4 4 0 8 q 4 4 0 8`,clair(chev,.18),.8)}
@@ -129,22 +168,32 @@ function pose(perso,phase,marche,course,t){
  if(haut!==4&&haut!==9&&haut!==3&&haut!==1&&haut!==8){volume(`M 2 ${-56+s} L 16 ${-53+s} L 12 ${-48+s} L 5 ${-51+s} Z`,clair(veste,.08),2,16);if(haut===2||haut===11||haut===13)forme(`M 9 ${-53+s} L 17 ${-52+s} L 13 ${-44+s} Z`,clair(veste,.22))}
 
 
- balance(Math.PI,[1,-44+s],0);
- g.restore();g.restore();
+  /* paupières et sourire */
+  g.save();g.translate(9,-70+s);
+  if(!P.yeux){rond(7.4,-.9,1.9,peau,1.7);trait('M 5.8 -.5 q 1.6 1 3.3 -.1','#2a1a14',.8)}
+  if(P.sourire>.5){forme('M 7.4 7 Q 9.4 9.8 11 7 Z','#5a2620');trait('M 7.6 7.3 L 10.8 7.3','#fff4ea',.7)}
+  g.restore();g.restore();
+  balance(1,[1,-44+s],0);
+ });
+ g.restore();
 }
-function image(perso,cle,i,marche,course){
- let jeu=CACHE.get(cle);if(!jeu){if(CACHE.size>40)CACHE.clear();CACHE.set(cle,jeu={})}
- const nom=i+'|'+marche+'|'+course;let c=jeu[nom];
- if(!c){c=jeu[nom]=document.createElement('canvas');c.width=CADRE[2]*PIED/2;c.height=CADRE[3]*PIED/2;g=c.getContext('2d');g.scale(PIED/2,PIED/2);g.translate(-CADRE[0],-CADRE[1]);
-  pose(perso,marche?i/N*Math.PI*2:0,marche,course,marche?0:i/N*Math.PI*2)}
+function image(perso,cle,i){
+ let jeu=CACHE.get(cle);if(!jeu){if(CACHE.size>12)CACHE.clear();CACHE.set(cle,jeu=[])}
+ let c=jeu[i];
+ if(!c){const q=1.1;c=jeu[i]=document.createElement('canvas');c.width=CADRE[2]*q;c.height=CADRE[3]*q;const avant=g;g=c.getContext('2d');g.scale(q,q);g.translate(-CADRE[0],-CADRE[1]);
+  peindre(perso,calculer({phase:i/N*Math.PI*2,marche:1,course:0,t:0}),0);g=avant}
  return c;
 }
-/* (x,y) : sous les pieds. face : 1 vers la droite, -1 vers la gauche */
+/* (x,y) : sous les pieds. face va de -1 (gauche) à 1 (droite) : entre les deux, il se retourne */
 function dessiner(c,x,y,o){
- const perso=o.perso,cle=JSON.stringify(perso),marche=o.marche>.6?1:o.marche>.2?.5:0,course=marche&&o.course>.5?1:0;
- const i=marche?((Math.round(o.phase/(Math.PI*2)*N)%N)+N)%N:((Math.floor(o.t*2.2/(Math.PI*2)*N)%N)+N)%N,u=o.e/K;
- c.fillStyle='rgba(50,22,66,.3)';c.beginPath();c.ellipse(x+2,y+.5,11*o.e,4.2*o.e,0,0,7);c.fill();
- c.save();c.translate(x,y);c.scale(o.face<0?-u:u,u);
- c.drawImage(image(perso,cle,i,marche,course),CADRE[0]-4,CADRE[1]-SOL,CADRE[2],CADRE[3]);c.restore();
+ const u=o.e/3,face=o.face||1,sx=(face<0?-1:1)*Math.max(.16,Math.abs(face));
+ const P=o.cache&&!o.geste?null:calculer(o),saut=P?P.saut:0,om=1-saut/70;
+ c.fillStyle=`rgba(50,22,66,${.3*om})`;c.beginPath();c.ellipse(x+2*o.e,y+.5,11.5*o.e*om,4.2*o.e*om,0,0,7);c.fill();
+ c.save();c.translate(x,y);c.scale(u*sx,u);c.translate(-4,-SOL);
+ if(P){g=c;peindre(o.perso,P,o.course)}
+ else{const i=((Math.round(o.phase/(Math.PI*2)*N)%N)+N)%N;c.drawImage(image(o.perso,JSON.stringify(o.perso),i),CADRE[0],CADRE[1],CADRE[2],CADRE[3])}
+ c.restore();
 }
-return{dessiner}})();
+/* combien la phase avance pour une distance parcourue à l'écran */
+const avance=(dist,course,e)=>dist/(cycle(course)*e/3)*Math.PI*2;
+return{dessiner,avance,DUREES}})();
