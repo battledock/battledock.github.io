@@ -303,7 +303,8 @@ function minicarte(vx,vy,z){const m=mini(),k=m.w/MW;if(plan){bar(g,m.x,m.y-6,m.w
 function dessin(ms){
   requestAnimationFrame(dessin);const dt=Math.min(.05,(ms-t)/1000||0);t=ms;maj(dt);
   if(etat==='fiche'&&document.getElementById('fiche').classList.contains('page'))return;   /* un écran couvre tout : inutile de peindre la mer */
-  const s=ms/1000;if(document.body.dataset.lieu==='port'){if(Ville.ouverte)Ville.dessin(s,dt);return}naviguer(dt);majBancs();cadrer(dt,ms);const[vx,vy,z]=vue();
+  const s=ms/1000;if(document.body.dataset.lieu==='port'){if(Ville.ouverte)Ville.dessin(s,dt);return}if(window.Haut)return;   /* la mer est dessinée par haut.js */
+  naviguer(dt);majBancs();cadrer(dt,ms);const[vx,vy,z]=vue();
   const large=vueLarge();document.getElementById('menu').classList.toggle('large',large);
   if(large){if(intro!==null)finIntro();Large.dessin(s,dt);dessinMouette(s);return}
   g.setTransform(K*z,0,0,K*z,-vx*K*z,-vy*K*z);
