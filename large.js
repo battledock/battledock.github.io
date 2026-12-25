@@ -111,7 +111,7 @@ function pointu(t,s,enPeche){
   const b=VH-84,v=Math.min(1,boat.v/200);
   E(195,b+52,128,20,'rgba(2,6,20,.5)');
   for(const c of[-1,1])for(let i=0;i<30;i++){const u=((i*.137+s*(.15+v))%1),a=.18+v*.5;K_(`M ${195+c*(92+u*130)} ${b+24+u*62+Math.sin(i*9)*6} q ${c*9} 2 ${c*(10+(i%5)*3)} 8`,`rgba(235,248,255,${a*(1-u)})`,1+(i%3)*.7)}
-  g.save();g.translate(195,b+20+Math.sin(s*1.7)*2.5);g.rotate(penche+Math.sin(s*1.1)*.008);g.translate(-195,-b-20);
+  g.save();g.translate(195,b+20+Math.sin(s*1.2)*.6);g.translate(-195,-b-20);
   P(`M 98 ${b} C 112 ${b-78} 160 ${b-150} 195 ${b-176} C 230 ${b-150} 278 ${b-78} 292 ${b} Z`,lg(b-170,b,'#fff6e4','#d8c0a0'));
   const pont=new Path2D(`M 112 ${b-6} C 125 ${b-72} 164 ${b-134} 195 ${b-158} C 226 ${b-134} 265 ${b-72} 278 ${b-6} Z`);g.fillStyle=lg(b-158,b,'#5a2e20','#b4723e');g.fill(pont);g.save();g.clip(pont);for(let i=-7;i<=7;i++){ligne(g,195+i*5,b-160,195+i*16,b,'rgba(30,8,0,.5)',1.2);ligne(g,196+i*5,b-160,198+i*16,b,'rgba(255,200,140,.22)',.7)}g.restore();
   ligne(g,195,b-176,195,b-198,'#d8a860',5);E(195,b-200,4.5,4.5,'#d8a860');
@@ -170,7 +170,7 @@ function interface_(vus,t,s){
 function dessin(s,dt){
   tps=s;const t=T[moment()],k=moment()+Math.round(VH);if(k!==cle){cle=k;pano=peindre(t)}
   /* le regard suit le cap sans à-coups ; le bateau penche dans les virages */
-  const e=Math.atan2(Math.sin(boat.a-angle),Math.cos(boat.a-angle));angle+=e*Math.min(1,dt*9);penche+=(borne(e*.35,-.07,.07)-penche)*Math.min(1,dt*5);
+  const e=Math.atan2(Math.sin(boat.a-angle),Math.cos(boat.a-angle));angle+=e*Math.min(1,dt*4);
   zones=[];chemin+=boat.v*dt;const H=Math.round(VH),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
   g.setTransform(K,0,0,K,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
   g.fillStyle=t.eau[3];g.fillRect(0,0,390,H+2);fond(dec);
@@ -180,8 +180,6 @@ function dessin(s,dt){
   const vus=[];for(const o of[...ILES].sort((a,b)=>Math.hypot(b.x-boat.x,b.y-boat.y)-Math.hypot(a.x-boat.x,a.y-boat.y))){const v=ile(o,t,s);if(v)vus.push(v)}
   for(const b of bancs)if(banc(b,t,s))vus.banc=true;
   if(cap&&etat==='menu'){const p=proj(cap.x,cap.y);if(p){const u=(s*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,(8+u*18)*p.k,(3+u*6)*p.k,0,0,7);g.stroke()}}
-  /* la vitesse : des filets d'eau qui filent sur les côtés */
-  const vit=Math.min(1,boat.v/220);if(vit>.15)for(let i=0;i<22;i++){const u=(i*.381+chemin*.004)%1,c=i%2?1:-1,x0=195+c*(105+(i%7)*14+u*u*110),y0=h+40+u*u*(VH-h);ligne(g,x0,y0,x0+c*u*u*26,y0+6+u*u*46,`rgba(240,250,255,${vit*u*.7})`,.6+u*2)}
   pointu(t,s,peche());peche_(s);
   const d=g.createRadialGradient(195,VH*.53,200,195,VH*.53,VH*.7);d.addColorStop(0,'rgba(0,0,0,0)');d.addColorStop(1,'rgba(2,3,14,.5)');g.fillStyle=d;g.fillRect(0,0,390,VH);
   if(etat==='menu')interface_(vus,t,s)}

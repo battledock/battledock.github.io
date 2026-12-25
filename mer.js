@@ -164,7 +164,7 @@ function naviguer(dt){
       else{veut=Math.atan2(dx,-dy);gaz=Math.min(1,.2+d/190)}}
   }
   if(turbo>0){turbo-=dt;if(veut===null){veut=boat.a;gaz=1}else gaz=1}else reserve=Math.min(1,reserve+dt/6);
-  if(veut!==null){const e=Math.atan2(Math.sin(veut-boat.a),Math.cos(veut-boat.a)),vit=manche&&manche.actif&&vueLarge()?1.5*Math.abs(manche.cote||0):2.4+Math.min(1.6,Math.abs(boat.v)/90);boat.a+=borne(e,-dt*vit,dt*vit);if(Math.abs(e)>2)gaz*=.35}
+  if(veut!==null){const e=Math.atan2(Math.sin(veut-boat.a),Math.cos(veut-boat.a)),vit=manche&&manche.actif&&vueLarge()?.8*Math.abs(manche.cote||0):2.4+Math.min(1.6,Math.abs(boat.v)/90);boat.a+=borne(e,-dt*vit,dt*vit);if(Math.abs(e)>2)gaz*=.35}
   /* la vitesse se découpe en deux : ce qui va devant, et ce qui dérape sur le côté */
   const fx=Math.sin(boat.a),fy=-Math.cos(boat.a);let av_=boat.vx*fx+boat.vy*fy,cote=boat.vx*-fy+boat.vy*fx;
   const but=(turbo>0?340:200)*gaz;
