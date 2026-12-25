@@ -19,7 +19,7 @@ function chercher(ax,ay,bx,by){
 function vue_(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/5);for(let i=1;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(!libreA(x,y)||!libreA(x-4,y)||!libreA(x+4,y))return false}return true}
 
 PORTES.forEach(p=>p.fait={criee:()=>vendre(),momo:()=>boutique(),bar:()=>mission(),aqua:()=>voirCarnet(),mer:()=>sortir()}[p.id]);
-const moi={x:P.depart[0],y:P.depart[1],cap:Math.PI,face:1,sens:1,elan:0,geste:null,gt:0,calme:0,tour:0,pas:0,v:0,vx:0,vy:0,marche:0,course:0},poussiere=[];
+const moi={x:P.depart[0],y:P.depart[1],cap:0,vn:0,face:1,sens:1,elan:0,geste:null,gt:0,calme:0,tour:0,pas:0,v:0,vx:0,vy:0,marche:0,course:0},poussiere=[];
 let route=[],but=null,pouce=null,cam={x:P.depart[0],y:P.depart[1]-200},badauds=[];
 const RUES=P.rues;
 for(let i=0;i<80;i++){const R=RUES[i%RUES.length],k=Math.floor(al(i+3)*(R.length-1));badauds.push({pas:al(i)*6,cap:0,R,k,u:al(i*7),sens:i%2?1:-1,v:26+al(i+11)*30,dx:(al(i*3)-.5)*34,dy:(al(i*5)-.5)*34,n:i,x:0,y:0,a:0})}
@@ -55,21 +55,22 @@ function avancer(dt){
   moi.elan+=(borne((v-(moi.avantV||0))/(dt||1)/5200,-.13,.1)-moi.elan)*(1-Math.exp(-dt*9));moi.avantV=v;
   /* il se tourne vers où il va, sans à-coup */
   if(v>12){const cible=Math.atan2(moi.vx,moi.vy);let d=cible-moi.cap;d=Math.atan2(Math.sin(d),Math.cos(d));moi.cap+=d*(1-Math.exp(-dt*14))}
-  if(Math.abs(moi.vx)>25)moi.sens=moi.vx<0?-1:1;
-  moi.face=borne(moi.face+borne(moi.sens-moi.face,-dt*11,dt*11),-1,1);
-  if(moi.course>.5&&Math.floor(moi.pas/Math.PI)!==Math.floor(avant/Math.PI))for(let i=0;i<3;i++)poussiere.push({x:moi.x-moi.sens*(4+i*6),y:moi.y+(Math.random()-.5)*5,t:i*.04});
+  /* un geste se fait face à nous (ou vers celui qu'on salue) */
+  if(moi.geste&&v<=12){let d=moi.vers-moi.cap;d=Math.atan2(Math.sin(d),Math.cos(d));moi.cap+=d*(1-Math.exp(-dt*12))}
+  if(moi.course>.5&&Math.floor(moi.pas/Math.PI)!==Math.floor(avant/Math.PI))for(let i=0;i<3;i++)poussiere.push({x:moi.x-Math.sin(moi.cap)*(4+i*6),y:moi.y-Math.cos(moi.cap)*(3+i*3)+(Math.random()-.5)*5,t:i*.04});
   /* à l'arrêt il s'occupe ; dès qu'il repart, le geste s'interrompt */
   if(vise||v>8){moi.geste=null;moi.calme=0}
   else if(moi.geste){moi.gt+=dt;if(moi.gt>Bonhomme.DUREES[moi.geste]){moi.geste=null;moi.calme=0}}
   else if((moi.calme+=dt)>4.5){jouer(['regarde','montre','etire','gratte','poches'][Math.random()*5|0])}
   for(const p of poussiere)p.t+=dt;while(poussiere[0]&&poussiere[0].t>.45)poussiere.shift()}
-function jouer(nom){moi.geste=nom;moi.gt=0;moi.calme=0}
+function jouer(nom,vers){moi.vers=vers||0;moi.geste=nom;moi.gt=0;moi.calme=0}
 function habit(k,d){const v=av&&av[k];return typeof v==='string'?v:(Perso.PALETTES[k]||[])[v]||d}
 const HABITANTS=[1,2,3,4,5,6,7,0].map(n=>apparence(n));
 function joueur_(t_){
   for(const p of poussiere){const u=p.t/.45;rond(c,p.x,p.y-u*5,2+u*6,1.4+u*4,`rgba(236,214,180,${.6*(1-u)})`)}
   c.strokeStyle='rgba(255,208,138,.9)';c.lineWidth=1.6;c.beginPath();c.ellipse(moi.x+1,moi.y+1,15,7,0,0,7);c.stroke();
-  Bonhomme.dessiner(c,moi.x,moi.y,{perso:av||apparence(0),face:moi.face,phase:moi.pas,marche:moi.marche,course:moi.course,elan:moi.elan,geste:moi.geste,gt:moi.gt,t:t_,cligne:t_%3.4<.12,e:1.55})}
+  const w=Bonhomme.vue(moi.cap,moi.vn);moi.vn=w.n;
+  Bonhomme.dessiner(c,moi.x,moi.y,{perso:av||apparence(0),vue:w.vue,q:w.q,face:w.face,phase:moi.pas,marche:moi.marche,course:moi.course,elan:moi.elan,geste:moi.geste,gt:moi.gt,t:t_,cligne:t_%3.4<.12,e:1.55})}
 function dessin(t_,dt){
   avancer(dt);if(!ouverte)return;const g_=g;c=g_;
   const z=Z,l=390/z,h=VH/z,k=1-Math.pow(.02,dt);cam.x+=(moi.x+moi.vx*.3-cam.x)*k;cam.y+=(moi.y+moi.vy*.3-cam.y)*k;
@@ -82,16 +83,15 @@ function dessin(t_,dt){
   /* les passants et toi, du fond vers l'avant */
   const debout=[];
   for(const b of badauds){
-    b.repos=Math.max(0,(b.repos||0)-dt);const s=Math.sin(b.cap)<0?-1:1;
-    if(b.geste){b.gt+=dt;if(b.gt>Bonhomme.DUREES[b.geste])b.geste=null;continue}
-    if(!b.repos&&!moi.v&&Math.abs(b.x-moi.x)<75&&Math.abs(b.y-moi.y)<45){b.geste='salut';b.gt=0;b.repos=25;b.face=moi.x<b.x?-1:1;if(!moi.geste){moi.sens=b.x<moi.x?-1:1;jouer('salut')}continue}
-    b.face=borne((b.face??s)+borne(s-(b.face??s),-dt*9,dt*9),-1,1);b.pas+=Bonhomme.avance(b.v*dt,0,1.4);
+    b.repos=Math.max(0,(b.repos||0)-dt);    if(b.geste){b.gt+=dt;if(b.gt>Bonhomme.DUREES[b.geste])b.geste=null;continue}
+    if(!b.repos&&!moi.v&&Math.abs(b.x-moi.x)<75&&Math.abs(b.y-moi.y)<45){b.geste='salut';b.gt=0;b.repos=25;b.vers=Math.atan2(moi.x-b.x,moi.y-b.y);if(!moi.geste)jouer('salut',Math.atan2(b.x-moi.x,b.y-moi.y));continue}
+    b.pas+=Bonhomme.avance(b.v*dt,0,1.4);
     let[x0,y0]=b.R[b.k],[x1,y1]=b.R[b.k+1],d=Math.hypot(x1-x0,y1-y0)||1;b.u+=b.sens*b.v*dt/d;
     if(b.u>1){if(b.k<b.R.length-2){b.k++;b.u=0}else{b.u=1;b.sens=-1}}else if(b.u<0){if(b.k>0){b.k--;b.u=1}else{b.u=0;b.sens=1}}
     [x0,y0]=b.R[b.k];[x1,y1]=b.R[b.k+1];b.x=x0+(x1-x0)*b.u+b.dx;b.y=y0+(y1-y0)*b.u+b.dy;b.cap=Math.atan2((x1-x0)*b.sens,(y1-y0)*b.sens);
     if(vu(b.x,b.y,50)&&!(((b.x-fx)/110)**2+((b.y-fy)/72)**2<1)&&b.y>470&&b.y<2240)debout.push(b)}
   debout.push(moi);debout.sort((a,b)=>a.y-b.y);
-  for(const b of debout)if(b===moi)joueur_(t_);else Bonhomme.dessiner(c,b.x,b.y,{perso:HABITANTS[b.n%HABITANTS.length],face:b.face||1,phase:b.pas,marche:b.geste?0:1,course:0,geste:b.geste,gt:b.gt,cache:!b.geste,t:t_+b.n,e:1.4});
+  for(const b of debout)if(b===moi)joueur_(t_);else{const w=Bonhomme.vue(b.geste?b.vers:b.cap);Bonhomme.dessiner(c,b.x,b.y,{perso:HABITANTS[b.n%HABITANTS.length],vue:w.vue,q:w.q,face:w.face,phase:b.pas,marche:b.geste?0:1,course:0,geste:b.geste,gt:b.gt,cache:!b.geste,t:t_+b.n,e:1.4})}
   /* le pointillé du trajet, les mouettes */
   for(let i=2;i<route.length;i+=3)rond(g,route[i][0],route[i][1],3,3,'rgba(255,246,232,.85)');
   if(route.length){const[x,y]=route[route.length-1],u=(t_*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2.4;g.beginPath();g.ellipse(x,y,8+u*16,(8+u*16)*.6,0,0,7);g.stroke()}
