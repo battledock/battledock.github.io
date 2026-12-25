@@ -54,7 +54,7 @@ function dessine(ctx,o){
   seg(S,C,6.2,4.8,c);seg(C,M,4.8,3.2,court_m?p:c);
   if(manche&&!court_m){const u=.86;trait(`M ${C[0]+(M[0]-C[0])*u-1} ${C[1]+(M[1]-C[1])*u-3.6} l 2 7`,sombre(c,.35),1.8);trait(`M ${C[0]-3} ${C[1]-3} q 4 1 5 5`,sombre(c,.3),.8)}
   };
- bras([8,-47+s],[25,-27],[38,-31],.3);
+ bras([8,-47+s],[21,-27],[30,-26],.3);
 
  /* ---- le torse ---- */
  const torse=`M -11 -2 Q -14 -16 -10 -34 Q -8 ${-51+s} 3 ${-55+s} Q 12 ${-56+s} 17 ${-49+s} Q 20 ${-38+s} 16 -24 Q 13 -14 14 -3 Q 2 1 -11 -2 Z`;
@@ -159,28 +159,34 @@ function dessine(ctx,o){
 
  }
  /* ---- la main de derrière se referme sur la poignée ---- */
- const doigts=(x,y,k,devant)=>{const p=sombre(peau,k),bord=sombre(p,.42),pli=sombre(p,.3);
-  g.save();g.translate(x,y);g.rotate(-.48);
-  /* une seule masse par main : le volume d'abord, les séparations en traits fins */
-  const masse=(d,c,x0,x1)=>{trait(d,bord,.55);volume(d,c,x0,x1)};
-  if(devant){
-   masse('M -8.5 -2.8 C -6 -5.8 -3 -6.6 1 -6.2 C 4.4 -5.9 7 -4.8 7.5 -2.6 C 8 -.4 7.4 1.8 6.2 3.2 Q 5.4 4.4 4.3 3.4 Q 3.6 5.2 2.2 4.8 Q 1.3 4.6 1.1 3.9 Q .2 5.8 -1.4 5.2 Q -2.2 4.9 -2.3 4.1 Q -3.6 5.6 -4.8 4.5 Q -5.6 3.7 -5.4 2.6 Q -7 3.2 -8.6 2.6 Z',p,-10,9);
-   for(const d of['M -2.8 -3.2 C -1.4 -1.2 -1.5 1.8 -2.3 4.1','M .2 -3.6 C 1.8 -1.6 1.9 1.4 1.1 3.9','M 3.2 -3.6 C 4.8 -1.8 5.1 1 4.3 3.4'])trait(d,pli,.45);
-   for(const u of[-4.2,-1.2,1.8,4.7])trait(`M ${u} -3.4 q 1.1 -1 2.2 .1`,mel(p,reflet,.45),.55);
-   trait('M -7.6 .2 q 1.6 -.6 2.6 .6',pli,.4);
-   masse('M -6.2 -3.6 C -3.4 -7.6 1.6 -8.2 5.6 -6.4 C 7.8 -5.4 8.8 -3.8 7.4 -3.1 C 6 -2.6 4.2 -4.6 1 -4.7 C -1.2 -4.7 -2.6 -3 -4.2 -1.6 Z',clair(p,.04),-7,9);
-   rond(6.6,-4.4,.8,clair(p,.3),.5);trait('M -4.6 -5.2 Q -1 -8 3.8 -6.9',mel(p,reflet,.55),.5);trait('M 1.6 -7 q .5 1.1 0 2.2',pli,.35)}
-  else{
-   masse('M -5.6 1.6 L 6.4 1.4 Q 7.6 3.8 6.1 5 Q 5 5.8 4 4.8 Q 3.4 6.3 2 5.9 Q 1.1 5.7 .9 5 Q 0 6.6 -1.4 6.1 Q -2.2 5.8 -2.4 5 Q -3.6 6.4 -4.8 5.4 Q -5.9 4.3 -5.6 1.6 Z',p,-6,8);
-   for(const u of[-2.4,.9,4])trait(`M ${u} 2.4 q .5 1.4 0 2.6`,pli,.45);
-   masse('M -7.4 1.4 C -6.4 -3.6 -2 -5.6 2.2 -5 C 4.8 -4.6 6 -3.2 4.8 -2.5 C 3.2 -2 1.6 -3 -.4 -2.7 C -2.6 -2.2 -3 .4 -4.2 2.2 Z',p,-8,6);
-   rond(4,-3.3,.7,clair(p,.26),.45);trait('M -6 -1.6 Q -3 -5.6 2 -5.2',mel(p,reflet,.45),.5)}
-  g.restore()};
- doigts(35,-30.5,.18,false);
+ /* mains : repère de la canne (u le long, v vers le bas) */
+ const ux=.885,uy=-.466,Q=(x,y,u,v)=>[x+ux*u-uy*v,y+uy*u+ux*v];
+ /* un doigt : trois points, qui s'affine, avec son volume */
+ const doigt=(a,b,c,w0,w1,p)=>{const L=[],R_=[],N=14;
+  for(let i=0;i<=N;i++){const t_=i/N,q=1-t_,x=q*q*a[0]+2*q*t_*b[0]+t_*t_*c[0],y=q*q*a[1]+2*q*t_*b[1]+t_*t_*c[1],dx=q*(b[0]-a[0])+t_*(c[0]-b[0]),dy=q*(b[1]-a[1])+t_*(c[1]-b[1]),n=Math.hypot(dx,dy)||1,w=(w0+(w1-w0)*t_)*(1+.07*Math.sin(t_*6.28*1.5));L.push([x-dy/n*w,y+dx/n*w]);R_.unshift([x+dy/n*w,y-dx/n*w])}
+  const fin=Math.atan2(c[1]-b[1],c[0]-b[0]),d=new Path2D();L.forEach(([x,y],i)=>i?d.lineTo(x,y):d.moveTo(x,y));d.arc(c[0],c[1],w1,fin+Math.PI/2,fin-Math.PI/2,true);R_.forEach(([x,y])=>d.lineTo(x,y));{const q=Math.atan2(b[1]-a[1],b[0]-a[0]);d.arc(a[0],a[1],w0,q-Math.PI/2,q+Math.PI/2,true)}d.closePath();
+  g.save();g.shadowColor='rgba(20,8,4,.55)';g.shadowBlur=1.1*E;g.shadowOffsetX=-.35*E;g.fillStyle=p;g.fill(d);g.restore();
+  g.save();g.clip(d);trait(`M ${a} Q ${b} ${c}`,'rgba(40,16,8,.16)',w0*2.4);trait(`M ${a[0]+.35} ${a[1]-.3} Q ${b[0]+.35} ${b[1]-.3} ${c[0]+.3} ${c[1]-.3}`,p,w0*1.3);trait(`M ${a[0]+.6} ${a[1]-.5} Q ${b[0]+.6} ${b[1]-.5} ${c[0]+.4} ${c[1]-.4}`,mel(p,'#ffffff',.08),w0*.5);g.restore()};
+ const ongle=(x,y,r,a_,p)=>{g.save();g.translate(x,y);g.rotate(a_);rond(0,0,r,mel(p,'#e0a8a0',.35),r*.6);rond(r*.25,-r*.15,r*.45,clair(p,.38),r*.2);g.restore()};
+ const paume=(d,p,x0,y0,x1,y1)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,clair(p,.12));gr.addColorStop(.55,p);gr.addColorStop(1,sombre(p,.3));g.save();g.shadowColor='rgba(20,8,4,.4)';g.shadowBlur=1.2*E;g.fillStyle=gr;g.fill(new Path2D(d));g.restore()};
+ /* la main du fond porte la canne par en dessous : la paume, puis les bouts de doigts qui remontent devant */
+ const manchette=(x,y,a_,k,w)=>{if(court_m||!manche)return;g.save();g.translate(x,y);g.rotate(a_);const c=sombre(veste,k);volume(`M -2.6 ${-w-.5} Q 0 ${-w-.2} 1.3 ${-w+.2} Q 2.1 0 1.3 ${w-.2} Q 0 ${w+.2} -2.6 ${w+.5} Z`,c,-3,3);trait(`M .2 ${-w+.1} Q .9 0 .2 ${w-.1}`,sombre(c,.35),.45);g.restore()};
+ const mainFond=(x,y)=>{const p=sombre(peau,.14);
+  paume(`M ${Q(x,y,-7.5,3.2)} C ${Q(x,y,-5,.4)} ${Q(x,y,3,.6)} ${Q(x,y,5.4,2.2)} C ${Q(x,y,6,5.6)} ${Q(x,y,1,7.6)} ${Q(x,y,-3.4,7.4)} L ${Q(x,y,-7,7.8)} Z`,p,x,y,x+3,y+8);
+  doigt(Q(x,y,-6,1),Q(x,y,-5,-3.4),Q(x,y,-1,-3.6),1.6,1.15,p);   /* le pouce, par-dessus */
+  manchette(...Q(x,y,-6,5.6),-.1,.3,3.1);
+  [[3.9,1],[1.5,1.15],[-.9,1.15],[-3.2,1.05]].forEach(([u,w])=>{doigt(Q(x,y,u-1.6,5.4),Q(x,y,u+1.5,3.8),Q(x,y,u+.8,-.4),w*1.18,w,p);ongle(...Q(x,y,u+.9,-.1),w*.7,-1.9,p)})};
+ /* la main de devant : on voit son dos, le poignet prolonge l'avant-bras, les doigts passent par-dessus et se referment dessous */
+ const mainDevant=(x,y)=>{const p=peau,H=(a_,b_)=>[x+a_,y+b_];
+  [[-3.1,1,4.2],[-.8,1.15,4.9],[1.6,1.22,5.1],[4,1.12,4.6]].forEach(([u,w,l])=>{doigt(Q(x,y,u-.6,-1.6),Q(x,y,u+2.3,l*.5),Q(x,y,u-.7,l),w*1.2,w,p)});
+  paume(`M ${H(-6,-2.8)} C ${H(-4,-3.3)} ${H(-2.6,-6)} ${H(.8,-6.2)} C ${H(3.2,-6.4)} ${H(5,-5.6)} ${Q(x,y,4.6,-1.6)} Q ${Q(x,y,3.4,-.1)} ${Q(x,y,2.4,-1)} Q ${Q(x,y,1.2,.5)} ${Q(x,y,0,-.4)} Q ${Q(x,y,-1.2,1)} ${Q(x,y,-2.4,.2)} Q ${Q(x,y,-3.6,1.2)} ${Q(x,y,-4.6,.4)} C ${H(-4,3)} ${H(-5,3.1)} ${H(-6,2.9)} Z`,p,x-1,y-6,x+1,y+3);
+  for(const u of[-3.1,-.8,1.6,4]){const[a_,b_]=Q(x,y,u-.3,-1.6);rond(a_,b_,.9,'rgba(255,225,200,.14)',.65)}
+  doigt(H(-3.6,-3.6),H(.4,-8.6),Q(x,y,5.6,-4.2),1.95,1.15,clair(p,.04));ongle(...Q(x,y,5.5,-4.5),.95,-.3,p);manchette(x-4.6,y+.1,0,0,3.2)};
+ mainFond(35,-30.5);
  /* ---- bras et main de devant, au moulinet ---- */
  const tour=mouline?Math.sin(t*16)*.7:0;
  bras([1,-45+s],[3,-21],[17+tour,-22+tour*.5],0);
- doigts(21+tour,-22.5,0,true);
+ mainDevant(21+tour,-22.5);
  g.restore();
 }
 window.Pecheur={dessine};
