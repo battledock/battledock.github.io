@@ -157,17 +157,18 @@ function turboter(){if(reserve<1||etat!=='menu')return;reserve=0;turbo=1.5;secou
 function naviguer(dt){
   let veut=null,gaz=0;
   if(etat==='menu'){
-    if(manche&&manche.actif){const dx=manche.x-manche.ox,dy=manche.y-manche.oy,d=Math.hypot(dx,dy);if(d>6){if(vueLarge()){veut=boat.a+borne(dx/52,-1,1)*1.1;gaz=borne(Math.max(-dy/52,Math.abs(dx)/52*.4),0,1)}else{veut=Math.atan2(dx,-dy);gaz=Math.min(1,d/52)}}}
+    if(manche&&vueLarge()&&!manche.bouton&&(manche.actif||performance.now()-manche.quand>170)){manche.actif=true;cap=null;dest=null;const q=(manche.x-195)/125,c=Math.abs(q)<.1?0:borne(q-Math.sign(q)*.1,-1,1);manche.cote=c;veut=boat.a+c*1.25;gaz=1-Math.abs(c)*.25}
+    else if(manche&&manche.actif&&!vueLarge()){const dx=manche.x-manche.ox,dy=manche.y-manche.oy,d=Math.hypot(dx,dy);if(d>6){veut=Math.atan2(dx,-dy);gaz=Math.min(1,d/52)}}
     else if(cap){const dx=cap.x-boat.x,dy=cap.y-boat.y,d=Math.hypot(dx,dy);
       if(d<22){cap=null;if(dest){const o=dest;dest=null;boat.v=boat.vx=boat.vy=0;vibre(30);o.fait()}}
       else{veut=Math.atan2(dx,-dy);gaz=Math.min(1,.2+d/190)}}
   }
   if(turbo>0){turbo-=dt;if(veut===null){veut=boat.a;gaz=1}else gaz=1}else reserve=Math.min(1,reserve+dt/6);
-  if(veut!==null){const e=Math.atan2(Math.sin(veut-boat.a),Math.cos(veut-boat.a)),vit=2.4+Math.min(1.6,Math.abs(boat.v)/90);boat.a+=borne(e,-dt*vit,dt*vit);if(Math.abs(e)>2)gaz*=.35}
+  if(veut!==null){const e=Math.atan2(Math.sin(veut-boat.a),Math.cos(veut-boat.a)),vit=manche&&manche.actif&&vueLarge()?1.5*Math.abs(manche.cote||0):2.4+Math.min(1.6,Math.abs(boat.v)/90);boat.a+=borne(e,-dt*vit,dt*vit);if(Math.abs(e)>2)gaz*=.35}
   /* la vitesse se découpe en deux : ce qui va devant, et ce qui dérape sur le côté */
   const fx=Math.sin(boat.a),fy=-Math.cos(boat.a);let av_=boat.vx*fx+boat.vy*fy,cote=boat.vx*-fy+boat.vy*fx;
   const but=(turbo>0?340:200)*gaz;
-  av_+=borne(but-av_,-dt*(veut===null?110:240),dt*(turbo>0?520:190));cote*=Math.exp(-dt*(cap&&!manche?5:1.9));
+  av_+=borne(but-av_,-dt*(veut===null?110:240),dt*(turbo>0?520:190));cote*=Math.exp(-dt*(vueLarge()?6:cap&&!manche?5:1.9));
   if(etat!=='menu'){av_*=Math.pow(.02,dt);cote*=Math.pow(.02,dt)}
   boat.lat=cote;boat.v=Math.max(0,av_);boat.vx=fx*av_-fy*cote;boat.vy=fy*av_+fx*cote;
   boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
@@ -340,7 +341,7 @@ cv.addEventListener('pointerdown',e=>{
   if(intro!==null){finIntro();cam.z=1;cam.x=boat.x;cam.y=boat.y+35;return}
   cv.setPointerCapture(e.pointerId);const p=enScene(e);
   if(Ville.ouverte){Ville.appui(e,p);return}
-  if(etat==='menu'&&vueLarge()){if(!manche)manche={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,actif:false}}
+  if(etat==='menu'&&vueLarge()){if(!manche)manche={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,actif:false,quand:performance.now(),bouton:Large.surBouton(p.x,p.y)};else Large.toucher(p.x,p.y)}
   else if(etat==='menu'){const m=mini(),u=boutonTurbo();if(p.x>m.x-8&&p.x<m.x+m.w+8&&p.y>m.y-8&&p.y<m.y+m.h+20){plan=!plan;return}
     if(!plan&&Math.hypot(p.x-u.x,p.y-u.y)<u.r+12){turboter();return}
     const q=quaiProche(),b=pastilleQuai();if(!plan&&q&&boat.v<90&&Math.abs(p.x-b.x)<b.w/2+8&&Math.abs(p.y-b.y)<b.h/2+8){cap=null;dest=null;boat.v=boat.vx=boat.vy=0;vibre(30);q.fait();return}
@@ -355,7 +356,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{const p=enScene(e);
   if(Ville.ouverte){Ville.glisse(e,p);return}
   if(manche&&e.pointerId===manche.id){manche.x=p.x;manche.y=p.y;const dx=p.x-manche.ox,dy=p.y-manche.oy,d=Math.hypot(dx,dy);
-    if(d>12&&!manche.actif){manche.actif=true;cap=null;dest=null;plan=false;dire('')}
+    if(d>12&&!manche.actif&&!manche.bouton){manche.actif=true;cap=null;dest=null;plan=false;dire('')}
     if(d>52){manche.ox=p.x-dx/d*52;manche.oy=p.y-dy/d*52}}
   else if(etat==='combat'&&saut&&parti){const dx=p.x-parti.x,dy=p.y-parti.y,seuil=35,geste=dy<-seuil&&-dy>Math.abs(dx)?'haut':dx<-seuil?'gauche':dx>seuil?'droite':null;
     if(geste===saut.s){saut=null;prise+=.14;tension=Math.max(0,tension-.2);parti=p;sautQuand=t+1800+Math.random()*1800;vibre(30)}}});

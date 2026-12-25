@@ -3,7 +3,7 @@
 const Large=(()=>{
 const F_=300,D=90,TOUR=Math.round(F_*Math.PI*2);
 const TU=400,MG=24;   /* largeur d'une tuile du panorama, et son débord */
-let pano=null,cle='',zones=[],penche=0,angle=0,tps=0;
+let chemin=0,appris=false,pano=null,cle='',zones=[],penche=0,angle=0,tps=0;
 const HZ=()=>Math.round(VH*.49),HF=()=>(VH-130-HZ())*D;
 const T={
  soir:{ciel:['#1b1a45','#5a3470','#c4557a','#f4905a','#ffd48a'],astre:[330,30,'#fff2cc','rgba(255,170,80,.75)'],roche:['#8a4a68','#4a2a52','#241634'],eau:['#f2a066','#a85670','#3a2a5c','#0c1030'],brille:'255,214,150',nuage:['rgba(255,150,120,.55)','rgba(120,60,120,.55)'],etoiles:30,nuit:1},
@@ -162,26 +162,32 @@ function interface_(vus,t,s){
   P(`M ${u.x+3} ${u.y-12} L ${u.x-8} ${u.y+3} H ${u.x-1} L ${u.x-4} ${u.y+13} L ${u.x+8} ${u.y-3} H ${u.x+1} Z`,reserve>=1?'#ffe2b4':'rgba(255,226,180,.35)');
   g.strokeStyle='#eaa764';g.lineWidth=2.5;g.beginPath();g.arc(u.x,u.y,23,-1.571,-1.571+6.283*reserve);g.stroke();
   zones.push({z:[m.x-28,m.y-28,56,56],fait:()=>{plan=true;dire('')}},{z:[u.x-28,u.y-28,56,56],fait:turboter});
-  if(manche&&manche.actif){g.strokeStyle='rgba(255,246,232,.55)';g.lineWidth=2;g.beginPath();g.arc(manche.ox,manche.oy,52,0,7);g.stroke();E(manche.ox,manche.oy,52,52,'rgba(6,14,26,.22)');E(manche.x,manche.y,23,23,'rgba(255,246,232,.9)')}}
+  /* le pilotage : deux flèches qui s'allument du côté où l'on tourne */
+  if(manche&&manche.actif){appris=true;const c=manche.cote||0;for(const k of[-1,1]){const a=.2+Math.max(0,c*k)*.8,x=195+k*168,y=VH*.66;for(let i=0;i<2;i++)K_(`M ${x-k*6+k*i*11} ${y-13} l ${k*10} 13 l ${-k*10} 13`,`rgba(255,226,180,${a})`,3.5)}
+    E(manche.x,manche.y,26,26,'rgba(255,246,232,.16)');g.strokeStyle='rgba(255,246,232,.7)';g.lineWidth=2;g.beginPath();g.arc(manche.x,manche.y,26,0,7);g.stroke()}
+  else if(!appris){g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=8;texte('MAINTIENS POUR AVANCER',195,HZ()+44,15,700,'#fff','center',3);texte('GAUCHE OU DROITE POUR TOURNER',195,HZ()+64,11,500,'#ffe2b4','center',2);g.shadowBlur=0}}
 
 function dessin(s,dt){
   tps=s;const t=T[moment()],k=moment()+Math.round(VH);if(k!==cle){cle=k;pano=peindre(t)}
   /* le regard suit le cap sans à-coups ; le bateau penche dans les virages */
   const e=Math.atan2(Math.sin(boat.a-angle),Math.cos(boat.a-angle));angle+=e*Math.min(1,dt*9);penche+=(borne(e*.35,-.07,.07)-penche)*Math.min(1,dt*5);
-  zones=[];const H=Math.round(VH),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
+  zones=[];chemin+=boat.v*dt;const H=Math.round(VH),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
   g.setTransform(K,0,0,K,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
   g.fillStyle=t.eau[3];g.fillRect(0,0,390,H+2);fond(dec);
   const h=HZ();
-  for(let i=0;i<190;i++){const u=((i*.618+(boat.y*-.0006))%1+1)%1,y=h+4+u*u*(VH-h),l=3+u*26,x=(((i*137.5-angle*F_*(.4+u)+Math.sin(s*.6+i)*16)%430)+430)%430-20;
+  for(let i=0;i<190;i++){const u=(i*.618+chemin*(.0009+(i%5)*.00012))%1,y=h+4+u*u*(VH-h),l=3+u*26,x=(((i*137.5-angle*F_*(.4+u)+Math.sin(s*.6+i)*16)%430)+430)%430-20;
     K_(`M ${x-l/2} ${y} q ${l/2} ${u*2.5} ${l} 0`,`rgba(${t.brille},${(.07+.22*(1-u))*(.5+.5*Math.sin(s*2+i))})`,.5+u*1.4)}
   const vus=[];for(const o of[...ILES].sort((a,b)=>Math.hypot(b.x-boat.x,b.y-boat.y)-Math.hypot(a.x-boat.x,a.y-boat.y))){const v=ile(o,t,s);if(v)vus.push(v)}
   for(const b of bancs)if(banc(b,t,s))vus.banc=true;
   if(cap&&etat==='menu'){const p=proj(cap.x,cap.y);if(p){const u=(s*1.6)%1;g.strokeStyle=`rgba(255,226,180,${1-u})`;g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,(8+u*18)*p.k,(3+u*6)*p.k,0,0,7);g.stroke()}}
+  /* la vitesse : des filets d'eau qui filent sur les côtés */
+  const vit=Math.min(1,boat.v/220);if(vit>.15)for(let i=0;i<22;i++){const u=(i*.381+chemin*.004)%1,c=i%2?1:-1,x0=195+c*(105+(i%7)*14+u*u*110),y0=h+40+u*u*(VH-h);ligne(g,x0,y0,x0+c*u*u*26,y0+6+u*u*46,`rgba(240,250,255,${vit*u*.7})`,.6+u*2)}
   pointu(t,s,peche());peche_(s);
   const d=g.createRadialGradient(195,VH*.53,200,195,VH*.53,VH*.7);d.addColorStop(0,'rgba(0,0,0,0)');d.addColorStop(1,'rgba(2,3,14,.5)');g.fillStyle=d;g.fillRect(0,0,390,VH);
   if(etat==='menu')interface_(vus,t,s)}
+const surBouton=(x,y)=>zones.some(q=>x>=q.z[0]&&x<=q.z[0]+q.z[2]&&y>=q.z[1]&&y<=q.z[1]+q.z[3]);
 /* un doigt posé sans glisser */
 function toucher(x,y){const q=zones.find(q=>x>=q.z[0]&&x<=q.z[0]+q.z[2]&&y>=q.z[1]&&y<=q.z[1]+q.z[3]);if(q){vibre(12);q.fait();return true}return false}
 /* où part la ligne quand on touche l'eau */
 function viser(x,y){const w=monde(x,Math.max(y,HZ()+30)),dx=w.x-boat.x,dy=w.y-boat.y,d=Math.hypot(dx,dy)||1,n=borne(d,150,300);return{x:boat.x+dx/d*n,y:boat.y+dy/d*n}}
-return{get actif(){return !plan},dessin,toucher,viser,monde,horizon:HZ,get zones(){return zones}}})();
+return{get actif(){return !plan},surBouton,dessin,toucher,viser,monde,horizon:HZ,get zones(){return zones}}})();
