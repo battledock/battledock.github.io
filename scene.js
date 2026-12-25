@@ -68,11 +68,12 @@ const OMBRE={aube:['#1a1830',.3],jour:['#0c2038',.1],soir:['#141020',.34],nuit:[
 let perso=apparence(0);
 function pecheur(t,plie,opt){
  const E=1.25,hx=140,hy=QY-8,tip=[hx+(124-plie*.45)*E,hy+(-94+plie)*E],[fonce,f]=OMBRE[moment];
+ if(!perso)return tip;
  Pecheur.dessine(g,{perso,t,plie,canne:opt&&opt.canne||0,mouline:opt&&opt.mouline,fonce,f,reflet:A.reflet,hx,hy,E,tip});
  return tip;
 }
 window.Scene={L,
- moi(av){perso=apparence(av)},
+ moi(av){perso=av===null?null:apparence(av)},   /* null : personne, tant qu’on ne sait pas qui c’est */
  moment_:()=>moment,
  actualiser(){if(regler()&&fixe)peindre()},
  taille(h,d){regler();H=h;D=d;HZ=Math.round(H*.515);QY=Math.round(H*.655);peindre()},

@@ -174,7 +174,7 @@ sb.auth.getUser().then(async({data})=>{
   if(!data.user){location.replace('index.html');return}
   const meta=data.user.user_metadata;
   if(meta.avatar===undefined){location.replace('creation.html');return}
-  joueur=data.user.id;Scene.moi(meta.avatar);
+  joueur=data.user.id;Scene.moi(meta.avatar);try{localStorage.setItem('bd_avatar',JSON.stringify(meta.avatar))}catch(e){}
   fondre(meta.carnet||{});let ici_=null;try{lieu=localStorage.getItem('bd_lieu')==='calanque'?'calanque':'joliette';fondre(JSON.parse(localStorage.getItem('bd_carnet_'+joueur)||'{}'));ici_=JSON.parse(localStorage.getItem('bd_jeu_'+joueur))}catch(e){}
   const garde=[meta.jeu,ici_].filter(Boolean).sort((a,b)=>b.maj-a.maj)[0];if(garde)Object.assign(jeu,garde);
   try{await document.fonts.load('500 20px Oswald')}catch(e){}

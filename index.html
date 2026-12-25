@@ -45,14 +45,21 @@ button:disabled{opacity:.6}
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
 <script src="pecheur.js?v=5"></script>
-<script src="scene.js?v=6"></script>
+<script src="scene.js?v=7"></script>
+<script>
+/* qui est là ? on le sait avant la réponse du serveur : la session et le perso sont gardés sur le téléphone */
+let deja=false,monPerso=null;
+try{deja=!!localStorage.getItem('sb-zpfkekiavlfphialvphi-auth-token');monPerso=JSON.parse(localStorage.getItem('bd_avatar'))}catch(e){}
+if(monPerso!==null)Scene.moi(monPerso);else if(deja)Scene.moi(null);
+if(deja){document.getElementById('email').hidden=document.getElementById('mdp').hidden=true;const b=document.getElementById('go');b.textContent='Entrer';b.disabled=true;document.getElementById('msg').textContent='Un instant…'}
+</script>
 <script>
 /* le même port que dans le jeu. On ne repeint que si la largeur change : le clavier qui s'ouvre ne bouge pas le décor */
 (function(){const c=document.getElementById('decor'),g=c.getContext('2d');let K=1,large=0;
 function taille(){if(innerWidth===large)return;large=innerWidth;const d=Math.min(2.5,devicePixelRatio||1);c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);c.style.height=innerHeight+'px';K=c.width/390;Scene.taille(Math.round(c.height/K),Math.min(2,K))}
 addEventListener('resize',taille);taille();
 function dessin(ms){requestAnimationFrame(dessin);const s=ms/1000;g.setTransform(K,0,0,K,0,0);Scene.fond(g,s);
-  const[x,y]=Scene.pecheur(g,s,Math.sin(s*1.3));g.strokeStyle='rgba(255,215,170,.8)';g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+14,y+60,x+4,Scene.QY+58);g.stroke();Scene.voile(g)}
+  const[x,y]=Scene.pecheur(g,s,Math.sin(s*1.3));if(!deja||monPerso!==null){g.strokeStyle='rgba(255,215,170,.8)';g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+14,y+60,x+4,Scene.QY+58);g.stroke()}Scene.voile(g)}
 requestAnimationFrame(dessin);setInterval(()=>Scene.actualiser(),60000)})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -60,12 +67,14 @@ requestAnimationFrame(dessin);setInterval(()=>Scene.actualiser(),60000)})();
 const $=i=>document.getElementById(i),SUITE='port.html';
 let sb,connecte=false;
 function dire(t,c){$('msg').textContent=t;$('msg').className=c||''}
+function formulaire(){$('email').hidden=$('mdp').hidden=false;$('go').textContent='Embarquer';$('go').disabled=false;dire('Pas encore de compte ? Il se crée tout seul.')}
 try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
-sb.auth.getSession().then(async({data})=>{if(!data.session)return;
+sb.auth.getSession().then(async({data})=>{if(!data.session){if(deja)formulaire();return}
 const u=await sb.auth.getUser();
-if(u.error||!u.data.user){if(u.error&&u.error.status>=400&&u.error.status<500)await sb.auth.signOut({scope:'local'});return}
-Scene.moi(u.data.user.user_metadata.avatar);connecte=true;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')})}
-catch(e){dire('Connexion indisponible, recharge la page.','err')}
+if(u.error||!u.data.user){if(u.error&&u.error.status>=400&&u.error.status<500)await sb.auth.signOut({scope:'local'});formulaire();return}
+const av=u.data.user.user_metadata.avatar;monPerso=av===undefined?0:av;Scene.moi(monPerso);try{localStorage.setItem('bd_avatar',JSON.stringify(monPerso))}catch(e){}
+connecte=true;$('go').disabled=false;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')}).catch(formulaire)}
+catch(e){formulaire();dire('Connexion indisponible, recharge la page.','err')}
 async function entrer(){
   if(connecte){location.href=SUITE;return}
   const email=$('email').value.trim().toLowerCase(),password=$('mdp').value;
