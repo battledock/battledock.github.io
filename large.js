@@ -2,6 +2,7 @@
    la navigation, les bancs et la pêche restent dans mer.js / partie.js. Trois lumières selon l'heure. */
 const Large=(()=>{
 const F_=300,D=90,TOUR=Math.round(F_*Math.PI*2);
+const TU=400,MG=24;   /* largeur d'une tuile du panorama, et son débord */
 let pano=null,cle='',zones=[],penche=0,angle=0,tps=0;
 const HZ=()=>Math.round(VH*.49),HF=()=>(VH-130-HZ())*D;
 const T={
@@ -20,11 +21,11 @@ function falaise(x0,x1,h,coul,base,pins,grain){let n_=grain;const hz=()=>(n_=(n_
   if(pins){const k=Math.min(1,h/100);for(let i=1;i<n;i++)if(hz()<.7){const[x,y]=pts[i+1];for(let j=0;j<4;j++)E(x+(hz()-.5)*16*k,y+(2+hz()*5)*k,(3+hz()*5)*k,(2+hz()*3)*k,coul[2])}}}
 
 /* le panorama complet (ciel, astre, côte lointaine, mer et reflets), peint une fois : on le fait tourner avec le cap */
-function peindre(t){
-  const h=HZ(),H=Math.round(VH),c=document.createElement('canvas'),d=Math.min(2,K),W=TOUR+390;c.width=W*d;c.height=H*d;const vrai=g,x=c.getContext('2d');x.scale(d,d);
+function tuile(t,x0){
+  const h=HZ(),H=Math.round(VH),c=document.createElement('canvas'),d=Math.min(2,K),W=TOUR,L_=TU+2*MG;c.width=Math.round(L_*d);c.height=Math.round(H*d);const x=c.getContext('2d');x.scale(d,d);x.translate(MG-x0,0);
   let n_=41;const hz=()=>(n_=(n_*16807)%2147483647)/2147483647;
   const dessine=(f)=>{f(0);f(TOUR);f(-TOUR)};
-  x.fillStyle=(()=>{const q=x.createLinearGradient(0,0,0,h);t.ciel.forEach((v,i)=>q.addColorStop(i/(t.ciel.length-1),v));return q})();x.fillRect(0,0,W,h);
+  x.fillStyle=(()=>{const q=x.createLinearGradient(0,0,0,h);t.ciel.forEach((v,i)=>q.addColorStop(i/(t.ciel.length-1),v));return q})();x.fillRect(x0-MG,0,L_,h);
   const e=(a,b,rx,ry,v)=>rond(x,a,b,rx,ry,v);
   for(let i=0;i<t.etoiles*4;i++){const sx=hz()*TOUR,sy=hz()*h*.7,r=hz()*1.1,a=.2+hz()*.7*(1-sy/h);dessine(o=>e(sx+o,sy,r,r,`rgba(255,255,255,${a})`))}
   const[ay_,ar,ac,ah]=t.astre,ax=262,ay=ay_*h/372;
@@ -37,11 +38,17 @@ function peindre(t){
   for(let i=0;i<9;i++){const sx=i*TOUR/9+hz()*80;if(Math.abs(sx-ax)<120||Math.abs(sx-TOUR-ax)<120)continue;const w=90+hz()*110,ht=18+hz()*34,pts=[[sx,h]];for(let k=1;k<9;k++)pts.push([sx+w*k/9,h-ht*Math.sin(Math.PI*k/9)*(.7+hz()*.5)]);pts.push([sx+w,h]);
     dessine(o=>poly(x,pts.map(([a,b])=>[a+o,b]),mel(t.roche[1],t.ciel[3],.45)))}
   /* la mer, puis le reflet du ciel dedans */
-  const q=x.createLinearGradient(0,h,0,H);t.eau.forEach((v,i)=>q.addColorStop(i/(t.eau.length-1),v));x.fillStyle=q;x.fillRect(0,h,W,H-h);
-  const im=document.createElement('canvas');im.width=W*d;im.height=h*d;im.getContext('2d').drawImage(c,0,0,W*d,h*d,0,0,W*d,h*d);
-  for(let y=0;y<190;y+=2){const u=y/190,dx=Math.sin(y*.55)*(1+u*9)+Math.sin(y*.17)*u*7;x.globalAlpha=.65*(1-u);x.drawImage(im,0,(h-y*1.15-3)*d,W*d,4,dx,h+y,W,2)}x.globalAlpha=1;
-  const l=x.createLinearGradient(0,h-6,0,h+18);l.addColorStop(0,'rgba(0,0,0,0)');l.addColorStop(.3,`rgba(${t.brille},.32)`);l.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=l;x.fillRect(0,h-6,W,24);
+  const q=x.createLinearGradient(0,h,0,H);t.eau.forEach((v,i)=>q.addColorStop(i/(t.eau.length-1),v));x.fillStyle=q;x.fillRect(x0-MG,h,L_,H-h);
+  const im=document.createElement('canvas');im.width=c.width;im.height=Math.round(h*d);im.getContext('2d').drawImage(c,0,0,c.width,im.height,0,0,c.width,im.height);
+  for(let y=0;y<190;y+=2){const u=y/190,dx=Math.sin(y*.55)*(1+u*9)+Math.sin(y*.17)*u*7;x.globalAlpha=.65*(1-u);x.drawImage(im,0,(h-y*1.15-3)*d,im.width,4,x0-MG+dx,h+y,L_,2)}x.globalAlpha=1;
+  const l=x.createLinearGradient(0,h-6,0,h+18);l.addColorStop(0,'rgba(0,0,0,0)');l.addColorStop(.3,`rgba(${t.brille},.32)`);l.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=l;x.fillRect(x0-MG,h-6,L_,24);
   return c}
+
+const peindre=t=>Array.from({length:Math.ceil(TOUR/TU)},(_,i)=>tuile(t,i*TU));
+/* colle à l'écran la partie du tour que l'on regarde */
+function fond(dec){const H=Math.round(VH),d=pano[0].height/H;
+  for(let x=0;x<390;){const u=(dec+x)%TOUR,i=Math.floor(u/TU),dans=u-i*TU,w=Math.min(390-x,TU-dans,TOUR-u);
+    g.drawImage(pano[i],(MG+dans)*d,0,w*d,pano[i].height,x,0,w+.6,H);x+=w}}
 
 /* le monde vu depuis le bateau */
 function proj(x,y){const dx=x-boat.x,dy=y-boat.y,fx=Math.sin(angle),fy=-Math.cos(angle),av_=dx*fx+dy*fy,cote=-dx*fy+dy*fx,d=av_+D;if(d<30)return null;return{x:195+cote*F_/d,y:HZ()+HF()/d,k:F_/d,d,av:av_,cote}}
@@ -161,8 +168,9 @@ function dessin(s,dt){
   tps=s;const t=T[moment()],k=moment()+Math.round(VH);if(k!==cle){cle=k;pano=peindre(t)}
   /* le regard suit le cap sans à-coups ; le bateau penche dans les virages */
   const e=Math.atan2(Math.sin(boat.a-angle),Math.cos(boat.a-angle));angle+=e*Math.min(1,dt*9);penche+=(borne(e*.35,-.07,.07)-penche)*Math.min(1,dt*5);
-  zones=[];const H=Math.round(VH),ech=Math.min(2,K),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
-  g.setTransform(K,0,0,K,0,0);g.drawImage(pano,dec*ech,0,390*ech,H*ech,0,0,390,H);
+  zones=[];const H=Math.round(VH),dec=Math.round((((angle*F_)%TOUR)+TOUR)%TOUR);
+  g.setTransform(K,0,0,K,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  g.fillStyle=t.eau[3];g.fillRect(0,0,390,H+2);fond(dec);
   const h=HZ();
   for(let i=0;i<190;i++){const u=((i*.618+(boat.y*-.0006))%1+1)%1,y=h+4+u*u*(VH-h),l=3+u*26,x=(((i*137.5-angle*F_*(.4+u)+Math.sin(s*.6+i)*16)%430)+430)%430-20;
     K_(`M ${x-l/2} ${y} q ${l/2} ${u*2.5} ${l} 0`,`rgba(${t.brille},${(.07+.22*(1-u))*(.5+.5*Math.sin(s*2+i))})`,.5+u*1.4)}
