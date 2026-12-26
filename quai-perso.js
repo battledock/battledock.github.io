@@ -60,19 +60,40 @@ function soie(g,p,chev,long,L=0){g.save();g.clip(p);
   g.globalAlpha=1;
   g.restore();g.strokeStyle=ENCRE;g.lineWidth=.65;g.lineJoin='round';g.stroke(p)}
 /* les cheveux, dans le même dessin que les habits : une belle silhouette, un aplat, une ombre franche, un reflet, quelques traits */
-function crin(g,d,chev,o={}){const p=typeof d==='string'?new Path2D(d):d;g.save();g.lineJoin='round';g.fillStyle=chev;g.fill(p);g.clip(p);
-  for(const x of o.om||[]){g.fillStyle=sombre(chev,.3);g.fill(new Path2D(x))}
-  for(const x of o.lu||[]){g.fillStyle=clair(chev,.24);g.fill(new Path2D(x))}
-  for(const x of o.tr||[])trait(g,sombre(chev,.46),.28,x);
-  for(const x of o.tl||[])trait(g,clair(chev,.4),.22,x);
-  g.restore();g.save();g.strokeStyle=ENCRE;g.lineWidth=.65;g.lineJoin='round';g.stroke(p);g.restore()}
-/* boucles : une seule masse festonnée */
-function toison(g,ronds,chev,ox,oy,W){const p=new Path2D();for(const[x,y,r]of ronds){p.moveTo(x+r,y);p.arc(x,y,r,0,TAU)}
-  g.save();g.strokeStyle=ENCRE;g.lineWidth=1.3;g.stroke(p);g.fillStyle=sombre(chev,.3);g.fill(p);g.clip(p);
-  g.fillStyle=chev;g.beginPath();g.ellipse(ox+W*.16,oy-W*.2,W,W*.86,0,0,TAU);g.fill();
-  g.lineCap='round';let j=0;for(let y=oy-W;y<oy+W;y+=2.3)for(let x=ox-W*1.2+((j++)%2)*1.3;x<ox+W*1.2;x+=2.7){const h=Math.sin(x*12.9+y*78.2)*43758.5,k=h-Math.floor(h),l=(x-ox)-(y-oy);
-    g.strokeStyle=l>5?clair(chev,.34):l>-4?clair(chev,.14):sombre(chev,.5);g.lineWidth=.42;g.beginPath();g.arc(x+k-.5,y+(k*7%1)-.5,.6+k*.5,k*6.3,k*6.3+3.6);g.stroke()}
-  g.restore()}
+function crin(g,d,chev,o={}){const p=typeof d==='string'?new Path2D(d):d;g.save();g.lineJoin='round';g.strokeStyle=ENCRE;g.lineWidth=1.25;g.stroke(p);g.fillStyle=sombre(chev,.2);g.fill(p);g.clip(p);
+  let n=57,j=0;const al=()=>(n=(n*16807)%2147483647)/2147483647,long=o.flux==='l';
+  const brin=(x0,y0,cx,cy,x1,y1,w,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(cx-w,cy-w*.4,x1,y1);g.quadraticCurveTo(cx+w,cy+w*.4,x0,y0);g.fill()};
+  /* de longues mèches souples : sillon sombre, corps, filet de lumière */
+  const coul=l=>l>.7?clair(chev,.24):l>0?clair(chev,.09):l>-.6?chev:sombre(chev,.22);
+  if(long){for(let x=-18;x<15;x+=1.5){const h=-27+al()*3,k=(x-1)*.2,X=1+(x-1)*.3,fin=30,l=(x+3)/9+(al()-.5),
+        cx=x+k*1.2-1.4,cy=-15+al()*4,x1=x+k*.4+(al()-.5)*3,y1=fin;
+      brin(X+.5,h,cx+.6,cy,x1+.6,y1,1.25,sombre(chev,.42));brin(X,h,cx,cy,x1,y1,.9,coul(l));
+      brin(X,h+1,cx-.1,cy-2,x+k-.6,-5+al()*9,.26,clair(chev,l>0?.52:.3))}}
+  else{for(let i=0;i<17;i++){const k=i/16,x0=12-k*5+(al()-.5),y0=-31+k*21,x1=-12+(al()-.5)*3,y1=-27+k*22+al()*2,cx=-1+(al()-.5)*3,cy=y0-7+al()*2,l=1-k*2+(al()-.5)*.8;
+      brin(x0,y0+.7,cx,cy+1.1,x1,y1+.7,1.15,sombre(chev,.42));brin(x0,y0,cx,cy,x1,y1,.85,coul(l));
+      if(i%2)brin(x0-2,y0+(cy-y0)*.5,cx,cy-.2,x1+3.5,y1+(cy-y1)*.5,.24,clair(chev,l>0?.52:.3))}}
+  g.globalAlpha=.42;for(const x of o.om||[]){g.fillStyle=sombre(chev,.6);g.fill(new Path2D(x))}
+  g.globalAlpha=.38;for(const x of o.lu||[]){g.fillStyle=clair(chev,.55);g.fill(new Path2D(x))}
+  g.globalAlpha=1;g.restore();g.save();g.strokeStyle=sombre(chev,.68);g.lineWidth=.28;g.lineJoin='round';g.stroke(p);g.restore()}
+/* boucles : un contour mousseux, puis des anglaises en volume (ombre dessous, lumière dessus), continues d'une couche à l'autre */
+function croc(g,x,y,R,a0,a1,w,c){const P=[],Q=[];for(let i=0;i<=10;i++){const k=i/10,a=a0+(a1-a0)*k,h=w*Math.sin(Math.PI*(.08+.84*k)),co=Math.cos(a),si=Math.sin(a);P.push([x+co*(R+h),y+si*(R+h)]);Q.unshift([x+co*(R-h),y+si*(R-h)])}
+  g.fillStyle=c;g.beginPath();P.concat(Q).forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.fill()}
+function toison(g,ronds,chev,ox,oy,W,devant){let n=7;const al=()=>(n=(n*16807)%2147483647)/2147483647;
+  /* la silhouette : chaque grand rond est bordé de petites boucles */
+  const p=new Path2D(),rond_=(x,y,r)=>{p.moveTo(x+r,y);p.arc(x,y,r,0,TAU)};
+  for(const[x,y,r]of ronds){rond_(x,y,r*.9);const nb=Math.round(r*3.4);for(let i=0;i<nb;i++){const a=i/nb*TAU+al()*.5;rond_(x+Math.cos(a)*r*.82,y+Math.sin(a)*r*.82,.75+al()*.55)}}
+  g.save();g.lineCap='round';
+  if(devant){g.save();g.translate(-.35,.8);g.globalAlpha=.3;g.fillStyle='#2a0c20';g.fill(p);g.restore()}
+  else{g.strokeStyle=ENCRE;g.lineWidth=1.2;g.stroke(p)}
+  g.clip(p);
+  const v=g.createRadialGradient(ox+W*.45,oy-W*.55,1,ox,oy,W*1.5);v.addColorStop(0,clair(chev,.14));v.addColorStop(.5,sombre(chev,.14));v.addColorStop(1,sombre(chev,.52));g.fillStyle=v;g.fillRect(ox-20,oy-20,40,40);
+  n=99;let j=0;
+  for(let y=oy+13;y>oy-13;y-=1.55)for(let x=ox-15+((j++)%2)*.9;x<ox+15;x+=1.85){
+    const X=x+(al()-.5)*1.1,Y=y+(al()-.5)*1.1,R=.62+al()*.55,a=al()*TAU,l=((X-ox)-(Y-oy)*1.3)/W+(al()-.5)*.55;
+    const base=l>.75?clair(chev,.3):l>.2?clair(chev,.1):l>-.5?sombre(chev,.14):sombre(chev,.36);
+    croc(g,X-.25,Y+.4,R,a,a+4.3,.42,sombre(chev,.6));croc(g,X,Y,R,a,a+4.3,.38,base);
+    if(l>-.35)croc(g,X,Y-.05,R+.08,3.9,5.7,.17,l>.6?clair(chev,.62):clair(chev,.34))}
+  g.restore();}
 const entre=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k)];
 const trait=(g,c,w,d)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D(d))};
 const rond=(g,x,y,a,b,c,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
@@ -230,11 +251,11 @@ function dessiner(g,perso,o){
   /* les cheveux de derrière */
   const v=Math.sin(t*2.6)*.4-m*1.8+r*.6,LH=[0,0,0,-4,0,7,15,24][coif]||0;
   if(afro){g.save();if(chap){const k=new Path2D();k.rect(-30,-15.4,27,30);g.clip(k)}
-    toison(g,chap?[[-8,-11,3.6],[-9,-15,3.6]]:[[-7.6,-11,3.6],[-10,-15.6,4],[-9,-21,4.2],[-4.6,-25,4.4],[1,-26.4,4.4],[6.4,-24.6,4],[9.4,-20.4,3.2],[-3,-18,7],[2,-20,6]],chev,-.5,-18,11);g.restore()}
+    toison(g,chap?[[-8,-11,3.4],[-9,-15,3.4]]:[[-7.4,-12,3.6],[-9.6,-17,4],[-8,-22.4,4.2],[-3.4,-26,4.4],[2.4,-26.8,4.4],[7.6,-24.4,4],[10,-19.8,3],[-3,-19,7],[2.4,-20.6,6]],chev,0,-19,11);g.restore()}
   if(longs){const Y=LH+Math.sin(t*3)*m*.7;
     crin(g,coif===3?`M 0 -24 C -9 -24.6 -12 -17 -11 -10 C -10.4 -6 ${-12+v} -3 ${-10+v} 0 C -7 1.4 -3 .6 -1 -2 L 1 -10 Z`
      :`M 0 -24 C -9 -24.6 -12 -17 -11 -9 C -10.4 -3 ${-10.4+v} ${-1+Y*.5} ${-13+v} ${4+Y} C ${-10.6+v} ${4.4+Y} ${-9+v} ${3.6+Y} ${-8+v} ${2+Y} C ${-8.4+v} ${5+Y} ${-6.6+v} ${7+Y} ${-4+v} ${7.6+Y} C ${-3+v} ${5+Y} ${-1.4+v} ${3+Y} ${0+v*.5} ${3.6+Y} C -.6 0 -1 -4 0 -10 Z`,sombre(chev,.14),
-     {om:[`M -5 -16 C -7 -6 -4 ${Y*.5} -6 ${6+Y} L 3 ${8+Y} L 3 -16 Z`],tr:[`M -7.6 -16 C -10 -8 -7.6 ${-1+Y*.5} ${-9.6+v} ${3+Y}`,`M -5 -12 C -6.4 -4 -3.6 ${Y*.5} ${-5+v} ${6+Y}`],tl:[`M -9 -14 C -10 -8 -9 ${-4+Y*.4} -10.4 ${Y*.7}`]})}
+     {flux:'l',om:[`M -5 -16 C -7 -6 -4 ${Y*.5} -6 ${6+Y} L 3 ${8+Y} L 3 -16 Z`],tr:[`M -7.6 -16 C -10 -8 -7.6 ${-1+Y*.5} ${-9.6+v} ${3+Y}`,`M -5 -12 C -6.4 -4 -3.6 ${Y*.5} ${-5+v} ${6+Y}`],tl:[`M -9 -14 C -10 -8 -9 ${-4+Y*.4} -10.4 ${Y*.7}`]})}
   if(!chap){const bal=v+Math.sin(u*TAU*2)*m*1.1;
    const natte=(x,y,n)=>{for(let i=0;i<n;i++){const X=x+bal*i/n,Y=y+i*3.2,W=2.5-i*.13;crin(g,`M ${X-W} ${Y} C ${X-W*.6} ${Y-1} ${X} ${Y} ${X+W*.3} ${Y+.8} C ${X+W} ${Y+.2} ${X+W*1.2} ${Y+1.6} ${X+W*.8} ${Y+2.8} C ${X+W*.3} ${Y+4.2} ${X-W*.3} ${Y+4.4} ${X-W*.7} ${Y+3.4} C ${X-W*1.2} ${Y+2.4} ${X-W*1.2} ${Y+1} ${X-W} ${Y} Z`,chev,
        {om:[`M ${X-3} ${Y+2.6} Q ${X} ${Y+1.4} ${X+3} ${Y+1} L ${X+3} ${Y+6} L ${X-3} ${Y+6} Z`],tr:[`M ${X-W*.8} ${Y+.6} Q ${X} ${Y+1.4} ${X+.2} ${Y+3.4}`],tl:[`M ${X+.2} ${Y+.8} Q ${X+W*.7} ${Y+1} ${X+W*.7} ${Y+2}`]})}
@@ -243,13 +264,13 @@ function dessiner(g,perso,o){
        {om:[`M ${x-R*1.5} ${y} C ${x-R*.4} ${y+R*.8} ${x+R*.6} ${y+R*.4} ${x+R*1.5} ${y-R*.4} L ${x+R*1.5} ${y+R*2} L ${x-R*1.5} ${y+R*2} Z`],lu:[`M ${x-R*.6} ${y-R*.55} Q ${x} ${y-R*1.05} ${x+R*.65} ${y-R*.55} Q ${x} ${y-R*.75} ${x-R*.6} ${y-R*.55} Z`],
         tr:[`M ${x-R*.8} ${y+R*.3} C ${x-R*.7} ${y-R*.8} ${x+R*.7} ${y-R*.7} ${x+R*.6} ${y+R*.1} C ${x+R*.4} ${y+R*.7} ${x-R*.3} ${y+R*.5} ${x-R*.2} ${y}`]});
    if(coif===8){crin(g,`M -6 -19 C -13 -23 ${-19+bal} -17 ${-17+bal} -8 C ${-15.6+bal} -3 ${-17+bal} 0 ${-19+bal*1.4} 3 C ${-14+bal} 3 ${-10+bal} -1 ${-10.6+bal*.6} -7 C -10.8 -11 -9 -13 -6 -14 Z`,chev,
-       {om:[`M -8 -15 C -14 -14 ${-13+bal} -5 ${-18+bal} 4 L -4 6 Z`],lu:[`M -8 -19 C -12 -20.6 ${-15+bal} -16 ${-15.6+bal} -11 C -13 -16.4 -11 -18 -8 -19 Z`],tr:[`M -8 -17 C -13 -17 ${-14+bal} -8 ${-15+bal} -1`]});rond(g,-7.4,-17,2,2,'#c8402e')}
+       {flux:'l',om:[`M -8 -15 C -14 -14 ${-13+bal} -5 ${-18+bal} 4 L -4 6 Z`],lu:[`M -8 -19 C -12 -20.6 ${-15+bal} -16 ${-15.6+bal} -11 C -13 -16.4 -11 -18 -8 -19 Z`],tr:[`M -8 -17 C -13 -17 ${-14+bal} -8 ${-15+bal} -1`]});rond(g,-7.4,-17,2,2,'#c8402e')}
    if(coif===9){for(const[x,y,q]of[[-9,-15,-1],[9,-18,1]]){crin(g,`M ${x-1.6} ${y} C ${x+q*5-2} ${y+1} ${x+q*5+bal} ${y+8} ${x+q*3+bal} ${y+15} C ${x+q*2+bal} ${y+11} ${x+q+bal} ${y+10} ${x-q+bal} ${y+12} C ${x+q+bal*.5} ${y+7} ${x} ${y+4} ${x-1.6} ${y+1.6} Z`,chev,
-       {om:[`M ${x-3} ${y+7} Q ${x+q*3} ${y+6} ${x+q*8} ${y+2} L ${x+q*8} ${y+18} L ${x-q*4} ${y+18} Z`],tr:[`M ${x} ${y+1} Q ${x+q*3+bal} ${y+6} ${x+q*2+bal} ${y+12}`]});rond(g,x,y,1.8,1.8,'#c8402e')}}
+       {flux:'l',om:[`M ${x-3} ${y+7} Q ${x+q*3} ${y+6} ${x+q*8} ${y+2} L ${x+q*8} ${y+18} L ${x-q*4} ${y+18} Z`],tr:[`M ${x} ${y+1} Q ${x+q*3+bal} ${y+6} ${x+q*2+bal} ${y+12}`]});rond(g,x,y,1.8,1.8,'#c8402e')}}
    if(coif===10)chignon(-9.4,-13,4.6);if(coif===11)chignon(-1.6,-26.6,4.8);
    if(coif===12)natte(-9.4,-9,7);if(coif===13){natte(-9.4,-9,7);natte(-4,-3,5)}
    if(coif===17){for(let i=0;i<11;i++){const x=-8+i*.8,y=-22+Math.abs(i-6)*.35,L=17+(i*5)%9,ex=x-4.6-(i%3)*1.3+bal,ey=y+L,d=new Path2D(`M ${x-1.2} ${y} C ${x-8} ${y+1} ${ex-2} ${y+L*.5} ${ex-1.2} ${ey} C ${ex-.8} ${ey+1.4} ${ex+1.2} ${ey+1.4} ${ex+1.3} ${ey} C ${ex+.6} ${y+L*.5} ${x-5} ${y+3} ${x+1.2} ${y+1} Z`);
-       crin(g,d,i%2?chev:sombre(chev,.2),{tr:[.3,.45,.6,.75,.88].map(k=>`M ${x-6} ${y+L*k-.6} q ${5} 1.6 ${11} 0`)})}}
+       crin(g,d,i%2?chev:sombre(chev,.2),{flux:'l',tr:[.3,.45,.6,.75,.88].map(k=>`M ${x-6} ${y+L*k-.6} q ${5} 1.6 ${11} 0`)})}}
   }
   /* le cou */
   const doux=(perso.traits|0)===1,trt=sombre(peau,.55),ombre=sombre(peau,.17),lum=clair(peau,.22);
@@ -318,17 +339,18 @@ function dessiner(g,perso,o){
        g1=court_?`C -9.6 -8 -9 -5.6 ${-9.6+w} -3.4 C -7.4 -3 -5.6 -4 -5 -5.4 C -4.6 -4.6 -4 -4 -3 -3.8 C -4.6 -7 -4.6 -10.6 -3.2 -13.6`
               :`C -9.4 -6 ${-7.6+w} ${-3+y*.4} ${-10+w} ${3+y} C ${-7.8+w} ${3.4+y} ${-6.2+w} ${2+y} ${-5.6+w} ${.4+y} C ${-5+w} ${2.4+y} ${-3.6+w} ${3.4+y} ${-2+w} ${3.4+y} C ${-4+w} ${y*.5} -5 -7 -3.2 -13.6`;
      crin(g,`M 2.4 -24.8 C -5 -26 -10.2 -20.6 -9.8 -13 ${g1} C -2 -16.8 .8 -18.4 2.4 -21.6 C 3.6 -19 5.8 -17.8 7.6 -16.8 C 8.4 -15.8 8.6 -14.2 9.6 -12.8 C 9.8 -13.8 10 -14.6 9.8 -15.6 C 11 -20.8 8.6 -25 2.4 -24.8 Z`,chev,
-      {om:[`M 2.4 -21.6 C -2 -16 -7 -10 -5 ${y} L 1 ${y+6} L 1 -15 Z`,'M 2.4 -21.6 C 4 -19.4 7 -18.6 10.4 -15 L 10 -9 L 3 -15 Z'],
+      {flux:'l',om:[`M 2.4 -21.6 C -2 -16 -7 -10 -5 ${y} L 1 ${y+6} L 1 -15 Z`,'M 2.4 -21.6 C 4 -19.4 7 -18.6 10.4 -15 L 10 -9 L 3 -15 Z'],
        lu:['M -8 -17.4 C -6 -22.6 -1.6 -24.2 2 -23.6 L -.4 -22.6 L .4 -21.6 C -2 -21.6 -3.4 -20.6 -4.4 -19.4 L -4.6 -20.8 C -6 -19.8 -7 -18.8 -8 -17.4 Z','M 3.6 -23.6 C 6.6 -23.4 8.6 -21.4 9.2 -18.8 C 7.4 -20.8 6 -21.6 4.6 -21.8 Z'],
        tr:[`M 1.6 -23.6 C -5 -20 -7.6 -13 -7.4 -6`,`M -5.6 -12 C -6.6 -6 -5.4 ${-1+y*.6} ${-7+w} ${1+y}`,'M 2.4 -23.4 C 5 -21 7.4 -20 9.4 -17'],tl:[`M -8.6 -12 C -8.8 -7 -7.8 ${-4+y*.5} -8.6 ${y*.8}`]})};
-   if(afro)toison(g,[[-6,-18,3.4],[-1.8,-22.6,3.4],[3.2,-22.8,3.2],[7,-20.6,2.6],[-2,-19.6,3],[2,-20.4,2.8],[5.6,-19.8,2.2]],chev,0,-20,9);
-   else if(coif===15)toison(g,[[-6.8,-9.6,2.2],[-8,-14,2.8],[-6.6,-19,3],[-2.6,-22.4,3.2],[2.4,-23.2,3.1],[6.8,-21.4,2.8],[8.8,-17.8,2],[-4,-17,3],[.4,-20,3],[4.6,-19.6,2.4]],chev,-.4,-17,9.6);
+   if(afro)toison(g,[[-5.4,-18.6,3],[-2,-21.8,3.4],[2.8,-22.4,3.2],[6.6,-20.8,2.7],[8.6,-18,1.6],[1,-20,3]],chev,0,-19,11,true);
+   else if(coif===15){toison(g,[[-7,-11,2],[-8,-15.4,2.8],[-6.4,-20,3.2],[-2.2,-23.2,3.4],[3,-23.8,3.2],[7.2,-21.6,2.7],[-3,-18.6,3],[1.6,-20.4,2.8]],chev,-.2,-17.5,9.6);
+     toison(g,[[4.8,-19,2],[8,-18.6,1.9],[9,-15.8,1.2],[1.4,-19.6,2.2],[-2,-17.4,2]],chev,-.2,-17.5,9.6,true)}
    else if(coif===2)crin(g,'M -6.2 -9 C -8.6 -13 -8.8 -19 -4.6 -22.2 C -.6 -25 5.6 -24.6 8.4 -21.6 C 9.4 -20 9.4 -17.8 8.4 -16.2 C 6 -18.2 1.6 -18.4 -.8 -16.6 C -2 -15.4 -2 -12 -2.6 -9.8 L -3.8 -12.2 C -4.8 -13 -5.8 -12.6 -5.8 -11 Z',chev,
      {om:['M -10 -8 L -10 -18 C -6 -15 -4 -14 -1 -16.6 L -3 -8 Z'],lu:['M -4.6 -21 C -1 -23.6 3.6 -23.6 6.6 -22 L 4 -21.8 L 4.8 -21 C 1.6 -21.8 -1.6 -22 -4.6 -21 Z'],tr:['M -6 -18 C -3 -20.6 2 -21 7.6 -19.6'],tl:['M -2 -19.6 C 1 -21 4.4 -21 7 -20']});
    else if(coif===3)meches(0,true);
    else if(longs)meches(LH,false);
    else if(coif===14)crin(g,`M 2 -25 C -3 -27 -8.6 -23.6 -8.8 -19.6 C -12 -17.6 -11 -13.6 -9.4 -12 C -11.6 -9 -10.4 -5.4 ${-7.4+v*.3} -4.4 C -8 -6 -7.6 -6.8 -6.6 -7.4 C -5 -5.6 -3.4 -5.6 -2.4 -6.6 C -4.6 -8 -4.2 -10.6 -3 -12 C -1.6 -13.6 -2.4 -16 .4 -17.6 C 2 -18.6 2.4 -20 2.4 -21.4 C 3.6 -18.6 6 -19 7 -17 C 8 -15 7.4 -13.8 9.4 -13 C 10.8 -14.4 10 -16 10.6 -17.6 C 12.4 -20 10.2 -22.4 9 -22.6 C 8.6 -25 5 -26.4 2 -25 Z`,chev,
-     {om:['M 2.4 -21.4 C -1 -17 -7 -15 -5 -6 L 0 -10 Z','M -12 -12 C -8 -13 -7 -10 -8 -7 L -12 -5 Z','M 2.4 -21.4 C 5 -19 9 -19 11 -14 L 6 -14 Z'],
+     {flux:'l',om:['M 2.4 -21.4 C -1 -17 -7 -15 -5 -6 L 0 -10 Z','M -12 -12 C -8 -13 -7 -10 -8 -7 L -12 -5 Z','M 2.4 -21.4 C 5 -19 9 -19 11 -14 L 6 -14 Z'],
       lu:['M -7.6 -19.6 C -5 -23.6 -1 -24.6 1.6 -23.6 C -2 -23 -3.6 -21.4 -4 -19.4 C -4.4 -21 -6 -21 -7.6 -19.6 Z','M 4 -24 C 7 -24 8.4 -22.4 8.4 -20.6 C 7 -22.4 5.6 -22.4 4 -24 Z'],
       tr:['M 1 -23.6 C -5 -21 -3 -17 -7.4 -15 C -10 -13 -7 -10 -8.6 -7','M -1 -19.6 C -4 -16 -2.6 -13 -5.4 -10','M 3.4 -23 C 7 -21 6 -19 9.4 -17']});
    else if(coif===18)crin(g,'M -6.6 -8.4 C -9 -11 -9.6 -15 -8.8 -18 C -7.6 -22 -4 -24 0 -23.6 C 0 -29 6 -32 11 -30 C 14 -28.8 15 -26 14 -23.4 C 13.4 -25 12.2 -25.6 11 -25.4 C 13 -22 11.4 -19 9.6 -18.4 C 9.6 -17 9.2 -16 8.6 -15.2 C 7 -17 4.8 -17.8 2.4 -17.2 C .4 -16.8 -1.2 -15.6 -1.6 -14 C -1.8 -12.4 -2 -11 -2.6 -9.4 L -3.8 -12.2 C -4.8 -13.2 -5.8 -12.6 -6 -11.2 Z',chev,
