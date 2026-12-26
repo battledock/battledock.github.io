@@ -18,7 +18,7 @@ function jambe(u,marche,course,repos){
  const ge=[Math.sin(t)*L1,Math.cos(t)*L1],ch=[ge[0]+Math.sin(ti)*L2,ge[1]+Math.cos(ti)*L2];
  const rot=p=>[ch[0]+p[0]*Math.cos(pied)+p[1]*Math.sin(pied),ch[1]-p[0]*Math.sin(pied)+p[1]*Math.cos(pied)];
  const talon=rot(TALON),pointe=rot(POINTE);return{ge,ch,pied,bas:Math.max(talon[1],pointe[1]),x:(talon[1]>pointe[1]?talon[0]:pointe[0])}}
-const REPOS=[{h:4,g:5,c:0},{h:-5,g:3,c:5}];
+const REPOS=[{h:10,g:6,c:-3},{h:-11,g:2,c:8}];
 /* la longueur d'une foulée : ce dont le pied d'appui recule, pour que rien ne glisse */
 function foulee(course){let s=0,prec=null;const N=200;for(let i=0;i<=N;i++){const u=i/N,a=jambe(u,1,course,REPOS[0]),b=jambe(u+.5,1,course,REPOS[1]),q=a.bas>=b.bas?0:1,f=q?b:a;
   if(prec&&prec.q===q)s+=Math.max(0,prec.x-f.x);prec={q,x:f.x}}return s*(1+course*.55)}
@@ -36,9 +36,10 @@ function pose(o){const u=o.phase,m=o.marche,c=o.course;
 function lisse(g,p){g.beginPath();const n=p.length;g.moveTo(p[0][0],p[0][1]);for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],d=p[(i+2)%n];
   g.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1])}g.closePath()}
 /* un membre : une silhouette continue, avec le galbe (cuisse, mollet, avant-bras) */
-function membre(g,pts,larg,col,x0){const av=[],ar=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,nx=dy/n,ny=-dx/n;
+function membre(g,pts,larg,col,x0){larg=larg.map(l=>[l[0]*1.24,l[1]*1.24]);const av=[],ar=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,nx=dy/n,ny=-dx/n;
    av.push([pts[i][0]+nx*larg[i][0],pts[i][1]+ny*larg[i][0]]);ar.unshift([pts[i][0]-nx*larg[i][1],pts[i][1]-ny*larg[i][1]])}
- lisse(g,av.concat(ar));const gr=g.createLinearGradient(x0-9,0,x0+9,0);gr.addColorStop(0,sombre(col,.45));gr.addColorStop(.5,col);gr.addColorStop(1,clair(col,.14));g.fillStyle=gr;g.fill()}
+ lisse(g,av.concat(ar));const gr=g.createLinearGradient(x0-11,0,x0+11,0);gr.addColorStop(0,sombre(col,.45));gr.addColorStop(.5,col);gr.addColorStop(1,clair(col,.14));g.fillStyle=gr;g.fill();g.strokeStyle='rgba(18,8,40,.55)';g.lineWidth=.8;g.stroke()}
+membre.contour=(g,p)=>{g.strokeStyle='rgba(18,8,45,.4)';g.lineWidth=.9;g.lineCap='round';for(const c of[-1,1]){g.beginPath();p.forEach((q,i)=>{const r=[4.6,3.3,2.5][i];g[i?'lineTo':'moveTo'](q[0]+c*r,q[1])});g.stroke()}};
 const entre=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k)];
 const trait=(g,c,w,d)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D(d))};
 const rond=(g,x,y,a,b,c,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
@@ -48,12 +49,12 @@ function dessiner(g,perso,o){
  let veste=coul('veste'),pant=coul('pantalon'),chaus=coul('chaussures');const peau=coul('peau'),chev=coul('cheveux');
  const P=pose(o),{A,B,hanche:[hx,hy],u,m,c}=P,t=o.t;
  const penche=(2.5*m+9*c*m)*D+(o.elan||0),sx=Math.sin(penche),sy=-Math.cos(penche);
- const at=(d,av=0)=>[hx+sx*d+Math.cos(penche)*av,hy+sy*d+Math.sin(penche)*av];   /* le long du dos, et vers l'avant */
+ const at=(d,av=0)=>(av*=1.42,[hx+sx*d+Math.cos(penche)*av,hy+sy*d+Math.sin(penche)*av]);   /* le long du dos, et vers l'avant */
  const ep=at(27.5+P.souffle*.25*(1-m),.4),cou=at(32.5+P.souffle*.25*(1-m),1.4);
 
  const dessinJambe=(J,loin)=>{const k=loin?.34:0,col=sombre(pant,k),H=[hx+(loin?1.2:-.8),hy+1],ge=[H[0]+J.ge[0],hy+J.ge[1]],ch=[H[0]+J.ch[0],hy+J.ch[1]];
   /* la chaussure : une basket montante, semelle et lacets */
-  g.save();g.translate(ch[0],ch[1]);g.rotate(-J.pied);const cc=sombre(chaus,k);
+  g.save();g.translate(ch[0],ch[1]);g.rotate(-J.pied);g.scale(.86,.95);const cc=sombre(chaus,k);
   lisse(g,[[-4,-3.4],[0,-3.9],[3.2,-3],[5.6,-.4],[9.6,.7],[11.8,2.4],[11.4,4],[2,4.2],[-4.4,4],[-5,.4]]);const gr=g.createLinearGradient(0,-4,0,5);gr.addColorStop(0,clair(cc,.25));gr.addColorStop(1,sombre(cc,.2));g.fillStyle=gr;g.fill();
   lisse(g,[[-4.8,2.9],[2,3.1],[11.6,2.8],[11.4,4.8],[3,5.2],[-4.6,5]]);g.fillStyle=sombre('#efe6dc',k);g.fill();trait(g,sombre('#3a2c3c',k),.5,'M -4.4 4.9 L 11 4.7');
   trait(g,sombre(cc,.45),.55,'M .6 -2.6 l 2.6 .2 M 1.8 -1.3 l 2.8 .3 M 3.4 0 l 2.8 .4 M -3.6 -1.4 q 2 1.6 1.4 4');g.restore();
@@ -65,19 +66,19 @@ function dessiner(g,perso,o){
 
  const dessinBras=(dec,loin)=>{const k=loin?.36:0,col=sombre(veste,k);
   const bal=-courbe(M.h,u+dec)+9,balC=-(courbe(C.h,u+dec)-12);
-  const a=mix(loin?-5:5,mix(bal*.95,balC*1.25,c),m)*D+(1-m)*Math.sin(t*2.2+dec*6)*.02;
-  const pli=mix(12,mix(20+Math.max(0,bal)*.9,88+balC*.45,c),m)*D;
-  const S=[ep[0]+(loin?1.6:-1),ep[1]+2.6],co=[S[0]+Math.sin(a)*15.5,S[1]+Math.cos(a)*15.5],b=a+pli,po=[co[0]+Math.sin(b)*13.5,co[1]+Math.cos(b)*13.5];
+  const a=mix(loin?9:-9,mix(bal*.95,balC*1.25,c),m)*D+(1-m)*Math.sin(t*2.2+dec*6)*.02;
+  const pli=mix(9,mix(20+Math.max(0,bal)*.9,88+balC*.45,c),m)*D;
+  const S=[ep[0]+(loin?mix(6,2,m):mix(-3.4,-1,m)),ep[1]+3],co=[S[0]+Math.sin(a)*17,S[1]+Math.cos(a)*17],b=a+pli,po=[co[0]+Math.sin(b)*15,co[1]+Math.cos(b)*15];
   /* la main : paume, doigts et pouce */
-  g.save();g.translate(po[0],po[1]);g.rotate(-b-.08);const p=sombre(peau,k);
+  g.save();g.translate(po[0],po[1]);g.rotate(-b-.08);g.scale(1.15,1.15);const p=sombre(peau,k);
   lisse(g,[[-1.9,-.5],[1.8,-.4],[2.4,2.6],[2,5.4],[.6,6.8],[-1.2,6.2],[-2.3,3]]);g.fillStyle=p;g.fill();
   lisse(g,[[1.2,.8],[3.1,2.4],[3.4,4.4],[2.2,4.4],[1.2,2.8]]);g.fill();trait(g,sombre(p,.3),.45,'M -.3 3.4 l .2 3 M 1 3.8 l 0 2.4');g.restore();
   membre(g,[[S[0]-sx*1.6,S[1]+2*sy*-.2-1.6],entre(S,co,.5),co,entre(co,po,.45),entre(co,po,.9)],[[3.7,4],[3.2,3.3],[2.7,2.8],[2.5,2.6],[2.1,2.1]],col,co[0]);
-  if((perso.haut|0)===8){g.save();g.clip();for(let v=0;v<8;v++){const q=v<4?entre(S,co,v/4+.12):entre(co,po,(v-4)/4+.1),an=v<4?a:b;trait(g,sombre('#efe6dc',k+.06),1.5,`M ${q[0]-Math.cos(an)*6} ${q[1]+Math.sin(an)*6} L ${q[0]+Math.cos(an)*6} ${q[1]-Math.sin(an)*6}`)}g.restore()}
+  if((perso.haut|0)===8){g.save();g.clip();g.globalAlpha=.96;for(let v=0;v<8;v++){const q=v<4?entre(S,co,v/4+.12):entre(co,po,(v-4)/4+.1),an=v<4?a:b;trait(g,sombre('#efe6dc',k+.06),1.5,`M ${q[0]-Math.cos(an)*6} ${q[1]+Math.sin(an)*6} L ${q[0]+Math.cos(an)*6} ${q[1]-Math.sin(an)*6}`)}g.restore()}
   const q=entre(co,po,.9);trait(g,sombre(col,.2),2,`M ${q[0]-Math.cos(b)*2} ${q[1]+Math.sin(b)*2} L ${q[0]+Math.cos(b)*2} ${q[1]-Math.sin(b)*2}`);
-  trait(g,sombre(col,.35),.6,`M ${co[0]-2} ${co[1]-1} q 2 1.6 4 .2`)};
+  if(!loin){membre.contour(g,[[S[0],S[1]],co,po])}trait(g,sombre(col,.35),.6,`M ${co[0]-2} ${co[1]-1} q 2 1.6 4 .2`)};
 
- const tete=()=>{g.save();g.translate(cou[0]+.6,cou[1]);g.rotate(penche*.25+Math.sin(u*TAU*2-.9)*.018*m-(o.regard||0)*.14);g.scale(.78,.78);
+ const tete=()=>{g.save();g.translate(cou[0]+.6,cou[1]);g.rotate(penche*.25+Math.sin(u*TAU*2-.9)*.018*m-(o.regard||0)*.14);g.scale(.86,.86);
   const coif=perso.coiffe|0,barbe=perso.barbe|0,afro=coif===16||coif===15||coif===14,longs=[4,5,6,7,8,9,12,13,17].includes(coif),rase=coif===20||coif===1;
   if(afro){for(let i=0;i<26;i++){const an=1.75+i*.175,R=9.6+Math.sin(i*2.7)*.6;rond(g,.2+Math.cos(an)*R,-12.6+Math.sin(an)*R*.95,3.4,3.4,i%2?chev:sombre(chev,.18))}}
   if(longs){lisse(g,[[-2,-17],[-8.6,-12],[-9.6,-2],[-11-m*2.5,6+Math.sin(t*5)*m],[-5,7],[-3,0],[1,-8]]);g.fillStyle=chev;g.fill()}
@@ -111,10 +112,10 @@ function dessiner(g,perso,o){
 
  const torse=()=>{const s=P.souffle*.35*(1-m);
   const pts=[at(-2,-5.8),at(8,-5),at(17,-6.2),at(25,-7.2),at(31,-4.4),at(33,0),at(31,4.6),at(24,7.4+s),at(16,6.6+s),at(8,5),at(1,5.6),at(-3,3),at(-3.6,-2)];
-  lisse(g,pts);const gr=g.createLinearGradient(hx-9,0,hx+10,0);gr.addColorStop(0,sombre(veste,.42));gr.addColorStop(.55,veste);gr.addColorStop(1,clair(veste,.2));g.fillStyle=gr;g.fill();
+  lisse(g,pts);const gr=g.createLinearGradient(hx-12,0,hx+13,0);gr.addColorStop(0,sombre(veste,.42));gr.addColorStop(.55,veste);gr.addColorStop(1,clair(veste,.2));g.fillStyle=gr;g.fill();
   g.save();g.clip();const haut=perso.haut|0;
   if(haut===8)for(let d=3;d<31;d+=4.4){const a=at(d,-10),b=at(d-1.4,0),c2=at(d+.2,11);g.strokeStyle='#efe6dc';g.lineWidth=1.7;g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...b,...c2);g.stroke()}
-  const o2=g.createLinearGradient(hx-9,0,hx+10,0);o2.addColorStop(0,'rgba(20,8,50,.5)');o2.addColorStop(.5,'rgba(20,8,50,0)');g.fillStyle=o2;g.fillRect(hx-14,hy-40,28,48);
+  const o2=g.createLinearGradient(hx-12,0,hx+13,0);o2.addColorStop(0,'rgba(20,8,50,.5)');o2.addColorStop(.5,'rgba(20,8,50,0)');g.fillStyle=o2;g.fillRect(hx-20,hy-40,40,48);
   trait(g,'rgba(20,8,50,.28)',1.1,`M ${at(20,-6)} q 3 3 6.4 3 M ${at(9,3)} q -2.4 2 -6 1.6 M ${at(14,6)} q -3 -1 -4.4 -3.6`.replace(/,/g,' '));
   g.restore();
   /* le bas côtelé, la ceinture, le col */
@@ -122,7 +123,7 @@ function dessiner(g,perso,o){
   lisse(g,[at(-1.6,-5.8),at(-1.6,5.4),at(-6,4.8),at(-7,0),at(-5.6,-6)]);g.fillStyle=sombre(pant,.08);g.fill();
   const b1=at(-2.4,-5.8),b2=at(-2.4,5.4);trait(g,'#3a2418',1.5,`M ${b1[0]} ${b1[1]} L ${b2[0]} ${b2[1]}`);const bk=at(-2.4,3.4);g.fillStyle='#e0b460';g.fillRect(bk[0]-1,bk[1]-1,2.2,2)};
 
- const echarpe=()=>{const col='#b83a4e',o0=[cou[0]-1,cou[1]-.5];const bande=(dy,L,ph,cc,w)=>{const a=[],b=[];for(let i=0;i<=10;i++){const k=i/10,x=o0[0]-3-k*(5+L*m*(1+c*.7)),y=o0[1]+dy+k*mix(17,4-c*4,m)+Math.sin(t*(5+c*4)-k*5+ph)*(.4+k*(1.2+m*2.4));
+ const echarpe=()=>{const col='#b83a4e',o0=[cou[0]-1,cou[1]-.5];const bande=(dy,L,ph,cc,w)=>{const a=[],b=[];for(let i=0;i<=10;i++){const k=i/10,x=o0[0]-3-k*(mix(3,5+L*(1+c*.7),m)),y=o0[1]+dy+k*mix(9,4-c*4,m)+Math.sin(t*(5+c*4)-k*5+ph)*(.4+k*(1.2+m*2.4));
      const e=w*(1-k*.25);a.push([x,y-e]);b.unshift([x+mix(e*1.6,0,m),y+e])}lisse(g,a.concat(b));g.fillStyle=cc;g.fill();return b[0]};
   bande(1.6,13,1.6,sombre(col,.35),2.1);const bout=bande(0,18,0,col,2.5);trait(g,clair(col,.3),.6,`M ${bout[0]} ${bout[1]} l -1.6 2.4 M ${bout[0]+1} ${bout[1]} l -.6 2.8`);
   lisse(g,[[cou[0]-5,cou[1]-2.2],[cou[0]+.6,cou[1]-1],[cou[0]+5,cou[1]-2],[cou[0]+5.6,cou[1]+2.2],[cou[0],cou[1]+3.8],[cou[0]-5,cou[1]+2]]);g.fillStyle=col;g.fill();
