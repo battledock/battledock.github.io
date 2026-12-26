@@ -77,6 +77,8 @@ main:not(.fin) .bas,main.fin #suite,main.fin #rubriques,main.fin #choix,main.fin
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
 const $=i=>document.getElementById(i),D=Marin;
 let choix=D.normal();
+/* venu du profil, on y retourne */
+const DE_PROFIL=/[?&]de=profil/.test(location.search),SUITE=DE_PROFIL?'profil.html':'hub.html';
 /* en modification : le perso gardé sur le téléphone, tout de suite */
 try{const v=JSON.parse(localStorage.getItem('bd_avatar'));if(location.hash==='#changer'&&v&&v.v2)choix=D.normal(v.v2)}catch(e){}
 const ICO={visage:'<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01M8.8 14.6q3.2 2.6 6.4 0"/>',poils:'<path d="M12 9c-2-2-4-1.500-5 .5-1 2-3 2.500-4 1.5 0 4 6 6 9 2.5 3 3.500 9 1.500 9-2.500-1 1-3 .5-4-1.500-1-2-3-2.500-5-.5z"/>',
@@ -124,12 +126,12 @@ document.fonts.load('500 20px Oswald').catch(()=>{});
 sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');return}
   const m=data.user.user_metadata,a=m.avatar;
   if(a&&a.v2&&location.hash!=='#changer'){location.replace('hub.html');return}
-  if(a&&a.v2){choix=D.normal(a.v2);$('retour').hidden=false;document.querySelector('.ville').textContent='Ma cabane';$('ok').textContent='Enregistrer';refaire()}
+  if(a&&a.v2){choix=D.normal(a.v2);$('retour').hidden=false;document.querySelector('.ville').textContent=DE_PROFIL?'Mon profil':'Ma cabane';$('ok').textContent='Enregistrer';refaire()}
   if(m.pseudo)$('nom').value=m.pseudo});
 const etape=fin=>{document.querySelector('main').classList.toggle('fin',fin);$('msg').textContent='';if(!fin)$('nom').blur()};
 $('suite').onclick=()=>etape(true);
 $('modifier').onclick=()=>etape(false);
-$('retour').onclick=()=>location.replace('hub.html');
+$('retour').onclick=()=>location.replace(SUITE);
 $('ok').onclick=async()=>{
   const pseudo=$('nom').value.trim();
   if(pseudo.length<2){$('msg').textContent='Écris ton nom (2 lettres minimum).';$('nom').focus();return}
@@ -141,7 +143,7 @@ $('ok').onclick=async()=>{
   if(!ok){try{const u=(await vite(sb.auth.getUser())).data.user,v=u&&u.user_metadata.avatar;ok=!!(v&&v.v2)&&JSON.stringify(D.normal(v.v2))===JSON.stringify(avatar.v2)}catch(e){}}   /* la réponse s'est perdue, mais c'est peut-être enregistré */
   if(!ok){bouton.disabled=false;bouton.textContent=texte;$('msg').textContent='Connexion trop lente, appuie encore.';return}
   bouton.textContent='C’est parti !';try{localStorage.setItem('bd_avatar',JSON.stringify(avatar))}catch(e){}
-  location.replace('hub.html');
+  location.replace(SUITE);
 };
 </script>
 </body></html>

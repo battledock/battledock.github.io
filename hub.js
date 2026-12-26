@@ -162,6 +162,6 @@ const info=document.getElementById('info');let efface=0;
 document.querySelectorAll('[data-bientot]').forEach(b=>b.addEventListener('click',()=>{if(navigator.vibrate)navigator.vibrate(12);
   info.textContent=b.dataset.bientot+' ouvre bientôt';info.style.top=(couche.matches?16:document.getElementById('pecher').offsetTop+document.getElementById('nav').offsetTop-46)+'px';
   info.classList.add('vu');clearTimeout(efface);efface=setTimeout(()=>info.classList.remove('vu'),1600)}));
-document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();a.classList.add('choisi');if(navigator.vibrate)navigator.vibrate(20);voile.className='ferme';setTimeout(()=>location.href=a.getAttribute('href'),390)}));
+document.querySelectorAll('nav a,.profil').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();a.classList.add('choisi');if(navigator.vibrate)navigator.vibrate(20);voile.className='ferme';setTimeout(()=>location.href=a.getAttribute('href'),390)}));
 addEventListener('pageshow',e=>{if(e.persisted){voile.className='';document.querySelectorAll('.choisi').forEach(a=>a.classList.remove('choisi'))}});
 })();
