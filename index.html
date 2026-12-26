@@ -63,14 +63,14 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 
 <script>if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));</script>
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
-<script src="quai-perso.js?v=13"></script>
-<script src="pecheur.js?v=6"></script>
 <script src="scene.js?v=12"></script>
+<script src="perso3.js?v=2"></script>
+<script src="index-marin.js?v=1"></script>
 <script>
 /* qui est là ? on le sait avant la réponse du serveur : la session et le perso sont gardés sur le téléphone */
 let deja=false,monPerso=null;
 try{deja=!!localStorage.getItem('sb-zpfkekiavlfphialvphi-auth-token');monPerso=JSON.parse(localStorage.getItem('bd_avatar'))}catch(e){}
-if(monPerso!==null)Scene.moi(monPerso);else if(deja)Scene.moi(null);
+if(monPerso!==null)IndexMarin.moi(monPerso);else if(deja)IndexMarin.moi(null);
 if(deja){document.getElementById('email').hidden=document.getElementById('mdp').hidden=true;const b=document.getElementById('go');b.textContent='Entrer';b.disabled=true;document.getElementById('msg').textContent='Un instant…'}
 </script>
 <script>
@@ -82,7 +82,7 @@ addEventListener('resize',taille);taille();
 document.querySelector('main').addEventListener('click',e=>{if(e.target.closest('form'))return;const k=390/innerWidth;
   if(Scene.toucher(e.clientX*k,e.clientY*k,performance.now()/1000)&&navigator.vibrate)navigator.vibrate(18)});
 function dessin(ms){requestAnimationFrame(dessin);const s=ms/1000;g.setTransform(K,0,0,K,0,0);Scene.fond(g,s);
-  const[x,y]=Scene.pecheur(g,s,Math.sin(s*1.3));if(!deja||monPerso!==null){Scene.fil(g,x,y,x+4,Scene.QY+49,8,12,false,s);Scene.bouchon(g,x+4,Scene.QY+58,s);Scene.reactions(g,s)}Scene.voile(g)}
+  const[x,y]=IndexMarin.dessine(g,s,K);if(!deja||monPerso!==null){Scene.fil(g,x,y,x+4,Scene.QY+49,8,12,false,s);Scene.bouchon(g,x+4,Scene.QY+58,s);Scene.reactions(g,s)}Scene.voile(g)}
 requestAnimationFrame(dessin);setInterval(()=>Scene.actualiser(),60000)})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,7 +100,7 @@ try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGc
 sb.auth.getSession().then(async({data})=>{if(!data.session){if(deja)formulaire();return}
 const u=await sb.auth.getUser();
 if(u.error||!u.data.user){if(u.error&&u.error.status>=400&&u.error.status<500)await sb.auth.signOut({scope:'local'});formulaire();return}
-const av=u.data.user.user_metadata.avatar;monPerso=av===undefined?0:av;Scene.moi(monPerso);try{localStorage.setItem('bd_avatar',JSON.stringify(monPerso))}catch(e){}
+const av=u.data.user.user_metadata.avatar;monPerso=av===undefined?0:av;IndexMarin.moi(monPerso);try{localStorage.setItem('bd_avatar',JSON.stringify(monPerso))}catch(e){}
 connecte=true;suite(u.data.user);$('go').disabled=false;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')}).catch(formulaire)}
 catch(e){formulaire();dire('Connexion indisponible, recharge la page.','err')}
 async function entrer(){

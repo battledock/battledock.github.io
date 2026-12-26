@@ -57,6 +57,7 @@ const rond=(x,y,rx,ry,col,an=0)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx
 function os(a,b,prof){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
   const P=(u,w)=>[a[0]+ux*l*u+nx*w,a[1]+uy*l*u+ny*w];return forme([...prof.map(([u,f])=>P(u,f)),...prof.slice().reverse().map(([u,,d])=>P(u,-d))])}
 function repere(a,b){return[Math.atan2(b[0]-a[0],b[1]-a[1]),Math.hypot(b[0]-a[0],b[1]-a[1])]}
+let ASSIS=null;
 function genou(h,f,a,b){const dx=f[0]-h[0],dy=f[1]-h[1],d=Math.min(a+b-.5,Math.hypot(dx,dy)),t=Math.atan2(dy,dx),al=Math.acos((a*a+d*d-b*b)/(2*a*d));return[h[0]+a*Math.cos(t-al),h[1]+a*Math.sin(t-al)]}
 const S=150,DUTY=.6,PAS=S/DUTY;
 function pied(p){p=(p%1+1)%1;if(p<DUTY)return{x:S/2-S*p/DUTY,y:0,a:p<.08?-.28*(1-p/.08):p>.44?(p-.44)*3.1:0};
@@ -114,7 +115,7 @@ function botte(f,F,plie,loin){
     g.save();g.clip(place(PT([[-24,10,1],[26,10,1],[26,25,1],[-24,25,1]]),Mb));pied_(semelle);g.restore();g.save();g.clip(place(PT([[24,10,1],[52,10,1],[52,25,1],[24,25,1]]),Mo));pied_(semelle,true);g.restore()}});
 }
 function jambe(t,x,hy,loin,bassin,repos){
-  const f=repos?{x:loin?-17:15,y:0,a:0}:pied(t),F=[x+f.x,SOL-22+f.y-Math.max(0,f.a)*15],h=[x+(loin?-4:3),hy],k=genou(h,F,repos?124.8:130,repos?124.2:126);
+  const bat=ASSIS!==null?Math.sin((ASSIS+(loin?.45:0))*TAU):0,f=ASSIS!==null?{x:0,y:0,a:.16+.08*bat}:repos?{x:loin?-17:15,y:0,a:0}:pied(t),F=ASSIS!==null?[x+(loin?124:140)+9*bat,hy+(loin?118:123)-2*bat]:[x+f.x,SOL-22+f.y-Math.max(0,f.a)*15],h=[x+(loin?-4:3),hy],k=genou(h,F,ASSIS===null&&repos?124.8:130,ASSIS===null&&repos?124.2:126);
   const ph=(t%1+1)%1,plie=repos?0:ph<DUTY?Math.max(0,f.a):.5*Math.max(0,1-(ph-DUTY)/(1-DUTY)*3);
   botte(f,F,plie,loin);
   /* le pantalon suit une seule courbe de la hanche à la cheville */
@@ -151,7 +152,7 @@ function jambe(t,x,hy,loin,bassin,repos){
   }});
 }
 function bras(t,ep,loin,repos){
-  const a=repos?(loin?-.05:.02):-Math.cos(t*TAU)*.42+.03,b=repos?a+.15:a+.22+.34*Math.max(0,a)+.06*Math.sin(t*TAU);
+  const a=ASSIS!==null?(loin?.52:.34):repos?(loin?-.05:.02):-Math.cos(t*TAU)*.42+.03,b=ASSIS!==null?(loin?1.72:1.48):repos?a+.15:a+.22+.34*Math.max(0,a)+.06*Math.sin(t*TAU);
   const e=[ep[0]+Math.sin(a)*92,ep[1]+Math.cos(a)*92],m=[e[0]+Math.sin(b)*80,e[1]+Math.cos(b)*80];
   if(!C.longues)fusion([os(e,m,[[-.12,14,14],[.16,19,19],[.38,17,15],[.72,11,10],[.94,9,9.2],[1.04,8.6,8.8]])],loin?ombre(C.peau,.76):C.peau,{o:8,l:4,lie:2.5,motif:()=>{
     /* même grain de peau que la main : marbrures, pores, tendons et poils */
@@ -162,7 +163,7 @@ function bras(t,ep,loin,repos){
     for(let i=0;i<70;i++){const x=-13+al()*18,y=6+al()*62;trait(`M${x},${y} q${-.5-al()*.8},${.9+al()*.5} ${-1-al()},${1.6+al()}`,'#5a3224',.18,.4)}
     g.restore();
     if(!loin&&C.tatouage){g.save();g.translate((e[0]+m[0])/2,(e[1]+m[1])/2);g.rotate(-b);trait('M-2,-9 v16 M-7,3 q5,9 10,0 M-5,-6 h7','#2c3f57',1.5,.55);rond(-2,-12,2.3,2.3,'#2c3f5788');g.restore()}}});
-  g.save();g.translate(...m);g.rotate(-b+.06);mainPeinte(loin);g.restore();
+  g.save();g.translate(...m);g.rotate(-b+(ASSIS!==null?.62:.06));mainPeinte(loin);g.restore();
   const[an]=repere(ep,e),[bn]=repere(e,m);
   const revers=os(ep,e,[[.8,16,16],[.9,17,17],[1.01,15,15]]),manche=loin?ombre(C.couleur,.72):C.couleur;
   if(C.longues){
@@ -436,17 +437,18 @@ function pipe(t){
 }
 /* le corps. o.repos : à l'arrêt ; o.tetes : [yeux ouverts, fermés] */
 function docker(t,o){
-  const x=0,repos=o.repos,bob=repos?0:4*Math.cos(t*2*TAU),hy=SOL-270+bob,lean=repos?.025:.06+.012*Math.cos(t*2*TAU);
+  ASSIS=o.assis?t:null;const x=o.assis?-60:0,repos=o.repos||!!o.assis,bob=repos?0:4*Math.cos(t*2*TAU),hy=SOL-270+bob,lean=repos?.025:.06+.012*Math.cos(t*2*TAU);
   const pt=(px,py)=>[x+px*Math.cos(lean)-py*Math.sin(lean),hy+px*Math.sin(lean)+py*Math.cos(lean)];
   const epL=pt(-6,-146),epP=pt(-8,-143),base=pt(2,-176),tx=base[0]+6,ty=base[1]-38+(repos?0:Math.cos(t*2*TAU-.7)*.8);
   const R=new DOMMatrix().translate(x,hy).rotate(lean*180/Math.PI),repere_=f=>{g.save();g.translate(x,hy);g.rotate(lean);f();g.restore()};
   const bassin=forme([[-22,-20],[2,-22],[23,-18],[25,4],[20,24],[4,42],[-16,40],[-31,27],[-37,8],[-33,-10]]);
   /* le haut du dos descend de la nuque en une seule courbe */
   const torse=forme([[-23,-4],[-21,-32],[-23,-58],[-28,-86],[-34,-112],[-36.5,-134],[-34,-153],[-27,-168],[-20,-178],[-15,-186],[-7,-183],[2,-163],[13,-162],[24,-160],[32,-145],[36,-124],[34,-104],[29,-84],[26,-60],[23,-32],[25,-4],[0,-2]]);
+  if(o.seulBras){bras(t,epP,false,repos);ASSIS=null;return}
   bras(t+.5,epL,true,repos);jambe(t+.5,x,hy,true,null,repos);
   g.save();g.translate(tx,ty);poseTete(cou());g.restore();
   jambe(t,x,hy,false,place(bassin,R),repos);
-  const ang=repos?.02:-Math.cos(t*TAU)*.42+.03,coude=[epP[0]+Math.sin(ang)*92,epP[1]+Math.cos(ang)*92];
+  const ang=o.assis?.34:repos?.02:-Math.cos(t*TAU)*.42+.03,coude=[epP[0]+Math.sin(ang)*92,epP[1]+Math.cos(ang)*92];
   const manche=os(epP,coude,[[-.08,11,13],[.1,18,18],[.3,20,19],[.55,18.5,17.5],[.8,16,16],[.97,15,15]]);
   const lisse=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u)};
   const sansBras=new Path2D();sansBras.rect(-900,-1500,1800,1900);sansBras.addPath(manche);
@@ -479,7 +481,8 @@ function docker(t,o){
     g.save();g.clip(forme([[-30,-18],[0,-16],[30,-18],[32,6],[-32,6]]));g.clip(torse);
     g.fillStyle='#4a2c1e';g.fillRect(-32,-14,64,14);g.fillStyle='rgba(30,8,40,.4)';g.fillRect(-32,-14,22,14);g.fillStyle='#e0ac4c';g.fillRect(12,-13,11,12);g.fillStyle='#4a2c1e';g.fillRect(15,-10,5,6);g.restore()});
   g.save();g.translate(tx,ty);poseTete(o.tetes[o.cligne?1:0]);if(C.pipe)pipe(t);g.restore();
-  bras(t,epP,false,repos);
+  if(!o.sansBras)bras(t,epP,false,repos);
+  ASSIS=null;
 }
 /* les mains : chargées une fois, teintées selon la peau */
 const IMG=['dos','paume'].map(n=>{const im=new Image();const p=new Promise(ok=>{im.onload=()=>ok(true);im.onerror=()=>ok(false)});im.src='assets/perso3/'+n+'.webp?v=1';return{im,p}});
@@ -524,10 +527,23 @@ function poser(x2,sp,x,y,k,pas,sens=1,t=0){
   if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]}
   x2.save();x2.translate(x,y);x2.scale(sens<0?-1:1,1);x2.drawImage(im,X0*k,Y0*k,LARG*k,HAUT*k);x2.restore();
 }
+/* assis au bord du quai : le corps et le bras de devant à part, pour glisser la canne entre les deux.
+   La hanche est en (-60,-270). fini() est appelé quand on peut poser ; les jambes qui balancent arrivent ensuite */
+function assis(choix,s,lumiere,pret_){
+  const c=normal(choix),lum=LUMIERES[lumiere]||LUMIERES.soir,at=atelier(s),sp={s,corps:[],cligne:null,bras:null,mort:false,annuler(){this.mort=true}},NB_=10;
+  choisir(c);const T=tetes();
+  sp.corps[0]=peindre(at,0,{assis:true,sansBras:true,tetes:T},lum);sp.bras=peindre(at,0,{assis:true,seulBras:true,tetes:T},lum);
+  if(pret_)pret_();
+  const suite=i=>{if(sp.mort)return;choisir(c);
+    if(i===0)sp.cligne=peindre(at,0,{assis:true,sansBras:true,cligne:true,tetes:T},lum);else sp.corps[i]=peindre(at,i/NB_,{assis:true,sansBras:true,tetes:T},lum);
+    if(i<NB_-1)setTimeout(()=>suite(i+1),30)};
+  setTimeout(()=>suite(0),60);
+  return sp;
+}
 /* la tête seule, pour les vignettes */
 function portrait(cv,choix){
   choisir(choix);const T=tetes(),x=cv.getContext('2d'),k=cv.width/128;
   x.setTransform(k,0,0,k,cv.width*.5+8*k,cv.height*.52);g=x;poseTete(cou());vol(forme([[-44,56],[-28,52],[-6,68],[26,64],[34,96],[-48,96]]),C.couleur,{o:8,l:4,sans:1});poseTete(T[0]);x.setTransform(1,0,0,1,0,0);
 }
-return{PEAUX,YEUX,POILS,HAUTS,RAYURES,PANTS,BOTTES,CHAPS,NB,DEF,PAS,normal,hasard,ancien,pret,creer,poser,portrait};
+return{PEAUX,YEUX,POILS,HAUTS,RAYURES,PANTS,BOTTES,CHAPS,NB,DEF,PAS,normal,hasard,ancien,pret,creer,assis,poser,portrait,BOITE:{X0,Y0,LARG,HAUT}};
 })();
