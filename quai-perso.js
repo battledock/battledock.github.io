@@ -25,7 +25,10 @@ function foulee(course){let s=0,prec=null;const N=200;for(let i=0;i<=N;i++){cons
 const FM=foulee(0),FC=foulee(1);
 const longueur=course=>mix(FM,FC,course);
 
+function assise(balance){const h=(84+balance*.4)*D,g=(88-balance*9)*D,ti=h-g,pied=ti+6*D;
+ const ge=[Math.sin(h)*L1,Math.cos(h)*L1],ch=[ge[0]+Math.sin(ti)*L2,ge[1]+Math.cos(ti)*L2];return{ge,ch,pied,bas:ch[1]+4.6,x:ch[0]}}
 function pose(o){const u=o.phase,m=o.marche,c=o.course;
+ if(o.assis){const A=assise(Math.sin(o.t*1.7)*(o.calme?.3:1)),B=assise(Math.sin(o.t*1.7+2.5)*(o.calme?.3:1));return{A,B,hanche:[0,0],souffle:Math.sin(o.t*1.7),u,m,c}}
  const A=jambe(u,m,c,REPOS[0]),B=jambe(u+.5,m,c,REPOS[1]);
  const vol=c*m*Math.max(0,Math.sin((u*2-.62)*TAU))*4.2;
  const souffle=Math.sin(o.t*2.2);
@@ -119,9 +122,12 @@ function dessiner(g,perso,o){
     ligne(g,clair(pant,.2),.7,[[x0,y-2.6],[(x0+x1)/2,y-1],[x1,y-2.6]])}})};
  const bras=(dec,loin)=>{const k=loin?.3:0,col=sombre(veste,k),pe=sombre(peau,k*.45);
   const bal=-courbe(M.h,u+dec)+9,balC=-(courbe(C.h,u+dec)-12);
-  const a=mix(loin?11:-9,mix(bal*.92,balC*1.2,c),m)*D+(1-m)*Math.sin(t*1.9+dec*6)*.025;
+  let a=mix(loin?11:-9,mix(bal*.92,balC*1.2,c),m)*D+(1-m)*Math.sin(t*1.9+dec*6)*.025;
   const pli=mix(10,mix(16+Math.max(0,bal)*.9,86+balC*.45,c),m)*D;
-  const ep=at(26.2+resp,loin?7.4+tors:-7.4-tors),S=[ep[0],ep[1]+1.4],co=[S[0]+Math.sin(a)*15.8,S[1]+Math.cos(a)*15.8],b=a+pli,po=[co[0]+Math.sin(b)*13.4,co[1]+Math.cos(b)*13.4];
+  const ep=at(26.2+resp,loin?7.4+tors:-7.4-tors),S=[ep[0],ep[1]+1.4],cible=o.mains&&o.mains[loin?'fond':'devant'];
+  let co=[S[0]+Math.sin(a)*15.8,S[1]+Math.cos(a)*15.8],b=a+pli,po=[co[0]+Math.sin(b)*13.4,co[1]+Math.cos(b)*13.4];
+  if(cible){const dx=cible[0]-S[0],dy=cible[1]-S[1],d=cl(Math.hypot(dx,dy),4,29),dir=Math.atan2(dx,dy),al=Math.acos(cl((15.8*15.8+d*d-13.4*13.4)/(2*15.8*d),-1,1)),a1=dir-al;
+    co=[S[0]+Math.sin(a1)*15.8,S[1]+Math.cos(a1)*15.8];po=[S[0]+Math.sin(dir)*d,S[1]+Math.cos(dir)*d];b=Math.atan2(po[0]-co[0],po[1]-co[1]);a=a1}
   /* la main : paume, quatre doigts, pouce */
   g.save();g.translate(po[0],po[1]);g.rotate(-b-.06);
   for(let i=3;i>=0;i--){const x=-1.9+i*1.28,l=[3,3.9,4.1,3.4][i];piece(g,forme([[x-.75,3.4],[x+.75,3.4],[x+.8+.2,3.6+l*.7],[x+.25,3.9+l],[x-.55,3.6+l*.8]]),i%2?pe:sombre(pe,.05),{trait:.42,dx:.6,lis:.4})}
@@ -185,7 +191,7 @@ function dessiner(g,perso,o){
   else if(coupe==='tshirt'||coupe==='mariniere'||coupe==='tunique')trait(g,sombre(veste,.3),1.5,`M ${x-4.2} ${y+.6} q 4.4 3.6 8.8 0`);
   else if(coupe==='capuche'){piece(g,tube([[x-5,y-1],[x,y+2.2],[x+5.2,y-1]],[[1.7,1.7],[2.2,2.2],[1.7,1.7]]),veste,{trait:.5});
     for(const[dx,l]of[[0,11],[3.2,9]]){const bx=x+dx-E.r*1.4-m*1.6+Math.sin(u*TAU*2+dx)*m*1.3;g.strokeStyle=creme;g.lineWidth=.75;g.beginPath();g.moveTo(x+dx,y+3);g.quadraticCurveTo(x+dx+.6,y+3+l*.6,bx,y+3+l);g.stroke();rond(g,bx,y+3.6+l,.75,1.2,'#e8c474')}}};
- const coif=perso.coiffe|0,barbe=perso.barbe|0,chap=perso.chapeau|0,afro=coif>=14&&coif<=16,longs=[4,5,6,7,8,9,12,13,17].includes(coif),rase=coif===20||coif===1;
+ const coif=perso.coiffe|0,barbe=perso.barbe|0,chap=perso.chapeau|0,afro=coif===16,longs=coif>=4&&coif<=7,rase=coif===20||coif===1;
  const hasard=n=>()=>(n=(n*16807)%2147483647)/2147483647;
  const boucle=(x,y,r,a,col)=>{g.strokeStyle=col;g.lineWidth=.55;g.lineCap='round';g.beginPath();g.arc(x,y,r,a,a+3.9);g.stroke();g.beginPath();g.arc(x+r*.18,y+r*.1,r*.45,a+2,a+5);g.stroke()};
  const nuage=(cx,cy,rx,ry,n,gr)=>{const p=new Path2D();for(let i=0;i<n;i++){const an=i/n*TAU,x=cx+Math.cos(an)*rx,y=cy+Math.sin(an)*ry;p.moveTo(x+gr,y);p.arc(x,y,gr*(1+.14*Math.sin(i*2.6)),0,TAU)}p.moveTo(cx+rx,cy);p.ellipse(cx,cy,rx,ry,0,0,TAU);return p};
@@ -196,7 +202,17 @@ function dessiner(g,perso,o){
   /* les cheveux de derrière */
   if(afro&&chap&&chap!==4&&chap!==7){g.save();const k=new Path2D();k.rect(-30,-15.4,27,30);g.clip(k);masse(nuage(-3.4,-12,6.4,5.4,13,2.2),sombre(chev,.12));g.restore()}
   if(afro&&!chap){g.save();g.translate(-r*.25,r*.8);masse(nuage(-1.6,-14.6,9.4,8.4,19,2.5),sombre(chev,.12));g.restore()}
-  if(longs){piece(g,forme([[-3,-21],[-10,-16],[-11,-4],[-13-m*3,7+Math.sin(t*5)*m*1.5+r],[-6,9+r],[-3,1],[0,-10]]),chev,{dedans:()=>{for(let i=0;i<7;i++)trait(g,clair(chev,.2),.45,`M ${-8+i} -16 q -3 10 ${-2-m*2} 22`)}})}
+  if(longs){const L=[0,0,0,0,0,7,16,26][coif]||0;piece(g,forme([[-3,-21],[-10,-16],[-11,-4],[-12-m*3-L*.12,3+L+Math.sin(t*5)*m*1.5+r],[-5,5+L+r],[-3,-1],[0,-10]]),chev,{dedans:()=>{for(let i=0;i<7;i++)trait(g,clair(chev,.2),.45,`M ${-9+i} -16 q -3 ${8+L*.5} ${-1-m*2} ${20+L}`)}})}
+  if(!chap){
+   const balance=r*.7-m*1.5+Math.sin(u*TAU*2)*m*1.2;
+   const boule=(x,y,R)=>piece(g,forme([[x-R,y],[x-R*.7,y-R*.7],[x,y-R],[x+R*.7,y-R*.7],[x+R,y],[x+R*.7,y+R*.7],[x,y+R],[x-R*.7,y+R*.7]]),chev,{dedans:()=>trait(g,clair(chev,.28),.5,`M ${x-R*.5} ${y-R*.4} q ${R*.6} -${R*.3} ${R} ${R*.3}`)});
+   const natte=(x,y,n,k)=>{for(let i=0;i<n;i++)piece(g,forme([[x-2.4+i*.12,y+i*3.6],[x+balance*i/n,y-1.6+i*3.6],[x+2.4-i*.12+balance*i/n,y+i*3.6],[x+balance*i/n,y+3.4+i*3.6]]),sombre(chev,k),{trait:.45});rond(g,x+balance,y+n*3.6+.6,1.6,1.1,'#c8402e')};
+   if(coif===8){piece(g,forme([[-6,-17],[-13,-16+balance],[-15.5-m*4,-6+balance],[-13-m*3,4+balance],[-10.4,-6],[-8,-12]]),chev,{dedans:()=>trait(g,clair(chev,.22),.5,'M -8 -16 q -6 2 -5 14')});rond(g,-7.6,-16,1.9,1.9,'#c8402e')}
+   if(coif===9){for(const[x,y]of[[-10.6,-15],[9.6,-17]]){piece(g,forme([[x-2,y],[x-4+balance,y+6],[x-2+balance,y+12],[x+2+balance,y+9],[x+2.4,y+2]]),chev,{dedans:()=>trait(g,clair(chev,.22),.45,`M ${x} ${y} q -2 5 0 9`)});rond(g,x,y,1.7,1.7,'#c8402e')}}
+   if(coif===10)boule(-10,-13,4.6);if(coif===11)boule(-1.4,-25.4,4.8);
+   if(coif===12)natte(-10,-9,7,.06);if(coif===13){natte(-10,-9,7,.06);natte(-4.6,-3,5,.24)}
+   if(coif===17)for(let i=0;i<13;i++){const x=-9.6+i*.75,y=-20+i*.3,L=15+(i*5)%9;for(const[w,c_]of[[3.3,ENCRE],[2.4,i%2?chev:sombre(chev,.22)]]){g.strokeStyle=c_;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-6-(i%3),y+L*.4,x-3-m*4+balance+(i%4),y+L);g.stroke()}}
+  }
   /* le cou */
   piece(g,forme([[-3.4,-6],[3.4,-5.4],[3.6,-.6],[4,3],[-3,3.4],[-3.6,-1]]),sombre(peau,.16),{dedans:()=>rond(g,1.6,-5,5.4,2.8,'rgba(40,10,40,.3)')});
   /* le visage de trois quarts */
@@ -210,10 +226,18 @@ function dessiner(g,perso,o){
   trait(g,sombre(chev,.28),1.25,'M -.8 -13.1 Q 1.6 -14.7 3.8 -13.3 M 5.2 -13.4 Q 6.4 -14.3 7.8 -13.2');
   trait(g,sombre(peau,.4),.6,'M 4.7 -11.4 C 4.9 -9.6 6.4 -8.2 6.1 -7.4 C 5.6 -6.8 4.6 -7 4.2 -7.4');rond(g,5.5,-8.3,.7,.5,clair(peau,.45));
   /* la barbe en mèches et la bouche */
-  if(barbe>0&&barbe!==7&&barbe!==10){const l=barbe===5?7:barbe===11?6:barbe===4?3.6:barbe===3?2.2:barbe===1?-.6:1;
-    const bp=forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[3,-6.6],[5,-6.2],[7.4,-5.8],[7.8,-4],[6.4,-1+l*.6],[3.2,.6+l],[-.4,-.6+l*.7],[-4,-3.8],[-5.8,-7.4]]);
-    if(barbe===1){g.globalAlpha=.4;g.fillStyle=chev;g.fill(bp);g.globalAlpha=1}else piece(g,bp,chev,{dx:1.4,trait:.45,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q ${.9} .5 ${.8} 1.7`)}}})}
+  const poils=(bp,l)=>piece(g,bp,chev,{dx:1.4,trait:.45,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q .9 .5 .8 1.7`)}}});
+  const pleine=l=>forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[3,-6.6],[5,-6.2],[7.4,-5.8],[7.8,-4],[6.4,-1+l*.6],[3.2,.6+l],[-.4,-.6+l*.7],[-4,-3.8],[-5.8,-7.4]]);
+  if(barbe===1){g.globalAlpha=.4;g.fillStyle=chev;g.fill(pleine(-.6));g.globalAlpha=1}
+  if(barbe===2){g.globalAlpha=.75;g.fillStyle=chev;g.fill(forme([[-5,-9],[-3,-6],[0,-3],[4,-1.8],[7,-3.6],[6,-.6],[2.6,.2],[-1.6,-1.6],[-4.6,-5.4]]));g.globalAlpha=1}
+  if(barbe===3)poils(pleine(1),1);if(barbe===4)poils(pleine(4),4);if(barbe===5)poils(pleine(10),10);
+  if(barbe===6)poils(forme([[2,-2.4],[4.6,-2.8],[7.2,-2.6],[6.4,1.6],[4,3],[2,1.4]]),3);
+  if(barbe===8)piece(g,tube([[-5,-9],[-3.4,-4.6],[.4,-1.2],[4,.2],[6.8,-2.4]],[[1,1],[1.3,1.3],[1.6,1.6],[1.5,1.5],[1,1]]),chev,{trait:.4});
+  if(barbe===9)poils(forme([[-5.6,-11],[-2.8,-10.4],[-1.4,-5],[.6,-3.6],[-1.6,-2.4],[-4.8,-5]]),1);
+  if(barbe===11){poils(forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[5,-6.2],[7.6,-5.6],[8,-2],[8.4,6],[5.4,2],[3.6,1],[1.6,3],[-.6,8],[-2,1],[-4.6,-4],[-5.8,-7.4]]),7)}
   if([3,4,5,7,10,11].includes(barbe))piece(g,forme([[.8,-5],[3,-6.5],[4.8,-5.9],[6.4,-6.4],[7.9,-5],[5,-5.1],[3.2,-4.8]]),sombre(chev,.06),{trait:.35,dx:.6});
+  if(barbe===7)trait(g,chev,1.5,'M 1.4 -4.6 q -1.6 .6 -1.6 -1.4 M 7.4 -4.6 q 1.4 .2 1.4 -1.4');
+  if(barbe===10)poils(forme([[3.6,-2.4],[5.8,-2.4],[4.8,1.8]]),2);
   trait(g,'#8a3840',.75,'M 2.9 -3.9 Q 4.8 -3.2 6.6 -4.2');trait(g,'#d88078',.55,'M 3.8 -2.9 q 1.1 .5 2 -.1');
   /* l'oreille */
   piece(g,forme([[-5,-11.6],[-3,-11.8],[-2.4,-9.6],[-3,-7.2],[-4.6,-7],[-5.6,-9]]),peau,{trait:.45,dx:.8,lis:.15,dedans:()=>trait(g,sombre(peau,.4),.45,'M -3.4 -10.8 q -1.6 0 -1.2 1.8 q .9 0 .8 1.2')});
@@ -225,8 +249,19 @@ function dessiner(g,perso,o){
      for(let i=0;i<60;i++){const x=-11+al()*22,y=-26+al()*19,R=1.3+al()*1.1;rond(g,x,y,R,R,y<-19?(al()<.5?chev:clair(chev,.1)):(al()<.5?chev:sombre(chev,.14)))}
      for(let i=0;i<75;i++){const x=-11+al()*22,y=-26+al()*19;boucle(x,y,.8+al(),al()*TAU,y<-19&&x>-4?clair(chev,.3+al()*.2):al()<.5?clair(chev,.14):sombre(chev,.4))}g.restore();
      const al2=hasard(77);for(let i=0;i<22;i++){const an=2.9+i*.17,x=-.6+Math.cos(an)*(10+al2()),y=-16.4+Math.sin(an)*(8.8+al2());boucle(x,y,.75+al2()*.5,al2()*TAU,al2()<.5?chev:clair(chev,.2))}}
-   else piece(g,forme([[-6.6,-7],[-8,-14],[-6,-20],[0,-22.6],[6,-21],[9,-16],[7.6,-15],[4.6,-17],[1,-15.6],[-2.6,-14],[-3.6,-9.6]]),chev,{dedans:()=>{for(let i=0;i<14;i++)trait(g,i%3?clair(chev,.22):sombre(chev,.35),.5,`M ${-7+i*1.05} ${-19-Math.sin(i*.25)*2.6} q 2.4 0 3.6 2.8`)}});
+   else{const calotte=[[-6.6,-7],[-8,-14],[-6,-20],[0,-22.6],[6,-21],[9,-16],[7.6,-15],[4.6,-17],[1,-15.6],[-2.6,-14],[-3.6,-9.6]];
+    const meches=(n=14)=>{for(let i=0;i<n;i++)trait(g,i%3?clair(chev,.22):sombre(chev,.35),.5,`M ${-7+i*1.05} ${-19-Math.sin(i*.25)*2.6} q 2.4 0 3.6 2.8`)};
+    const F=(p,o_)=>piece(g,forme(p),chev,o_||{dedans:()=>meches()});
+    if(coif===2){g.globalAlpha=.4;g.fillStyle=chev;g.fill(forme(calotte));g.globalAlpha=1;F([[-4.6,-18],[-3,-23.4],[3,-25],[8.4,-21],[9,-16],[5,-18],[0,-17.4]])}
+    else if(coif===3)F([[-7.6,-6],[-9.4,-15],[-6,-21.6],[1,-23.6],[8,-20.6],[10,-13.4],[7,-14.6],[3,-14.2],[-1,-14.6],[-3.4,-12],[-4,-6]]);
+    else if(coif===14){F([[-7,-5],[-10,-9],[-8.6,-13],[-10,-17],[-6,-19],[-5,-23],[0,-21.6],[4,-23.8],[6,-20],[10,-19],[9,-15],[6,-17],[2,-15.4],[-2,-14],[-3.8,-8]],{dedans:()=>{for(let i=0;i<7;i++)trait(g,clair(chev,.25),.6,`M ${-9+i*2.6} -20 q 2.4 2 0 4 q -2.4 2 0 4`)}})}
+    else if(coif===15){const p=new Path2D();[[-7,-10,2.6],[-8,-14.6,3],[-6,-19,3.2],[-1.6,-21.4,3.4],[3,-21.6,3.2],[7,-19,2.9],[8.6,-15.6,1.9],[-3,-17,3.4],[2,-18,3]].forEach(([x,y,R])=>{p.moveTo(x+R,y);p.arc(x,y,R,0,TAU)});g.strokeStyle=ENCRE;g.lineWidth=1.2;g.stroke(p);g.fillStyle=chev;g.fill(p);const al=hasard(11);g.save();g.clip(p);for(let i=0;i<45;i++)boucle(-11+al()*21,-25+al()*17,.9+al(),al()*TAU,al()<.5?clair(chev,.26):sombre(chev,.35));g.restore()}
+    else if(coif===18)F([[-6.6,-7],[-8,-14],[-6,-20],[-1,-22.6],[2,-27.6],[9,-28],[13,-23.6],[11.6,-19],[8,-19.6],[9,-15.6],[4.6,-17],[1,-15.6],[-2.6,-14],[-3.6,-9.6]],{dedans:()=>{meches();for(let i=0;i<4;i++)trait(g,clair(chev,.3),.6,`M ${i*1.6} ${-19-i} q 2 -7 ${10-i} -6`)}});
+    else if(coif===19){g.globalAlpha=.3;g.fillStyle=chev;g.fill(forme(calotte));g.globalAlpha=1;F([[-7,-13],[-10,-21],[-5.6,-20],[-6,-27],[-1.6,-23],[0,-30],[3.4,-24],[7,-28],[7,-21],[10,-20],[6,-17.6],[0,-20],[-4,-18]])}
+    else if(coif===21)F([[-6.6,-6],[-11,-9],[-8,-13],[-12,-17],[-7,-18.6],[-8,-25],[-2,-21.6],[0,-27],[4,-22],[10,-24],[8.6,-19],[13,-16],[8,-15],[4.6,-17.6],[2,-13.6],[0,-17],[-2.6,-13],[-3.6,-9]]);
+    else F(calotte)}
    g.restore()}
+  else if(!chap){g.globalAlpha=coif===1?.55:0;g.fillStyle=chev;g.fill(forme([[-6.4,-9],[-7.4,-15],[-5,-19.4],[1,-21.2],[6,-19],[8,-15.6],[3,-17],[-2,-15],[-3.6,-10]]));g.globalAlpha=1;if(coif===20)trait(g,clair(peau,.5),1,'M -2 -19.4 q 3.6 -1.4 7 .4')}
   if(chap){const tc=['','#d0402e','#b83434','#9a3a2a','#3a4a68','#8a6a40','#2a2e3a','#22242c','#d8cbaa','#e0bc70','#b83a44','#f2eee4','#f0bc30'][chap]||'#c8402e';
     const F=(p,c,o)=>piece(g,forme(p),c,o),bande=(p,w,c)=>piece(g,tube(p,p.map(()=>[w,w])),c,{trait:.45});
     const dome=(h,d)=>F([[-8,-14.6],[-7.6,-20],[-3.4,-h+1.2],[1,-h],[5.8,-h+1.8],[8.8,-19],[9.2,-15.4],[1,-17]],tc,{dedans:d});
@@ -254,6 +289,7 @@ function dessiner(g,perso,o){
   piece(g,forme([[x-5.4,y-2.4],[x-.6,y-.4],[x+4.2,y-2.6],[x+6.2,y+.6],[x+3.8,y+3.6],[x-.6,y+4.6],[x-5.2,y+2.6]]),foulard,{dedans:()=>{trait(g,sombre(foulard,.35),.7,`M ${x-5} ${y} q 5 3.4 11 -.4 M ${x-4} ${y+2.4} q 4.6 2.4 8.6 0`);trait(g,clair(foulard,.35),.55,`M ${x-3} ${y-1} q 3 1.8 7 -.2`)}});
   piece(g,forme([[x-4.4,y+.2],[x-1.6,y+.6],[x-1.4,y+3.8],[x-3.8,y+4.4],[x-5.4,y+2.4]]),sombre(foulard,.08),{trait:.45})};
 
- bras(.5,true);jambe(B,true);jambe(A,false);if(foulardOk)pan(1);if(bas_==='jupe')jupe();torse();if(foulardOk){pan(0);col_()}else col2();tete();bras(0,false);
+ if(o.seulBras){bras(0,false);return}
+ bras(.5,true);jambe(B,true);jambe(A,false);if(foulardOk)pan(1);if(bas_==='jupe')jupe();torse();if(foulardOk){pan(0);col_()}else col2();tete();if(!o.sansBras)bras(0,false);
 }
 return{dessiner,longueur}})();
