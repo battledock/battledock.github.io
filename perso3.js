@@ -538,16 +538,17 @@ function etapes(d){
   if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
     return l}
   const l=[e('repos',0,d.seul&&!d.vite?1:0,.12,{repos:true})];
-  if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,i%2?3:2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
+  if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,i%2?3:i%4?2.2:2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
   return l;
 }
 /* les demandes à l'ouvrier */
 let ouvrier=null,numero=0;const attentes=new Map();
 function demander(d,recu){
-  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=5');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=6');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
   const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
 }
 const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
+  presser(){if(this.id&&!this.mort)ouvrier.postMessage({presse:this.id})},
   annuler(){this.mort=true;if(this.id){attentes.delete(this.id);ouvrier.postMessage({stop:this.id})}},
   liberer(){this.annuler();for(const im of[this.repos,this.cligne,this.bras,...this.marche,...this.corps])if(im&&im.close)im.close();this.repos=this.bras=this.cligne=null;this.marche=[];this.corps=[]}});
 /* la même liste, peinte ici pour les vieux téléphones */
@@ -559,7 +560,7 @@ function iciMeme(sp,d,recu){
 function creer(choix,s,lumiere='soir',o={}){
   s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul,vite:!!o.vite};
   const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();/* la marche est possible dès qu'une image sur deux est prête, puis elle s'affine */
-    if(!sp.fini&&nom==='marche'){let n=0;for(let j=0;j<N;j+=2)if(sp.marche[j])n++;if(n===N/2){sp.fini=true;if(o.fini)o.fini()}}};
+    if(!sp.fini&&nom==='marche'){let n=0;for(let j=0;j<N;j+=4)if(sp.marche[j])n++;if(n===N/4){sp.fini=true;if(o.fini)o.fini()}}};
   if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
   return sp;
 }
@@ -574,7 +575,7 @@ function assis(choix,s,lumiere,pret_){
 function poser(x2,sp,x,y,k,pas,sens=1,t=0){
   if(!sp||!sp.repos)return;
   let im=(t%3.7<.13&&sp.cligne)||sp.repos;
-  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]||sp.marche[i&~1]||im}
+  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]||sp.marche[i&~1]||sp.marche[i&~3]||im}
   x2.save();x2.translate(x,y);x2.scale(sens<0?-1:1,pas===null?1+.004*Math.sin(t*2.1):1);x2.drawImage(im,X0*k,Y0*k,LARG*k,HAUT*k);x2.restore();
 }
 /* la tête seule, pour les vignettes */

@@ -43,9 +43,8 @@ function image(ms){
   const c=lire(),haut=H-bas(),sol=haut-44,k=Math.min(.95,(sol-92)/575,W/290),gp=grosPlan(),cle=JSON.stringify(c)+Math.round(k*50);
   /* un changement : le portrait tout de suite, la marche se peint quand on se pose */
   if(cle!==vu){vu=cle;clearTimeout(attente);clearTimeout(apres);if(attendu)attendu.annuler();complet='';const copie=Object.assign({},c),ech=Math.min(1.1,k*K);
-    attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle)return;const n=M.creer(copie,ech,'soir',{seul:true,vite:true,pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n}});attendu=n}),sp?30:0);
-    preparer=()=>{if(vu!==cle||complet===cle)return;complet=cle;const n=M.creer(copie,ech,'soir',{pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n}});attendu=n};
-    apres=setTimeout(()=>preparer(),6000)}
+    attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle)return;const n=M.creer(copie,ech,'soir',{seul:true,vite:true,pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n;clearTimeout(apres);apres=setTimeout(()=>preparer(),500)}});attendu=n}),sp?30:0);
+    preparer=()=>{if(vu!==cle||complet===cle)return;complet=cle;const n=M.creer(copie,ech,'soir',{pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n}});attendu=n;if(marche)n.presser()}}
   if(marche)preparer();
   g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality='high';
   const va=marche&&sp&&sp.fini;if(va)pas+=dt*M.PAS/1.12;
@@ -59,9 +58,9 @@ function image(ms){
     g.save();g.beginPath();g.arc(cx,cy,r,0,TAU);g.fillStyle='#17203c';g.fill();g.clip();const q=g.createRadialGradient(cx+r*.5,cy+r*.3,4,cx+r*.5,cy+r*.3,r*1.5);q.addColorStop(0,'#c98d66');q.addColorStop(1,'#c98d6600');g.fillStyle=q;g.fillRect(cx-r,cy-r,2*r,2*r);
     g.drawImage(loupe,cx-r,cy-r,2*r,2*r);g.restore();g.strokeStyle='#ffd9a0';g.lineWidth=2;g.beginPath();g.arc(cx,cy,r,0,TAU);g.stroke()}
   const q=g.createLinearGradient(0,0,0,130);q.addColorStop(0,'rgba(8,14,28,.75)');q.addColorStop(1,'rgba(8,14,28,0)');g.fillStyle=q;g.fillRect(0,0,W,130);
-  if(!marche&&sp){g.font='500 11px Oswald,sans-serif';g.textAlign='center';g.fillStyle=`rgba(255,226,180,${.55+.25*Math.sin(t*2.4)})`;g.fillText('TOUCHE-LE POUR LE FAIRE MARCHER',W/2,sol+22);g.textAlign='left'}
+  if(sp&&!va){g.font='500 11px Oswald,sans-serif';g.textAlign='center';g.fillStyle=`rgba(255,226,180,${.55+.25*Math.sin(t*2.4)})`;g.fillText(marche?'UNE SECONDE…':'TOUCHE-LE POUR LE FAIRE MARCHER',W/2,sol+22);g.textAlign='left'}
 }
-cv.addEventListener('pointerup',()=>marche=!marche);
+cv.addEventListener('pointerup',()=>{marche=!marche;if(marche){fete=t;preparer();if(attendu&&!attendu.fini)attendu.presser()}});
 requestAnimationFrame(image);
 return{fete(){fete=t}};
 };

@@ -1,7 +1,7 @@
 /* Le Marin peint à part, pour que l'écran ne fige jamais. Les images peintes sont gardées sur le téléphone. */
 self.window=self;
 self.document={createElement:()=>new OffscreenCanvas(1,1)};
-importScripts('perso3.js?v=5');
+importScripts('perso3.js?v=6');
 const VERSION='5',MAX=600;
 /* le tiroir des images déjà peintes ; s'il est indisponible, on peint à chaque fois */
 const tiroir=new Promise(ok=>{try{const r=indexedDB.open('bd_marin',1);r.onupgradeneeded=()=>r.result.createObjectStore('im');
@@ -12,6 +12,7 @@ let file=[],ordre=0,occupe=false;
 const aRanger=[];
 const reste=new Map();
 onmessage=m=>{const d=m.data;
+  if(d.presse){for(const e of file)if(e.id===d.presse&&e.nom==='marche'&&!(e.i%2))e.p=.5+(e.i%4)*.05;return}
   if(d.stop){file=file.filter(e=>e.id!==d.stop);reste.delete(d.stop);return}
   const l=Marin.etapes(d),base=VERSION+JSON.stringify([d.type,d.choix,d.s,d.lum,d.taille]);
   reste.set(d.id,l.length);for(const e of l)file.push(Object.assign(e,{id:d.id,n:ordre++,cle:base+e.nom+e.i}));
