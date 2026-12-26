@@ -606,8 +606,8 @@ function peindre(at,t,o,lum){
 function etapes(d){
   if(d.type==='portrait')return[{nom:'portrait',i:0,p:d.vite?0:1,faire:()=>{const cv=toile(d.taille,d.taille);peindreTetePortrait(cv,d.choix);return cv}}];
   const c=normal(d.choix),lum=LUMIERES[d.lum]||LUMIERES.soir;let at,T;
-  const image=(t,o)=>()=>{choisir(c);at=at||atelier(d.s);T=T||tetes();return peindre(at,t,Object.assign({tetes:T},o),lum)};
-  const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o)});
+  let am;const image=(t,o,m)=>()=>{choisir(c);const a=m&&d.sm<d.s?(am=am||atelier(d.sm)):(at=at||atelier(d.s));T=T||tetes();return peindre(a,t,Object.assign({tetes:T},o),lum)};
+  const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o,nom==='marche')});
   if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
     return l}
   const l=[e('repos',0,d.seul&&!d.vite?1:0,.12,{repos:true})];
@@ -617,7 +617,7 @@ function etapes(d){
 /* les demandes à l'ouvrier */
 let ouvrier=null,numero=0;const attentes=new Map();
 function demander(d,recu){
-  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=10');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=11');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
   const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
 }
 const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
@@ -631,7 +631,7 @@ function iciMeme(sp,d,recu){
 }
 /* un personnage prêt à poser. s : pixels par unité. o.pret : dès qu'on peut le montrer ; o.fini : la marche est là */
 function creer(choix,s,lumiere='soir',o={}){
-  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul,vite:!!o.vite};
+  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul,vite:!!o.vite,sm:Math.round((o.sm||s)*20)/20};
   const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();/* la marche est possible dès qu'une image sur deux est prête, puis elle s'affine */
     if(!sp.fini&&nom==='marche'){let n=0;for(let j=0;j<N;j+=4)if(sp.marche[j])n++;if(n===N/4){sp.fini=true;if(o.fini)o.fini()}}};
   if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);

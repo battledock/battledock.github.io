@@ -1,6 +1,8 @@
 /* Le Dock Central : le phare, en plein jour. Décor dessiné et animé ici, propre à hub.html. */
 (function(){
 const cv=document.getElementById('scene'),sortie=cv.getContext('2d');
+/* le marin a son calque à lui, à la pleine finesse de l'écran : le décor peut rester plus léger */
+const calque=document.getElementById('marin'),net=calque.getContext('2d');let F=2,trace=null;
 let W=390,Wv=390,H=760,K=1,D=2,hz=360,pied=480;   /* Wv : la largeur que le menu ne couvre pas */
 let x=sortie;   /* le pinceau du moment */
 let av=null;try{av=JSON.parse(localStorage.getItem('bd_avatar'))}catch(e){}
@@ -19,8 +21,8 @@ let montre=null,attendu=null;
 /* le marin : peint à la taille de l'écran, puis déplacé au doigt */
 let cle='',pos=null,cible=null,marque=null,pas=0,sens=1;
 const taillePerso=()=>Math.min(.46,(pied-150)/560);
-function habiller(){const v=av&&av.v2;if(!v)return;const k=taillePerso(),s=Math.min(1,k*D*K),lum='jour',c=JSON.stringify(v)+s.toFixed(2)+lum;
-  if(c===cle)return;cle=c;Marin.pret().then(()=>{if(cle!==c)return;if(attendu)attendu.annuler();const n=Marin.creer(v,s,lum,{pret:()=>{if(cle!==c)return;if(montre&&montre!==n)montre.liberer();montre=n}});attendu=n})}
+function habiller(){const v=av&&av.v2;if(!v)return;const k=taillePerso(),s=Math.min(1.6,k*F*K),lum='jour',c=JSON.stringify(v)+s.toFixed(2)+lum;
+  if(c===cle)return;cle=c;Marin.pret().then(()=>{if(cle!==c)return;if(attendu)attendu.annuler();const n=Marin.creer(v,s,lum,{sm:Math.min(1.15,s),pret:()=>{if(cle!==c)return;if(montre&&montre!==n)montre.liberer();montre=n}});attendu=n})}
 
 const phare=()=>({x:Wv-94,y:hz+12});
 function preparer(){
@@ -100,7 +102,9 @@ function joueur(t,dt){
     if(Math.abs(d)<=Math.max(v,1.5)){pos=cible;cible=null}else{sens=d<0?-1:1;pos+=sens*v;pas+=v/k;va=pas}}
   if(marque){const u=(t-marque.t)/.6;if(u<1){x.strokeStyle='rgba(255,250,232,'+(.8*(1-u))+')';x.lineWidth=1.6;x.beginPath();x.ellipse(marque.x,py+2,10+22*u,3+6*u,0,0,7);x.stroke()}}
   x.fillStyle='rgba(60,34,20,.34)';x.beginPath();x.ellipse(pos+20*k,py+2,88*k,9*k,0,0,7);x.fill();
-  Marin.poser(x,montre,pos,py,k,va,sens,t);
+  net.setTransform(F*K,0,0,F*K,0,0);net.imageSmoothingQuality='high';
+  if(trace)net.clearRect(...trace);trace=[pos-200*k,py-640*k,400*k,670*k];
+  Marin.poser(net,montre,pos,py,k,va,sens,t);
 }
 /* on touche ou on glisse sur le décor : le marin y va */
 function aller(e){const X=e.clientX/K;cible=Math.max(46,Math.min(W-46,X));marque={x:cible,t:performance.now()/1000}}
@@ -137,6 +141,7 @@ function taille(){
   W=Math.round(w/K);H=Math.round(h/K);Wv=couche.matches?Math.round((w-nav.offsetWidth)/K):W;
   pied=couche.matches?H-70:Math.round((document.getElementById('pecher').offsetTop+nav.offsetTop)/K-32);hz=Math.round(pied-104);
   cv.width=Math.round(w*D);cv.height=Math.round(h*D);cv.style.height=h+'px';cible=null;
+  F=Math.min(3,window.devicePixelRatio||1);calque.width=Math.round(w*F);calque.height=Math.round(h*F);calque.style.height=h+'px';trace=null;
   preparer();habiller();
 }
 /* le portrait et le nom, en haut à gauche */

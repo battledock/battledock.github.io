@@ -2,7 +2,7 @@
 window.Studio=function(cv,lire,bas,grosPlan){
 const M=Marin,TAU=Math.PI*2;let g=cv.getContext('2d');
 let W=0,H=0,K=2,t=0,avant=0,fete=-9,sp=null,seul=null,plein=null,apres=0,preparer=()=>{},vu='',attente=0,marche=false,pas=0,loupe=null,loupeVue='';
-function taille(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;K=Math.min(2,devicePixelRatio||1);
+function taille(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;K=Math.min(3,devicePixelRatio||1);
   if(Math.round(w*K)!==cv.width||Math.round(h*K)!==cv.height){cv.width=Math.round(w*K);cv.height=Math.round(h*K)}W=w;H=h;return true}
 const degrade=(y0,y1,a)=>{const q=g.createLinearGradient(0,y0,0,y1);a.forEach((v,i)=>q.addColorStop(i/(a.length-1),v));return q};
 const rond=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
@@ -44,9 +44,9 @@ function image(ms){
   /* un changement : le portrait tout de suite, la marche se peint quand on se pose */
   /* deux peintures, jamais mélangées : « seul » (debout, tout de suite) et « plein » (avec la marche). La seconde a toujours le dernier mot */
   if(cle!==vu){vu=cle;clearTimeout(attente);clearTimeout(apres);if(seul&&seul!==sp)seul.annuler();if(plein&&plein!==sp)plein.annuler();if(sp)sp.annuler();seul=plein=null;
-    const copie=Object.assign({},c),ech=Math.min(1.1,k*K);
+    const copie=Object.assign({},c),ech=Math.min(1.6,k*K),sm=Math.min(1.1,ech);
     const montrer=n=>{if(sp&&sp!==n)sp.liberer();sp=n};
-    preparer=()=>{if(vu!==cle||plein)return;plein=M.creer(copie,ech,'soir',{pret:()=>{if(vu===cle)montrer(plein)}});if(marche)plein.presser()};
+    preparer=()=>{if(vu!==cle||plein)return;plein=M.creer(copie,ech,'soir',{sm,pret:()=>{if(vu===cle)montrer(plein)}});if(marche)plein.presser()};
     attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle||plein)return;
       seul=M.creer(copie,ech,'soir',{seul:true,vite:true,pret:()=>{if(vu!==cle||(sp&&sp===plein))return;montrer(seul);apres=setTimeout(()=>preparer(),500)}})}),sp?30:0)}
   if(marche)preparer();

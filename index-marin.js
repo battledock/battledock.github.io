@@ -4,7 +4,7 @@ const K_=.43;          /* taille d'une unité du marin, en unités de la scène 
 let choix=null,montre=true,sp=null,attendu=null,cle='';
 const lumiere=()=>{const m=Scene.moment_();return m==='jour'?'jour':m==='nuit'?'lune':'soir'};
 function refaire(echelle){
-  if(!montre)return;const l=lumiere(),s=Math.min(1,K_*echelle),c=JSON.stringify(choix)+l+s.toFixed(2);
+  if(!montre)return;const l=lumiere(),s=Math.min(1.3,K_*echelle),c=JSON.stringify(choix)+l+s.toFixed(2);
   if(c===cle)return;cle=c;
   if(attendu)attendu.annuler();
   const n=Marin.assis(choix||{},s,l,()=>{if(cle!==c)return;if(sp&&sp!==n)sp.liberer();sp=n});attendu=n;
