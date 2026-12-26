@@ -87,7 +87,10 @@ requestAnimationFrame(dessin);setInterval(()=>Scene.actualiser(),60000)})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const $=i=>document.getElementById(i),SUITE='hub.html';
+const $=i=>document.getElementById(i);
+let SUITE='hub.html';
+/* sans perso : droit à la création, sans passer par le hub */
+const suite=u=>SUITE=u&&u.user_metadata&&u.user_metadata.avatar!==undefined?'hub.html':'creation.html';
 let sb,connecte=false,aCreer='';
 const INVITE='Nouveau ? Un e-mail et un mot de passe suffisent.';
 function dire(t,c){$('msg').textContent=t;$('msg').className=c||''}
@@ -98,7 +101,7 @@ sb.auth.getSession().then(async({data})=>{if(!data.session){if(deja)formulaire()
 const u=await sb.auth.getUser();
 if(u.error||!u.data.user){if(u.error&&u.error.status>=400&&u.error.status<500)await sb.auth.signOut({scope:'local'});formulaire();return}
 const av=u.data.user.user_metadata.avatar;monPerso=av===undefined?0:av;Scene.moi(monPerso);try{localStorage.setItem('bd_avatar',JSON.stringify(monPerso))}catch(e){}
-connecte=true;$('go').disabled=false;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')}).catch(formulaire)}
+connecte=true;suite(u.data.user);$('go').disabled=false;$('email').hidden=$('mdp').hidden=true;$('go').textContent='Entrer';dire('Connecté : '+u.data.user.email,'ok')}).catch(formulaire)}
 catch(e){formulaire();dire('Connexion indisponible, recharge la page.','err')}
 async function entrer(){
   if(connecte){location.href=SUITE;return}
@@ -109,8 +112,8 @@ async function entrer(){
   $('go').disabled=true;dire('Un instant…');
   try{
     if(!creation){
-      let {error}=await sb.auth.signInWithPassword({email,password});
-      if(!error){location.href=SUITE;return}
+      let {data,error}=await sb.auth.signInWithPassword({email,password});
+      if(!error){location.href=suite(data.user);return}
       if(/not confirmed/i.test(error.message))return dire('Confirme d’abord ton adresse (regarde tes e-mails).','err');
       if(!/invalid login/i.test(error.message))return dire('Erreur : '+error.message,'err');
       /* adresse inconnue ou mauvais mot de passe : le serveur ne le dit pas. On demande avant de créer */
@@ -119,7 +122,7 @@ async function entrer(){
     const r=await sb.auth.signUp({email,password});
     if((r.error&&/already/i.test(r.error.message))||(r.data.user&&r.data.user.identities&&!r.data.user.identities.length)){oublier();return dire('Ce compte existe déjà : mot de passe incorrect.','err')}
     if(r.error)return dire('Erreur : '+r.error.message,'err');
-    if(r.data.session){location.href=SUITE;return}
+    if(r.data.session){location.href=suite(r.data.user);return}
     dire('Compte créé. Clique sur le lien reçu par e-mail.','ok');
   }catch(e){dire('Pas de réseau, réessaie.','err')}
   finally{$('go').disabled=false}
