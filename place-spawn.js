@@ -138,7 +138,7 @@ function avancer(dt,t){
    if(m.vol){m.vol+=dt;if(m.vol<3){m.x+=m.s*150*dt;m.z+=(95+m.vol*30)*dt;m.y-=20*dt}if(m.vol>14&&Math.hypot(moi.x-m.x0,moi.y-m.y0)>190){m.vol=0;m.x=m.x0;m.y=m.y0;m.z=0}}}
  if(piece){piece.t+=dt;if(piece.t>1.7)piece=null}
  zone=ZONES.find(z=>Math.hypot(moi.x-z.x,(moi.y-z.y)*1.3)<z.r)||null;
- const b=$('aller');b.classList.toggle('cache',!zone);if(zone&&b.textContent!==zone.txt)b.textContent=zone.txt;$('geste').style.display=zone?'none':'';
+ const b=$('aller');b.classList.toggle('cache',!zone);if(zone&&b.textContent!==zone.txt)b.textContent=zone.txt;$('geste').style.display=zone?'none':'';if(zone)$('aide').style.opacity=0;
 }
 function camera(dt,net){const cx=Math.max(0,Math.min(LW-390,moi.x-195+moi.vx*.3)),cy=Math.max(0,Math.min(LH-VH,moi.y-VH*.71+moi.vy*.3)),k=net?1:Math.min(1,dt*4);cam.x+=(cx-cam.x)*k;cam.y+=(cy-cam.y)*k}
 function peindre(t){
