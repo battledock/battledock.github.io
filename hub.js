@@ -26,12 +26,12 @@ function L(a,b,r,rvb,op,ry){let s=halos[rvb];if(!s){s=halos[rvb]=document.create
   x.save();x.globalCompositeOperation='lighter';x.globalAlpha=Math.max(0,Math.min(1,op));const h=ry||r;x.drawImage(s,a-r,b-h,r*2,h*2);x.restore()}
 
 let fond,cime,cabane,ponton,haute,hg,etoiles=[],nuages=[],fumee=[],sauts=[],filante=null;
-let montre=null;
+let montre=null,attendu=null;
 /* le marin : peint à la taille de l'écran, puis déplacé au doigt */
 let cle='',pos=null,cible=null,marque=null,pas=0,sens=1;
 const taillePerso=()=>Math.min(.46,(pied-150)/560);
-function habiller(){const v=av&&av.v2;if(!v)return;const k=taillePerso(),s=k*D*K,lum=heure==='jour'?'jour':heure==='nuit'?'lune':'soir',c=JSON.stringify(v)+s.toFixed(2)+lum;
-  if(c===cle)return;cle=c;Marin.pret().then(()=>{if(cle!==c)return;if(montre)montre.annuler();montre=Marin.creer(v,s,lum,{delai:250})})}
+function habiller(){const v=av&&av.v2;if(!v)return;const k=taillePerso(),s=Math.min(1,k*D*K),lum=heure==='jour'?'jour':heure==='nuit'?'lune':'soir',c=JSON.stringify(v)+s.toFixed(2)+lum;
+  if(c===cle)return;cle=c;Marin.pret().then(()=>{if(cle!==c)return;if(attendu)attendu.annuler();const n=Marin.creer(v,s,lum,{pret:()=>{if(cle!==c)return;if(montre&&montre!==n)montre.liberer();montre=n}});attendu=n})}
 
 function grue(p,h,col,e){const t=hz-h;x.strokeStyle=col;x.lineWidth=3*e;x.beginPath();x.moveTo(p-17*e,hz);x.lineTo(p-6*e,t);x.moveTo(p+17*e,hz);x.lineTo(p+6*e,t);x.moveTo(p-52*e,t);x.lineTo(p+88*e,t);x.stroke();
   x.lineWidth=e;x.beginPath();for(let y=hz;y>t+14*e;y-=16*e){const k=(hz-y)/h,a=17*e-11*e*k,b=17*e-11*e*(k+16*e/h);x.moveTo(p-a,y);x.lineTo(p+b,y-16*e);x.moveTo(p+a,y);x.lineTo(p-b,y-16*e)}

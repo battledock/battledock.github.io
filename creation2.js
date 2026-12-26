@@ -1,7 +1,7 @@
 /* La scène de creation.html : le quai au couchant, le marin en grand. Toucher le marin : il marche. */
 window.Studio=function(cv,lire,bas,grosPlan){
 const g=cv.getContext('2d'),M=Marin,TAU=Math.PI*2;
-let W=0,H=0,K=2,t=0,avant=0,fete=-9,sp=null,vu='',attente=0,marche=false,pas=0,loupe=null,loupeVue='';
+let W=0,H=0,K=2,t=0,avant=0,fete=-9,sp=null,attendu=null,vu='',attente=0,marche=false,pas=0,loupe=null,loupeVue='';
 function taille(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;K=Math.min(2,devicePixelRatio||1);
   if(Math.round(w*K)!==cv.width||Math.round(h*K)!==cv.height){cv.width=Math.round(w*K);cv.height=Math.round(h*K)}W=w;H=h;return true}
 const degrade=(y0,y1,a)=>{const q=g.createLinearGradient(0,y0,0,y1);a.forEach((v,i)=>q.addColorStop(i/(a.length-1),v));return q};
@@ -27,8 +27,8 @@ function image(ms){
   requestAnimationFrame(image);const dt=Math.min(.05,(ms-avant)/1000||0);avant=ms;t+=dt;if(!taille())return;
   const c=lire(),haut=H-bas(),sol=haut-44,k=Math.min(.95,(sol-92)/575,W/290),gp=grosPlan(),cle=JSON.stringify(c)+Math.round(k*50);
   /* un changement : le portrait tout de suite, la marche se peint quand on se pose */
-  if(cle!==vu){vu=cle;clearTimeout(attente);if(sp)sp.annuler();const copie=Object.assign({},c),ech=Math.min(1.35,k*K);
-    attente=setTimeout(()=>M.pret().then(()=>{if(vu===cle)sp=M.creer(copie,ech,'soir',{delai:1400})}),sp?30:0)}
+  if(cle!==vu){vu=cle;clearTimeout(attente);if(attendu)attendu.annuler();const copie=Object.assign({},c),ech=Math.min(1.1,k*K);
+    attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle)return;const n=M.creer(copie,ech,'soir',{pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n}});attendu=n}),sp?30:0)}
   g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality='high';
   const va=marche&&sp&&sp.fini;if(va)pas+=dt*M.PAS/1.12;
   decor(sol,Math.min(1,k*1.15),va?pas*k/Math.min(1,k*1.15):0);

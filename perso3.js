@@ -18,7 +18,7 @@ function ancien(choix){const c=normal(choix);return{
   peau:[3,2,4,5,6][c.pe],cheveux:[7,10,0,3,5,8][c.po],coiffe:[1,1,0,16,12][c.ch],barbe:[0,1,8,5][c.ba],
   haut:[8,2,0,3][c.ha],veste:c.ha===0?RAYURES[c.hc]:HAUTS[c.ha][c.hc],pantalon:PANTS[c.pa],chaussures:BOTTES[c.bt],chapeau:[0,3,1,5,2][c.cv]}}
 
-const TAU=Math.PI*2,E=9,SOL=0,L='#1d1018',N=24;
+const TAU=Math.PI*2,E=9,SOL=0,L='#1d1018',N=16;
 const FILTRE=(()=>{const x=document.createElement('canvas').getContext('2d');if(!('filter' in x))return false;x.filter='blur(2px)';return x.filter==='blur(2px)'})();
 const essai=document.createElement('canvas').getContext('2d');
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -420,7 +420,7 @@ function chapeaux(C,{h,al,entre,flou,tache,ligne,dans,grain}){
 }
 /* les têtes : chaque couche n'est peinte qu'une fois */
 const MEMO=new Map();
-const garde=(k,f)=>{let v=MEMO.get(k);if(v)MEMO.delete(k);else v=f();MEMO.set(k,v);if(MEMO.size>18)MEMO.delete(MEMO.keys().next().value);return v};
+const garde=(k,f)=>{let v=MEMO.get(k);if(v)MEMO.delete(k);else v=f();MEMO.set(k,v);if(MEMO.size>10)MEMO.delete(MEMO.keys().next().value);return v};
 function tetes(){
   const peau=f=>garde('t'+f+C.peau+C.yeux,()=>teintePeau(peauTete(f),C.peau));
   const poils=garde(['p',C.po,C.coiffure,C.barbe,C.sourcils,C.chapeau>0].join(),()=>{const cv=teintePoils(poilsTete(C),C.po);
@@ -485,7 +485,11 @@ function docker(t,o){
   ASSIS=null;
 }
 /* les mains : chargées une fois, teintées selon la peau */
-const IMG=['dos','paume'].map(n=>{const im=new Image();const p=new Promise(ok=>{im.onload=()=>ok(true);im.onerror=()=>ok(false)});im.src='assets/perso3/'+n+'.webp?v=1';return{im,p}});
+/* le dessin se fait dans perso3-w.js quand le téléphone le permet */
+const A_PART=typeof importScripts!=='function'&&typeof Worker==='function'&&typeof OffscreenCanvas==='function';
+const IMG=A_PART?[]:['dos','paume'].map(n=>{const u='assets/perso3/'+n+'.webp?v=1',o={im:{naturalWidth:0}};
+  o.p=typeof Image==='function'?new Promise(ok=>{const im=new Image();im.onload=()=>{o.im=im;ok(true)};im.onerror=()=>ok(false);im.src=u})
+    :fetch(u).then(r=>r.blob()).then(createImageBitmap).then(b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;o.im=b;return true}).catch(()=>false);return o});
 const pret=()=>Promise.all(IMG.map(i=>i.p));
 function choisir(choix){
   const c=normal(choix);
@@ -506,44 +510,65 @@ function peindre(at,t,o,lum){
   p.setTransform(1,0,0,1,0,0);p.globalCompositeOperation='source-atop';const d=p.createLinearGradient((-110-X0)*at.s,0,(120-X0)*at.s,0);d.addColorStop(0,lum.a);d.addColorStop(1,lum.b);p.fillStyle=d;p.fillRect(0,0,FW,FH);p.globalCompositeOperation='source-over';
   const rim=at.rim||(at.rim=toile(FW,FH)),r=rim.getContext('2d');
   const bord=(dx,dy,col,al)=>{r.globalCompositeOperation='source-over';r.clearRect(0,0,FW,FH);r.drawImage(perso,0,0);r.globalCompositeOperation='destination-out';r.drawImage(perso,dx*at.s,dy*at.s);r.globalCompositeOperation='source-in';r.fillStyle=col;r.fillRect(0,0,FW,FH);p.globalAlpha=al;p.drawImage(rim,0,0);p.globalAlpha=1};
-  bord(-3.2,1.2,lum.av,.95);bord(2.4,.5,lum.ar,.6);
+  bord(-1.3,.6,lum.av,.30);bord(1,.3,lum.ar,.16);
   q.drawImage(perso,0,0);return sortie;
 }
-/* un personnage prêt à poser : l'attente tout de suite, la marche image par image ensuite. s : pixels par unité */
+/* la liste des images à peindre pour une demande ; p : priorité (0 = tout de suite) */
+function etapes(d){
+  if(d.type==='portrait')return[{nom:'portrait',i:0,p:1,faire:()=>{const cv=toile(d.taille,d.taille);peindreTetePortrait(cv,d.choix);return cv}}];
+  const c=normal(d.choix),lum=LUMIERES[d.lum]||LUMIERES.soir;let at,T;
+  const image=(t,o)=>()=>{choisir(c);at=at||atelier(d.s);T=T||tetes();return peindre(at,t,Object.assign({tetes:T},o),lum)};
+  const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o)});
+  if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
+    for(let i=1;i<10;i++)l.push(e('corps',i,3,i/10,{assis:true,sansBras:true}));return l}
+  const l=[e('repos',0,d.seul?1:0,.12,{repos:true})];
+  if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
+  return l;
+}
+/* les demandes à l'ouvrier */
+let ouvrier=null,numero=0;const attentes=new Map();
+function demander(d,recu){
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=3');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
+}
+const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
+  annuler(){this.mort=true;if(this.id){attentes.delete(this.id);ouvrier.postMessage({stop:this.id})}},
+  liberer(){this.annuler();for(const im of[this.repos,this.cligne,this.bras,...this.marche,...this.corps])if(im&&im.close)im.close();this.repos=this.bras=this.cligne=null;this.marche=[];this.corps=[]}});
+/* la même liste, peinte ici pour les vieux téléphones */
+function iciMeme(sp,d,recu){
+  const l=etapes(d).sort((a,b)=>a.p-b.p),suite=n=>{if(sp.mort||n>=l.length)return;recu(l[n].nom,l[n].i,l[n].faire(),n===l.length-1);setTimeout(()=>suite(n+1),30)};
+  pret().then(()=>setTimeout(()=>suite(0),0));
+}
+/* un personnage prêt à poser. s : pixels par unité. o.pret : dès qu'on peut le montrer ; o.fini : la marche est là */
 function creer(choix,s,lumiere='soir',o={}){
-  const c=normal(choix),lum=LUMIERES[lumiere]||LUMIERES.soir,at=atelier(s),sp={s,repos:null,cligne:null,marche:[],fini:false,mort:false,annuler(){this.mort=true}};
-  choisir(c);const T=tetes();
-  sp.repos=peindre(at,.12,{repos:true,tetes:T},lum);
-  if(o.seul)return sp;
-  const suite=i=>{if(sp.mort)return;choisir(c);
-    if(i<0)sp.cligne=peindre(at,.12,{repos:true,cligne:true,tetes:T},lum);else sp.marche[i]=peindre(at,i/N,{tetes:T},lum);
-    if(i<N-1)setTimeout(()=>suite(i+1),0);else{sp.fini=true;if(o.fini)o.fini()}};
-  setTimeout(()=>suite(-1),o.delai??30);
+  const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul};
+  const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();if(fin){sp.fini=!o.seul;if(o.fini)o.fini()}};
+  if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
+  return sp;
+}
+/* assis au bord du quai : le corps et le bras de devant à part, pour glisser la canne entre les deux. La hanche est en (-60,-270) */
+function assis(choix,s,lumiere,pret_){
+  const sp=sprite(s),d={type:'assis',choix:normal(choix),s,lum:lumiere};let montre=false;
+  const recu=(nom,i,im)=>{if(nom==='corps')sp.corps[i]=im;else sp[nom]=im;if(!montre&&sp.corps[0]&&sp.bras){montre=true;if(pret_)pret_()}};
+  if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
   return sp;
 }
 /* pose le personnage : pieds en (x, y), k = taille d'une unité, pas = distance parcourue en unités ou null à l'arrêt */
 function poser(x2,sp,x,y,k,pas,sens=1,t=0){
+  if(!sp||!sp.repos)return;
   let im=(t%3.7<.13&&sp.cligne)||sp.repos;
-  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]}
+  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]||im}
   x2.save();x2.translate(x,y);x2.scale(sens<0?-1:1,1);x2.drawImage(im,X0*k,Y0*k,LARG*k,HAUT*k);x2.restore();
 }
-/* assis au bord du quai : le corps et le bras de devant à part, pour glisser la canne entre les deux.
-   La hanche est en (-60,-270). fini() est appelé quand on peut poser ; les jambes qui balancent arrivent ensuite */
-function assis(choix,s,lumiere,pret_){
-  const c=normal(choix),lum=LUMIERES[lumiere]||LUMIERES.soir,at=atelier(s),sp={s,corps:[],cligne:null,bras:null,mort:false,annuler(){this.mort=true}},NB_=10;
-  choisir(c);const T=tetes();
-  sp.corps[0]=peindre(at,0,{assis:true,sansBras:true,tetes:T},lum);sp.bras=peindre(at,0,{assis:true,seulBras:true,tetes:T},lum);
-  if(pret_)pret_();
-  const suite=i=>{if(sp.mort)return;choisir(c);
-    if(i===0)sp.cligne=peindre(at,0,{assis:true,sansBras:true,cligne:true,tetes:T},lum);else sp.corps[i]=peindre(at,i/NB_,{assis:true,sansBras:true,tetes:T},lum);
-    if(i<NB_-1)setTimeout(()=>suite(i+1),30)};
-  setTimeout(()=>suite(0),60);
-  return sp;
-}
 /* la tête seule, pour les vignettes */
-function portrait(cv,choix){
+function peindreTetePortrait(cv,choix){
   choisir(choix);const T=tetes(),x=cv.getContext('2d'),k=cv.width/128;
   x.setTransform(k,0,0,k,cv.width*.5+8*k,cv.height*.52);g=x;poseTete(cou());vol(forme([[-44,56],[-28,52],[-6,68],[26,64],[34,96],[-48,96]]),C.couleur,{o:8,l:4,sans:1});poseTete(T[0]);x.setTransform(1,0,0,1,0,0);
 }
-return{PEAUX,YEUX,POILS,HAUTS,RAYURES,PANTS,BOTTES,CHAPS,NB,DEF,PAS,normal,hasard,ancien,pret,creer,assis,poser,portrait,BOITE:{X0,Y0,LARG,HAUT}};
+function portrait(cv,choix){
+  const peint=im=>{const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(im,0,0)};
+  if(A_PART)demander({type:'portrait',choix:normal(choix),taille:cv.width},(n,i,im)=>{peint(im);im.close()});
+  else pret().then(()=>peindreTetePortrait(cv,choix));
+}
+return{PEAUX,YEUX,POILS,HAUTS,RAYURES,PANTS,BOTTES,CHAPS,NB,DEF,PAS,normal,hasard,ancien,pret,creer,assis,poser,portrait,etapes,BOITE:{X0,Y0,LARG,HAUT}};
 })();

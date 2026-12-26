@@ -1,15 +1,16 @@
 /* écran de connexion : le marin du joueur assis au bord du quai, sa canne à la main. Propre à index.html. */
 (function(){
 const K_=.43;          /* taille d'une unité du marin, en unités de la scène */
-let choix=null,montre=true,sp=null,cle='',lum='';
+let choix=null,montre=true,sp=null,attendu=null,cle='';
 const lumiere=()=>{const m=Scene.moment_();return m==='jour'?'jour':m==='nuit'?'lune':'soir'};
 function refaire(echelle){
-  if(!montre)return;const l=lumiere(),s=Math.min(1.4,K_*echelle),c=JSON.stringify(choix)+l+s.toFixed(2);
+  if(!montre)return;const l=lumiere(),s=Math.min(1,K_*echelle),c=JSON.stringify(choix)+l+s.toFixed(2);
   if(c===cle)return;cle=c;
-  Marin.pret().then(()=>{if(cle!==c)return;if(sp)sp.annuler();const n=Marin.assis(choix||{},s,l);sp=n});
+  if(attendu)attendu.annuler();
+  const n=Marin.assis(choix||{},s,l,()=>{if(cle!==c)return;if(sp&&sp!==n)sp.liberer();sp=n});attendu=n;
 }
 /* av : l'avatar du compte ; 0 = pas encore créé ; null = on ne sait pas encore qui c'est (on ne montre personne) */
-function moi(av){montre=av!==null;choix=av&&av.v2?av.v2:null;if(!montre){if(sp)sp.annuler();sp=null;cle=''}}
+function moi(av){montre=av!==null;choix=av&&av.v2?av.v2:null;if(!montre){if(attendu)attendu.annuler();sp=attendu=null;cle=''}}
 function canne(g,t,hx,hy,mx,my,tip,plie){
   const B=[mx-27,my+13],A=[mx+17,my-9],Cx=(A[0]+tip[0])/2-2,Cy=(A[1]+tip[1])/2-15-plie*.4;
   const pt=u=>[(1-u)*(1-u)*A[0]+2*u*(1-u)*Cx+u*u*tip[0],(1-u)*(1-u)*A[1]+2*u*(1-u)*Cy+u*u*tip[1]];
@@ -34,8 +35,8 @@ function dessine(g,t,echelle){
   const{X0,Y0,LARG,HAUT}=Marin.BOITE,k=K_,ox=142+60*k,oy=QY+238*k,hx=ox-60*k,hy=oy-270*k;
   const pose=im=>g.drawImage(im,ox+X0*k,oy+Y0*k,LARG*k,HAUT*k);
   g.fillStyle='rgba(8,4,16,.38)';g.beginPath();g.ellipse(hx+4,QY+1,24,4,0,0,7);g.fill();
-  const n=sp.corps.length,i=Math.floor(t*4)%10;
-  pose(t%3.7<.13&&sp.cligne?sp.cligne:(n===10&&sp.corps[i])||sp.corps[0]);
+  const i=Math.floor(t*4)%10;
+  pose((t%3.7<.13&&sp.cligne)||sp.corps[i]||sp.corps[0]);
   /* la canne passe sous la main */
   canne(g,t,hx,hy,ox+(-60+112)*k,oy+(-270-38)*k,tip,plie);
   pose(sp.bras);
