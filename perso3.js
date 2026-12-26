@@ -18,7 +18,7 @@ function ancien(choix){const c=normal(choix);return{
   peau:[3,2,4,5,6][c.pe],cheveux:[7,10,0,3,5,8][c.po],coiffe:[1,1,0,16,12][c.ch],barbe:[0,1,8,5][c.ba],
   haut:[8,2,0,3][c.ha],veste:c.ha===0?RAYURES[c.hc]:HAUTS[c.ha][c.hc],pantalon:PANTS[c.pa],chaussures:BOTTES[c.bt],chapeau:[0,3,1,5,2][c.cv]}}
 
-const TAU=Math.PI*2,E=9,SOL=0,L='#1d1018',N=16;
+const TAU=Math.PI*2,E=9,SOL=0,L='#1d1018',N=32;
 const FILTRE=(()=>{const x=document.createElement('canvas').getContext('2d');if(!('filter' in x))return false;x.filter='blur(2px)';return x.filter==='blur(2px)'})();
 const essai=document.createElement('canvas').getContext('2d');
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -88,7 +88,7 @@ function fusion(formes,fond,o={}){
   const efface=()=>{if(!o.fondu)return;const[x,y,r]=o.fondu,cx=M.a*x+M.c*y+M.e,cy=M.b*x+M.d*y+M.f,q=s.createRadialGradient(cx,cy,r*k*.35,cx,cy,r*k);q.addColorStop(0,'#000');q.addColorStop(1,'#0000');s.globalCompositeOperation='destination-out';s.fillStyle=q;s.fillRect(0,0,FW,FH)};
   const bord=(dx,dy,col,flou)=>{net(s);s.drawImage(CV[0],0,0);s.globalCompositeOperation='destination-out';s.drawImage(CV[0],dx*k,dy*k);s.globalCompositeOperation='source-in';s.fillStyle=col;s.fillRect(0,0,FW,FH);efface();
     b.globalCompositeOperation='source-atop';flouImg(b,CV[2],flou*k)};
-  bord(o.o??13,-2,'rgba(48,12,58,.46)',4);bord(-(o.l??7),2,'rgba(255,190,130,.30)',3);
+  bord(o.o??13,-2,'rgba(48,12,44,.34)',5);bord(-(o.l??7),2,'rgba(255,200,160,.10)',4);
   cible.save();cible.setTransform(1,0,0,1,0,0);
   if(o.ombre){net(s);s.drawImage(CV[0],0,0);s.globalCompositeOperation='source-in';s.fillStyle='#220c36';s.fillRect(0,0,FW,FH);efface();
     cible.globalCompositeOperation='source-atop';cible.globalAlpha=o.ombre;flouImg(cible,CV[2],5*k,-6*k,3*k);cible.globalAlpha=1;cible.globalCompositeOperation='source-over'}
@@ -196,7 +196,7 @@ function modele(A,y0,y1){
   /* le volume du bras lui-même */
   const bord=(dx,dy,col,flou,al)=>{net(b);b.drawImage(CV[2],0,0);b.globalCompositeOperation='destination-out';b.drawImage(CV[2],dx*k,dy*k);teinte(b,col);
     net(a);flouImg(a,CV[1],flou*k);a.globalCompositeOperation='destination-in';a.drawImage(CV[2],0,0);pose(a,CV[0],al)};
-  bord(11,-2,'#300c3a',2.5,.6);bord(-8,2,'#fff0dc',2,.55);
+  bord(11,-2,'#2c0c30',3,.45);bord(-8,2,'#fff0dc',3,.18);
 }
 
 /* une toile de tête : 9 px par unité, origine au milieu du crâne */
@@ -501,7 +501,7 @@ function choisir(choix){
 }
 /* la boîte d'un personnage, en unités : origine au sol, entre les pieds */
 const X0=-150,Y0=-600,LARG=300,HAUT=615;
-const LUMIERES={soir:{a:'rgba(60,24,92,.40)',b:'rgba(255,130,100,.06)',av:'#ffc27a',ar:'#8d9cff'},lune:{a:'rgba(16,30,84,.56)',b:'rgba(120,120,190,.16)',av:'#ffbe78',ar:'#9fc8ff'},jour:{a:'rgba(60,60,120,.14)',b:'rgba(255,240,210,.02)',av:'#fff2d4',ar:'#cfe4ff'}};
+const LUMIERES={soir:{a:'rgba(74,34,40,.20)',b:'rgba(34,18,52,.24)'},lune:{a:'rgba(62,36,34,.26)',b:'rgba(8,16,46,.40)'},jour:{a:'rgba(60,60,110,.06)',b:'rgba(255,240,215,.03)'}};
 function atelier(s){return{s,w:Math.ceil(LARG*s),h:Math.ceil(HAUT*s),perso:null,rim:null}}
 function peindre(at,t,o,lum){
   FW=at.w;FH=at.h;for(const c of CV){if(c.width!==FW||c.height!==FH){c.width=FW;c.height=FH}}
@@ -510,7 +510,6 @@ function peindre(at,t,o,lum){
   p.setTransform(1,0,0,1,0,0);p.globalCompositeOperation='source-atop';const d=p.createLinearGradient((-110-X0)*at.s,0,(120-X0)*at.s,0);d.addColorStop(0,lum.a);d.addColorStop(1,lum.b);p.fillStyle=d;p.fillRect(0,0,FW,FH);p.globalCompositeOperation='source-over';
   const rim=at.rim||(at.rim=toile(FW,FH)),r=rim.getContext('2d');
   const bord=(dx,dy,col,al)=>{r.globalCompositeOperation='source-over';r.clearRect(0,0,FW,FH);r.drawImage(perso,0,0);r.globalCompositeOperation='destination-out';r.drawImage(perso,dx*at.s,dy*at.s);r.globalCompositeOperation='source-in';r.fillStyle=col;r.fillRect(0,0,FW,FH);p.globalAlpha=al;p.drawImage(rim,0,0);p.globalAlpha=1};
-  bord(-1.3,.6,lum.av,.30);bord(1,.3,lum.ar,.16);
   q.drawImage(perso,0,0);return sortie;
 }
 /* la liste des images à peindre pour une demande ; p : priorité (0 = tout de suite) */
@@ -520,15 +519,15 @@ function etapes(d){
   const image=(t,o)=>()=>{choisir(c);at=at||atelier(d.s);T=T||tetes();return peindre(at,t,Object.assign({tetes:T},o),lum)};
   const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o)});
   if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
-    for(let i=1;i<10;i++)l.push(e('corps',i,3,i/10,{assis:true,sansBras:true}));return l}
+    return l}
   const l=[e('repos',0,d.seul?1:0,.12,{repos:true})];
-  if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
+  if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,i%2?3:2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
   return l;
 }
 /* les demandes à l'ouvrier */
 let ouvrier=null,numero=0;const attentes=new Map();
 function demander(d,recu){
-  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=3');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=4');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
   const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
 }
 const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
@@ -541,14 +540,15 @@ function iciMeme(sp,d,recu){
 }
 /* un personnage prêt à poser. s : pixels par unité. o.pret : dès qu'on peut le montrer ; o.fini : la marche est là */
 function creer(choix,s,lumiere='soir',o={}){
-  const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul};
-  const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();if(fin){sp.fini=!o.seul;if(o.fini)o.fini()}};
+  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul};
+  const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();/* la marche est possible dès qu'une image sur deux est prête, puis elle s'affine */
+    if(!sp.fini&&nom==='marche'){let n=0;for(let j=0;j<N;j+=2)if(sp.marche[j])n++;if(n===N/2){sp.fini=true;if(o.fini)o.fini()}}};
   if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
   return sp;
 }
 /* assis au bord du quai : le corps et le bras de devant à part, pour glisser la canne entre les deux. La hanche est en (-60,-270) */
 function assis(choix,s,lumiere,pret_){
-  const sp=sprite(s),d={type:'assis',choix:normal(choix),s,lum:lumiere};let montre=false;
+  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'assis',choix:normal(choix),s,lum:lumiere};let montre=false;
   const recu=(nom,i,im)=>{if(nom==='corps')sp.corps[i]=im;else sp[nom]=im;if(!montre&&sp.corps[0]&&sp.bras){montre=true;if(pret_)pret_()}};
   if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
   return sp;
@@ -557,8 +557,8 @@ function assis(choix,s,lumiere,pret_){
 function poser(x2,sp,x,y,k,pas,sens=1,t=0){
   if(!sp||!sp.repos)return;
   let im=(t%3.7<.13&&sp.cligne)||sp.repos;
-  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]||im}
-  x2.save();x2.translate(x,y);x2.scale(sens<0?-1:1,1);x2.drawImage(im,X0*k,Y0*k,LARG*k,HAUT*k);x2.restore();
+  if(pas!==null&&sp.fini){const i=((Math.floor(pas/PAS*N)%N)+N)%N;im=sp.marche[i]||sp.marche[i&~1]||im}
+  x2.save();x2.translate(x,y);x2.scale(sens<0?-1:1,pas===null?1+.004*Math.sin(t*2.1):1);x2.drawImage(im,X0*k,Y0*k,LARG*k,HAUT*k);x2.restore();
 }
 /* la tête seule, pour les vignettes */
 function peindreTetePortrait(cv,choix){
