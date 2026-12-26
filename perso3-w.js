@@ -23,7 +23,7 @@ async function travailler(){
   while(file.length){
     let j=0;for(let i=1;i<file.length;i++)if(file[i].p<file[j].p||(file[i].p===file[j].p&&file[i].n<file[j].n))j=i;
     const e=file.splice(j,1)[0];let im=null,cv=null;
-    try{const garde_=await lire(e.cle);if(garde_)im=await createImageBitmap(garde_);else{cv=e.faire();im=await createImageBitmap(cv)}}catch(x){console.error(x)}
+    try{const garde_=await lire(e.cle);if(garde_)im=await createImageBitmap(garde_);else{cv=e.faire();im=await createImageBitmap(cv)}}catch(x){console.error(x);if(!e.rate){e.rate=1;file.push(e);await new Promise(r=>setTimeout(r,200));continue}}
     if(im&&reste.has(e.id)){const n=reste.get(e.id)-1;n?reste.set(e.id,n):reste.delete(e.id);postMessage({id:e.id,nom:e.nom,i:e.i,im,fin:!n},[im])}
     if(cv)aRanger.push([e.cle,cv]);
     if(!file.length)while(aRanger.length&&!file.length){const[cle,c]=aRanger.shift();try{await garder(cle,await c.convertToBlob({type:'image/webp',quality:.92}))}catch(x){}await new Promise(r=>setTimeout(r,0))}

@@ -1,7 +1,7 @@
 /* La scène de creation.html : le quai au couchant, le marin en grand. Toucher le marin : il marche. */
 window.Studio=function(cv,lire,bas,grosPlan){
 const M=Marin,TAU=Math.PI*2;let g=cv.getContext('2d');
-let W=0,H=0,K=2,t=0,avant=0,fete=-9,sp=null,attendu=null,apres=0,complet='',preparer=()=>{},vu='',attente=0,marche=false,pas=0,loupe=null,loupeVue='';
+let W=0,H=0,K=2,t=0,avant=0,fete=-9,sp=null,seul=null,plein=null,apres=0,preparer=()=>{},vu='',attente=0,marche=false,pas=0,loupe=null,loupeVue='';
 function taille(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;K=Math.min(2,devicePixelRatio||1);
   if(Math.round(w*K)!==cv.width||Math.round(h*K)!==cv.height){cv.width=Math.round(w*K);cv.height=Math.round(h*K)}W=w;H=h;return true}
 const degrade=(y0,y1,a)=>{const q=g.createLinearGradient(0,y0,0,y1);a.forEach((v,i)=>q.addColorStop(i/(a.length-1),v));return q};
@@ -42,9 +42,13 @@ function image(ms){
   requestAnimationFrame(image);const dt=Math.min(.05,(ms-avant)/1000||0);avant=ms;t+=dt;if(!taille())return;
   const c=lire(),haut=H-bas(),sol=haut-44,k=Math.min(.95,(sol-92)/575,W/290),gp=grosPlan(),cle=JSON.stringify(c)+Math.round(k*50);
   /* un changement : le portrait tout de suite, la marche se peint quand on se pose */
-  if(cle!==vu){vu=cle;clearTimeout(attente);clearTimeout(apres);if(attendu)attendu.annuler();complet='';const copie=Object.assign({},c),ech=Math.min(1.1,k*K);
-    attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle)return;const n=M.creer(copie,ech,'soir',{seul:true,vite:true,pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n;clearTimeout(apres);apres=setTimeout(()=>preparer(),500)}});attendu=n}),sp?30:0);
-    preparer=()=>{if(vu!==cle||complet===cle)return;complet=cle;const n=M.creer(copie,ech,'soir',{pret:()=>{if(vu!==cle)return;if(sp&&sp!==n)sp.liberer();sp=n}});attendu=n;if(marche)n.presser()}}
+  /* deux peintures, jamais mélangées : « seul » (debout, tout de suite) et « plein » (avec la marche). La seconde a toujours le dernier mot */
+  if(cle!==vu){vu=cle;clearTimeout(attente);clearTimeout(apres);if(seul&&seul!==sp)seul.annuler();if(plein&&plein!==sp)plein.annuler();if(sp)sp.annuler();seul=plein=null;
+    const copie=Object.assign({},c),ech=Math.min(1.1,k*K);
+    const montrer=n=>{if(sp&&sp!==n)sp.liberer();sp=n};
+    preparer=()=>{if(vu!==cle||plein)return;plein=M.creer(copie,ech,'soir',{pret:()=>{if(vu===cle)montrer(plein)}});if(marche)plein.presser()};
+    attente=setTimeout(()=>M.pret().then(()=>{if(vu!==cle||plein)return;
+      seul=M.creer(copie,ech,'soir',{seul:true,vite:true,pret:()=>{if(vu!==cle||(sp&&sp===plein))return;montrer(seul);apres=setTimeout(()=>preparer(),500)}})}),sp?30:0)}
   if(marche)preparer();
   g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality='high';
   const va=marche&&sp&&sp.fini;if(va)pas+=dt*M.PAS/1.12;
@@ -60,7 +64,7 @@ function image(ms){
   const q=g.createLinearGradient(0,0,0,130);q.addColorStop(0,'rgba(8,14,28,.75)');q.addColorStop(1,'rgba(8,14,28,0)');g.fillStyle=q;g.fillRect(0,0,W,130);
   if(sp&&!va){g.font='500 11px Oswald,sans-serif';g.textAlign='center';g.fillStyle=`rgba(255,226,180,${.55+.25*Math.sin(t*2.4)})`;g.fillText(marche?'UNE SECONDE…':'TOUCHE-LE POUR LE FAIRE MARCHER',W/2,sol+22);g.textAlign='left'}
 }
-cv.addEventListener('pointerup',()=>{marche=!marche;if(marche){fete=t;preparer();if(attendu&&!attendu.fini)attendu.presser()}});
+cv.addEventListener('pointerup',()=>{marche=!marche;if(marche){fete=t;preparer();if(plein&&!plein.fini)plein.presser()}});
 requestAnimationFrame(image);
 return{fete(){fete=t}};
 };
