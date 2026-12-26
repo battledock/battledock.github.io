@@ -22,7 +22,7 @@ const TAU=Math.PI*2,E=9,SOL=0,L='#1d1018',N=32;
 const FILTRE=(()=>{const x=document.createElement('canvas').getContext('2d');if(!('filter' in x))return false;x.filter='blur(2px)';return x.filter==='blur(2px)'})();
 const essai=document.createElement('canvas').getContext('2d');
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-let g=essai,C=null,FW=10,FH=10,MAINS=[];
+let g=essai,C=null,FW=10,FH=10,MAINS=[],CHEV=[];
 const rvb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 const hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const ombre=(h,k)=>hex(rvb(h).map(v=>v*k)),clair=(h,k)=>hex(rvb(h).map(v=>v+(255-v)*k));
@@ -334,7 +334,7 @@ function poilsTete(C){return toileTete(({h,cv,al,entre,flou,tache,ligne,dans,poi
 
 
   if(C.sourcils)for(let i=0;i<90;i++){const u=al(),x=8+u*17,y=-10.8-Math.sin(u*2.6)*2.4+entre(-1.2,1.2);poil(x,y,-.55+u*.9,entre(1.4,2.8),.34,'#2c1a12',.15)}
-  cheveux(C,{h,al,entre,flou,poil,BRUN});
+  if(CHEV[C.coiffure-1])h.drawImage(CHEV[C.coiffure-1],-500/9,-580/9,920/9,1160/9);else cheveux(C,{h,al,entre,flou,poil,BRUN});
   if(C.barbe===3){
   /* le favori, puis la barbe : des milliers de poils qui suivent leur pente */
   const fond=forme([[-6,13],[0,17],[7,18],[14,17],[21,14.5],[27.5,14],[29.5,17.5],[25,18.5],[20,19.5],[21,23],[25,24.5],[28.5,28],[29,35],[25,41],[17,45],[8,43],[-1,37],[-8,29],[-9,20]]);
@@ -546,7 +546,7 @@ function docker(t,o){
 /* les mains : chargées une fois, teintées selon la peau */
 /* le dessin se fait dans perso3-w.js quand le téléphone le permet */
 const A_PART=typeof importScripts!=='function'&&typeof Worker==='function'&&typeof OffscreenCanvas==='function';
-const IMG=A_PART?[]:['dos','paume'].map(n=>{const u='assets/perso3/'+n+'.webp?v=1',o={im:{naturalWidth:0}};
+const IMG=A_PART?[]:['dos','paume','chev1','chev2','chev3','chev4'].map(n=>{const u='assets/perso3/'+n+'.webp?v=1',o={im:{naturalWidth:0}};
   o.p=typeof Image==='function'?new Promise(ok=>{const im=new Image();im.onload=()=>{o.im=im;ok(true)};im.onerror=()=>ok(false);im.src=u})
     :fetch(u).then(r=>r.blob()).then(createImageBitmap).then(b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;o.im=b;return true}).catch(()=>false);return o});
 const pret=()=>Promise.all(IMG.map(i=>i.p));
@@ -555,7 +555,8 @@ function choisir(choix){
   C={peau:PEAUX[c.pe],yeux:YEUX[c.ye],po:POILS[c.po],sourcils:c.so,coiffure:c.ch,barbe:c.ba,chapeau:c.cv,couleurCh:CHAPS[c.cc],
     haut:c.ha,longues:c.ha>1,couleur:c.ha===0?'#efe6d4':HAUTS[c.ha][c.hc],raie:RAYURES[c.hc],salopette:c.att===1,pantalon:PANTS[c.pa],bottes:BOTTES[c.bt],tatouage:c.ta,pipe:c.pi};
   C.couleurBase=C.couleur;
-  MAINS=IMG.map((i,n)=>i.im.naturalWidth?garde('m'+n+C.peau,()=>{const cv=toile(i.im.naturalWidth,i.im.naturalHeight);cv.getContext('2d').drawImage(i.im,0,0);return teintePeau(cv,C.peau)}):null);
+  CHEV=IMG.slice(2).map(i=>i.im.naturalWidth?i.im:null);
+  MAINS=IMG.slice(0,2).map((i,n)=>i.im.naturalWidth?garde('m'+n+C.peau,()=>{const cv=toile(i.im.naturalWidth,i.im.naturalHeight);cv.getContext('2d').drawImage(i.im,0,0);return teintePeau(cv,C.peau)}):null);
   return C;
 }
 /* la boîte d'un personnage, en unités : origine au sol, entre les pieds */
@@ -586,7 +587,7 @@ function etapes(d){
 /* les demandes à l'ouvrier */
 let ouvrier=null,numero=0;const attentes=new Map();
 function demander(d,recu){
-  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=7');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=8');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
   const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
 }
 const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
