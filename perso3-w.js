@@ -1,8 +1,8 @@
 /* Le Marin peint à part, pour que l'écran ne fige jamais. Les images peintes sont gardées sur le téléphone. */
 self.window=self;
 self.document={createElement:()=>new OffscreenCanvas(1,1)};
-importScripts('perso3.js?v=8');
-const VERSION='8',MAX=600;
+importScripts('perso3.js?v=9');
+const VERSION='9',MAX=600;
 /* le tiroir des images déjà peintes ; s'il est indisponible, on peint à chaque fois */
 const tiroir=new Promise(ok=>{try{const r=indexedDB.open('bd_marin',1);r.onupgradeneeded=()=>r.result.createObjectStore('im');
   r.onsuccess=()=>{const db=r.result,m=db.transaction('im','readwrite').objectStore('im'),n=m.count();n.onsuccess=()=>{if(n.result>MAX)m.clear();ok(db)};n.onerror=()=>ok(db)};r.onerror=()=>ok(null)}catch(e){ok(null)}});
