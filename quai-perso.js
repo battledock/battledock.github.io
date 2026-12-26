@@ -11,7 +11,7 @@ const M={h:[28,26,18,8,-2,-9,-10,2,18,28,28],g:[4,17,16,9,6,12,36,62,56,24,4],c:
 const C={h:[30,24,12,-2,-14,-18,-2,24,42,40,30],g:[24,44,40,30,24,42,80,118,112,62,24],c:[6,16,22,12,-18,-26,-12,0,6,8,6]};
 function courbe(t,u){const n=10,v=(((u%1)+1)%1)*n,i=Math.floor(v),f=v-i,p=k=>t[((i+k)%n+n)%n];const a=p(-1),b=p(0),c=p(1),d=p(2);
  return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f)}
-const L1=26,L2=25,TALON=[-3.6,4.6],POINTE=[10.4,4.6];
+const L1=28,L2=27,TALON=[-3.6,4.6],POINTE=[10.4,4.6];
 function jambe(u,marche,course,repos){
  const a=k=>mix(repos[k],mix(courbe(M[k],u),courbe(C[k],u),course),marche);
  const h=a('h')*D,g=a('g')*D,c=a('c')*D;const t=h,ti=h-g,pied=ti+c;           /* angles depuis la verticale, + vers l'avant */
@@ -77,7 +77,7 @@ function dessiner(g,perso,o){
   const q=entre(co,po,.9);trait(g,sombre(col,.2),2,`M ${q[0]-Math.cos(b)*2} ${q[1]+Math.sin(b)*2} L ${q[0]+Math.cos(b)*2} ${q[1]-Math.sin(b)*2}`);
   trait(g,sombre(col,.35),.6,`M ${co[0]-2} ${co[1]-1} q 2 1.6 4 .2`)};
 
- const tete=()=>{g.save();g.translate(cou[0]+.6,cou[1]);g.rotate(penche*.25+Math.sin(u*TAU*2-.9)*.018*m-(o.regard||0)*.14);g.scale(.9,.9);
+ const tete=()=>{g.save();g.translate(cou[0]+.6,cou[1]);g.rotate(penche*.25+Math.sin(u*TAU*2-.9)*.018*m-(o.regard||0)*.14);g.scale(.78,.78);
   const coif=perso.coiffe|0,barbe=perso.barbe|0,afro=coif===16||coif===15||coif===14,longs=[4,5,6,7,8,9,12,13,17].includes(coif),rase=coif===20||coif===1;
   if(afro){for(let i=0;i<26;i++){const an=1.75+i*.175,R=9.6+Math.sin(i*2.7)*.6;rond(g,.2+Math.cos(an)*R,-12.6+Math.sin(an)*R*.95,3.4,3.4,i%2?chev:sombre(chev,.18))}}
   if(longs){lisse(g,[[-2,-17],[-8.6,-12],[-9.6,-2],[-11-m*2.5,6+Math.sin(t*5)*m],[-5,7],[-3,0],[1,-8]]);g.fillStyle=chev;g.fill()}
