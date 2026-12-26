@@ -39,7 +39,7 @@ function forme(p){const c=new Path2D(),n=p.length;c.moveTo(p[0][0],p[0][1]);for(
 /* une pièce : l'ombre, la couleur décalée vers la lumière, les détails, le liseré, le trait */
 function piece(g,c,col,o={}){g.save();g.clip(c);g.fillStyle=sombre(col,o.fort||.34);g.fill(c);g.save();g.translate(o.dx??1.9,o.dy??-1.3);g.fillStyle=col;g.fill(c);g.restore();
   if(o.dedans)o.dedans();g.save();g.translate(-.85,.55);g.strokeStyle=clair(col,.5);g.globalAlpha=o.lis??.8;g.lineWidth=.8;g.stroke(c);g.restore();g.restore();
-  g.strokeStyle=ENCRE;g.lineWidth=o.trait||.65;g.lineJoin='round';g.stroke(c)}
+  g.save();if(o.sous!==undefined){const k=new Path2D();k.rect(-80,o.sous,160,200);g.clip(k)}g.strokeStyle=ENCRE;g.lineWidth=o.trait||.65;g.lineJoin='round';g.stroke(c);g.restore()}
 function tube(pts,larg){const av=[],ar=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,nx=dy/n,ny=-dx/n;
    av.push([pts[i][0]+nx*larg[i][0],pts[i][1]+ny*larg[i][0]]);ar.unshift([pts[i][0]-nx*larg[i][1],pts[i][1]-ny*larg[i][1]])}return forme(av.concat(ar))}
 const entre=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k)];
@@ -50,50 +50,73 @@ const ligne=(g,c,w,p)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJo
 /* la physique : écharpe en chaîne, boucles sur ressort */
 const etats=new WeakMap();
 function physique(perso,o,cou,m,c){let e=etats.get(perso);const dt=e?o.t-e.t:-1;
- if(!e||dt<0||dt>.25){e={t:o.t,y:cou[1],vy:0,r:0,vr:0,ch:[0,1].map(k=>Array.from({length:9},(_,i)=>{const x=cou[0]-3-i*(.6+1.9*m),y=cou[1]+2+k+i*(3-2.8*m);return[x,y,x,y]}))};etats.set(perso,e)}
+ if(!e||dt<0||dt>.25){e={t:o.t,y:cou[1],vy:0,r:0,vr:0,ch:[]};etats.set(perso,e)}
  const pas=cl(dt,0,.05);if(pas>0){
   /* la tête : les boucles suivent avec un temps de retard */
   const acc=(cou[1]-e.y)/pas;e.vr+=(-190*e.r-13*e.vr-acc*1.15)*pas;e.r=cl(e.r+e.vr*pas,-1.6,1.6);e.y=cou[1];
-  const n=Math.min(4,Math.ceil(pas/.012)),h=pas/n;
-  for(let s=0;s<n;s++)e.ch.forEach((ch,k)=>{const vent=-(m*260+c*520),tps=e.t+h*s;ch[0]=[cou[0]-3.4,cou[1]+1.2+k*1.2,cou[0]-3.4,cou[1]+1.2+k*1.2];
-    for(let i=1;i<ch.length;i++){const p=ch[i],x=p[0],y=p[1],ond=Math.sin(tps*(7+c*5)-i*.8+k*2)*(14+m*60+c*50)*(i/8);
-      p[0]+=(p[0]-p[2])*.9+(vent*1.5-14-k*8)*h*h;p[1]+=(p[1]-p[3])*.9+(200+ond*1.3)*h*h;p[2]=x;p[3]=y}
-    for(let it=0;it<4;it++)for(let i=1;i<ch.length;i++){const a=ch[i-1],b=ch[i],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,L=k?2.7:3.5;b[0]=a[0]+dx/d*L;b[1]=a[1]+dy/d*L;
-      const dos=cou[0]-6-Math.max(0,b[1]-cou[1]-4)*.12;if(b[1]<cou[1]+28&&b[0]>dos)b[0]=dos}})}
+  }
+ /* les deux pans : à l'arrêt ils tombent, en mouvement ils filent derrière, avec une onde */
+ e.ch=[0,1].map(k=>{const x0=cou[0]+mix(k?-3.6:2.2,-3.6,Math.min(1,m*1.6)),ch=[[x0,cou[1]+2+k]];
+  for(let i=1;i<9;i++){const q=i/8,a=mix(k?.1:-.14,1.28+c*.24-k*.12,m)+Math.sin(o.t*(6+c*4)-i*.75+k*2)*(.04+m*.34)*q+Math.sin(o.t*1.7+i*.3+k)*.05*(1-m)*q-e.r*.08*q,L=k?2.6:mix(2.5,3.3,m),p=ch[i-1];
+   ch.push([p[0]-Math.sin(a)*L,p[1]+Math.cos(a)*L])}return ch});
  e.t=o.t;return e}
 
 function dessiner(g,perso,o){
  const PAL=Perso.PALETTES,coul=k=>{const v=perso[k];return typeof v==='string'?v:PAL[k][v]||PAL[k][0]};
  const veste=coul('veste'),pant=coul('pantalon'),chaus=coul('chaussures'),peau=coul('peau'),chev=coul('cheveux'),creme='#f3ebe0',foulard='#c23c50';
  const P=pose(o),{A,B,hanche:[hx,hy],u,m,c}=P,t=o.t,haut=perso.haut|0;
- const penche=(2*m+8*c*m)*D+(o.elan||0),sx=Math.sin(penche),sy=-Math.cos(penche);
+ const COUPES=['veste','tshirt','chemise','pull','debardeur','manteau','gilet','tunique'],
+  coupe=haut>=8?(['mariniere','capuche','veste','manteau','tshirt','tshirt','tshirt','tshirt','bucheron','gilet','veste','doudoune'][haut-8]||'pull'):COUPES[haut]||'veste',
+  bas_=['pantalon','short','jupe','pantalon','jupe','short'][perso.bas|0]||'pantalon',pied_=['bottes','baskets','sandales','bottes'][perso.souliers|0]||'baskets',
+  manche=coupe==='debardeur'?0:(coupe==='tshirt'||coupe==='tunique')?.62:2,dessous=(coupe==='veste'||coupe==='gilet')?creme:veste,foulardOk=['mariniere','pull','veste','manteau'].includes(coupe),
+  penche=(2*m+8*c*m)*D+(o.elan||0),sx=Math.sin(penche),sy=-Math.cos(penche);
  const at=(d,av=0)=>[hx+sx*d+Math.cos(penche)*av,hy+sy*d+Math.sin(penche)*av];
  const resp=P.souffle*.4*(1-m),tors=Math.sin(u*TAU)*1.5*m;   /* les épaules tournent à l'opposé des hanches */
  const cou=at(32+resp*.5,1.2);
  const E=physique(perso,o,cou,m,c);
 
- const jambe=(J,loin)=>{const k=loin?.3:0,col=sombre(pant,k),H=[hx+(loin?3.4:-3),hy+(loin?.2:1.4)],ge=[H[0]+J.ge[0],H[1]+J.ge[1]-.6],ch=[H[0]+J.ch[0],hy+J.ch[1]];
-  const bas=entre(ge,ch,.86);
-  /* la chaussette, puis la basket montante */
-  piece(g,tube([entre(ge,ch,.78),ch],[[2.5,2.5],[2.4,2.4]]),sombre(creme,k+.05));
-  g.save();g.translate(ch[0],ch[1]);g.rotate(-J.pied);g.scale(.9,.94);const cc=sombre(chaus,k),se=sombre(creme,k);
-  piece(g,forme([[-4.3,-4.4],[-.6,-3.6],[2.6,-4.4],[4.4,-1.8],[8,-.6],[11.8,.8],[12.8,2.8],[11,3.8],[2,3.9],[-4.6,3.6],[-5.4,.4]]),cc,{dedans:()=>{
-    piece(g,forme([[7.4,-.4],[11.8,.8],[13,3],[9,3.6],[8.4,1.4]]),clair(cc,.12),{trait:.4});
-    piece(g,forme([[-6,-5],[-2.4,-4],[-2,1],[-3,4],[-6,4]]),sombre(chaus,k+.3),{trait:.4});
-    trait(g,sombre(cc,.45),.5,'M -2 2.8 C 1 1 4 .6 7.4 1.6 M -1 3.4 C 2 2 5 1.8 7 2.4');
-    for(let i=0;i<4;i++){const x=.6+i*1.7,y=-3+i*.75;ligne(g,sombre(creme,k),.75,[[x,y],[x+1.9,y+1.3]]);ligne(g,sombre(creme,k),.75,[[x+1.8,y-.1],[x+.1,y+1.5]]);rond(g,x,y,.45,.45,'#d8b060')}}});
-  trait(g,sombre(creme,k),.8,'M 2.6 -3.4 q -2.6 -2.6 -3 -.4 M 2.8 -3.4 q 2.4 -2 2.2 .4');
-  piece(g,forme([[-5.4,2.7],[3,3],[11,2.6],[13,2.9],[12.4,4.9],[4,5.6],[-4.8,5.4]]),se,{dy:-.8,dedans:()=>{ligne(g,sombre(chaus,k+.1),.55,[[-5,3.9],[12.6,3.7]]);for(let x=-4;x<12;x+=1.7)ligne(g,sombre(se,.4),.45,[[x,4.6],[x+.5,5.7]])}});
-  g.restore();
-  /* le jean : d'une pièce, coutures, plis au genou, revers */
-  const jean=tube([[H[0],H[1]-4],entre(H,ge,.3),entre(H,ge,.68),ge,entre(ge,ch,.3),entre(ge,ch,.64),bas],
-    [[5.6,6],[6,5.8],[4.8,4.7],[4.3,4.4],[4.2,5],[3.3,3.7],[3.7,3.7]]);
-  piece(g,jean,col,{dx:2.4,dedans:()=>{ligne(g,clair(col,.12),.45,[[H[0]-1.4,H[1]],[ge[0]-1.4,ge[1]],[bas[0]-1.2,bas[1]]]);
-    const gx=ge[0],gy=ge[1];trait(g,sombre(col,.45),.7,`M ${gx-4} ${gy-2.6} q 3.4 2.6 6.6 .8 M ${gx-4.4} ${gy+1.2} q 3 1.4 5 0 M ${gx-3} ${gy+4} q 2 .8 3 -.2 M ${H[0]-3.6} ${H[1]+4} q 3.6 3 6.4 2.4 M ${bas[0]-3} ${bas[1]-4} q 2.6 1.6 5 .2`);
-    trait(g,clair(col,.25),.6,`M ${gx-3} ${gy-.8} q 2.6 1 5 -.2`);if(!loin)trait(g,clair(col,.28),.5,`M ${H[0]-4.4} ${H[1]+.6} q 2.6 3.4 6 2.8`)}});
-  const r=entre(ge,ch,.82),r2=entre(ge,ch,.9),dx=ch[0]-ge[0],dy=ch[1]-ge[1],n=Math.hypot(dx,dy)||1,nx=dy/n,ny=-dx/n,q=(p,w)=>[p[0]+nx*w,p[1]+ny*w];
-  piece(g,forme([q(r,3.7),q(r2,3.8),entre(q(r2,0),ch,.1),q(r2,-3.8),q(r,-3.7),r]),clair(col,.16),{dx:1.4,trait:.55})};
-
+ const soulier=(ch,angle,k)=>{const cc=sombre(chaus,k),se=sombre(creme,k),pe=sombre(peau,k*.45);
+  g.save();g.translate(ch[0],ch[1]);g.rotate(-angle);g.scale(.9,.94);
+  if(pied_==='sandales'){
+    piece(g,forme([[-3,-3.6],[1.6,-3.8],[3.4,-1.4],[8,.2],[11.6,1.6],[11.4,3.2],[2,3.4],[-3.8,3],[-4,0]]),pe,{trait:.5,dedans:()=>{for(const x of[8.6,9.8,10.8])trait(g,sombre(pe,.4),.4,`M ${x} 1.2 l .6 1.8`)}});
+    piece(g,forme([[-4.8,3],[3,3.4],[12.2,3],[12,4.8],[3,5.4],[-4.6,5]]),sombre('#7a4a2a',k),{dy:-.7});
+    for(const d of['M -3.4 -1.6 Q 0 0 3.4 -2.2','M 4.6 -.8 Q 6.4 1.4 6 3.4','M -3.4 -1.6 L -3.6 3']){trait(g,ENCRE,2.1,d);trait(g,cc,1.3,d)}}
+  else if(pied_==='bottes'){
+    piece(g,forme([[-4.6,-10],[0,-10.6],[3.6,-9.8],[3.2,-4],[5,-1.6],[9,-.4],[12.2,1.4],[12.4,3.4],[3,3.6],[-4.8,3.4],[-5,-3]]),cc,{dedans:()=>{
+      piece(g,forme([[-6,-11.4],[5,-11.4],[4.4,-8.4],[-5,-8.6]]),clair(cc,.18),{trait:.4});
+      trait(g,sombre(cc,.45),.55,'M -4.4 -1 q 3 1.4 6 .2 M 6.4 -.6 q -1 2 .4 3.8');
+      for(let i=0;i<4;i++){const y=-7+i*1.9;ligne(g,'#e8c888',.6,[[.6,y],[3.4,y+.8]]);rond(g,.6,y,.5,.5,'#d8b060')}}});
+    piece(g,forme([[-5.4,2.8],[3,3.2],[12.6,2.8],[12.8,5.6],[8,6],[6,4.8],[2,4.8],[1,6],[-5.2,6]]),sombre('#3a2a24',k),{dy:-.8})}
+  else{
+    piece(g,forme([[-4.3,-4.4],[-.6,-3.6],[2.6,-4.4],[4.4,-1.8],[8,-.6],[11.8,.8],[12.8,2.8],[11,3.8],[2,3.9],[-4.6,3.6],[-5.4,.4]]),cc,{dedans:()=>{
+      piece(g,forme([[7.4,-.4],[11.8,.8],[13,3],[9,3.6],[8.4,1.4]]),clair(cc,.12),{trait:.4});
+      piece(g,forme([[-6,-5],[-2.4,-4],[-2,1],[-3,4],[-6,4]]),sombre(chaus,k+.3),{trait:.4});
+      trait(g,sombre(cc,.45),.5,'M -2 2.8 C 1 1 4 .6 7.4 1.6');
+      for(let i=0;i<4;i++){const x=.6+i*1.7,y=-3+i*.75;ligne(g,sombre(creme,k),.75,[[x,y],[x+1.9,y+1.3]]);ligne(g,sombre(creme,k),.75,[[x+1.8,y-.1],[x+.1,y+1.5]])}}});
+    trait(g,sombre(creme,k),.8,'M 2.6 -3.4 q -2.6 -2.6 -3 -.4 M 2.8 -3.4 q 2.4 -2 2.2 .4');
+    piece(g,forme([[-5.4,2.7],[3,3],[11,2.6],[13,2.9],[12.4,4.9],[4,5.6],[-4.8,5.4]]),se,{dy:-.8,dedans:()=>{ligne(g,sombre(chaus,k+.1),.55,[[-5,3.9],[12.6,3.7]])}})}
+  g.restore()};
+ const points=(J,loin)=>{const H=[hx+(loin?2.6:-2.4),hy+(loin?.2:.8)],ge=[H[0]+J.ge[0],H[1]+J.ge[1]-.4],ch=[H[0]+J.ch[0],hy+J.ch[1]];return{H,ge,ch}};
+ const jambe=(J,loin)=>{const k=loin?.3:0,col=sombre(pant,k),pe=sombre(peau,k*.6),{H,ge,ch}=points(J,loin);
+  const nue=bas_!=='pantalon',haut_=[H[0],H[1]-4];
+  if(nue){piece(g,tube([haut_,entre(H,ge,.5),ge,entre(ge,ch,.3),entre(ge,ch,.66),ch],[[4.6,5],[4.2,4.2],[3,3],[2.9,3.8],[2,2.3],[1.9,1.9]]),pe,{dx:1.8,sous:H[1]+3,dedans:()=>trait(g,sombre(pe,.28),.6,`M ${ge[0]-1.6} ${ge[1]-.4} q 2 1.4 3.6 0`)});
+    if(pied_==='baskets')piece(g,tube([entre(ge,ch,.78),ch],[[2.4,2.5],[2.2,2.2]]),sombre(creme,k),{trait:.45,dedans:()=>{const q=entre(ge,ch,.82);ligne(g,sombre(veste,k),.9,[[q[0]-3,q[1]],[q[0]+3,q[1]]])}})}
+  soulier(ch,J.pied,k);
+  if(bas_==='pantalon'){const botte=pied_==='bottes',fin=entre(ge,ch,botte?.7:.9);
+    const jean=tube([haut_,entre(H,ge,.35),entre(H,ge,.72),ge,entre(ge,ch,.3),entre(ge,ch,.62),fin],[[5.4,5.8],[5.2,5],[4.3,4.2],[3.9,4],[3.8,4.3],[3.4,3.6],[3.7,3.7]]);
+    piece(g,jean,col,{dx:2.2,sous:H[1]+2,dedans:()=>{const gx=ge[0],gy=ge[1];
+      ligne(g,clair(col,.1),.45,[[H[0]-1.4,H[1]],[gx-1.4,gy],[fin[0]-1.2,fin[1]]]);
+      trait(g,sombre(col,.42),.65,`M ${gx-4} ${gy-1.8} q 3.4 2.4 6.4 .8 M ${gx-3.6} ${gy+1.8} q 2.6 1.2 4.4 0 M ${fin[0]-3} ${fin[1]-3.6} q 2.6 1.6 5 .2`)}});
+    const dx=ch[0]-ge[0],dy=ch[1]-ge[1],n=Math.hypot(dx,dy)||1,nx=dy/n,ny=-dx/n,q=(p,w)=>[p[0]+nx*w,p[1]+ny*w],a=entre(ge,ch,botte?.66:.84),b=entre(ge,ch,botte?.75:.93);
+    piece(g,forme([q(a,3.9),q(b,4),entre(b,ch,.2),q(b,-4),q(a,-3.9),a]),clair(col,.14),{dx:1.4,trait:.55})}
+  else if(bas_==='short'){const fin=entre(H,ge,.82);
+    piece(g,tube([haut_,entre(H,ge,.4),fin],[[5.6,6],[5.3,5.2],[4.8,4.8]]),col,{dx:2,sous:H[1]+2,dedans:()=>{ligne(g,clair(col,.18),2.2,[[fin[0]-6,fin[1]-1],[fin[0]+6,fin[1]-1]]);trait(g,sombre(col,.4),.6,`M ${H[0]-4} ${H[1]+4} q 3.6 3 7 2`)}})}};
+ /* la jupe : un seul tissu, qui suit les deux cuisses et traîne un peu */
+ const jupe=()=>{const a=points(A,false),b=points(B,true),ka=entre(a.H,a.ge,.86),kb=entre(b.H,b.ge,.86),y=Math.max(ka[1],kb[1])+1;
+  const x0=Math.min(ka[0],kb[0],hx-3)-5.4-m*1.2,x1=Math.max(ka[0],kb[0],hx+3)+5.4,onde=Math.sin(u*TAU*2)*1.1*m+E.r*.8;
+  const p=forme([at(1,-7),at(1,7),[hx+8.4,hy+8],[x1,y-1.6+onde*.4],[x1-2,y+.6],[(x0+x1)/2,y+1.6+onde],[x0+2,y+.6],[x0,y-1.6-onde*.4],[hx-8.6,hy+8]]);
+  piece(g,p,pant,{dx:2.6,dedans:()=>{for(let i=1;i<6;i++){const k=i/6;g.strokeStyle=sombre(pant,.36);g.lineWidth=.75;g.beginPath();g.moveTo(...at(-2,-6+12*k));g.quadraticCurveTo(hx+(k-.5)*13,hy+9,mix(x0,x1,k)+onde,y+2);g.stroke()}
+    ligne(g,clair(pant,.2),.7,[[x0,y-2.6],[(x0+x1)/2,y-1],[x1,y-2.6]])}})};
  const bras=(dec,loin)=>{const k=loin?.3:0,col=sombre(veste,k),pe=sombre(peau,k*.45);
   const bal=-courbe(M.h,u+dec)+9,balC=-(courbe(C.h,u+dec)-12);
   const a=mix(loin?11:-9,mix(bal*.92,balC*1.2,c),m)*D+(1-m)*Math.sin(t*1.9+dec*6)*.025;
@@ -105,28 +128,63 @@ function dessiner(g,perso,o){
   piece(g,forme([[-2.5,-.6],[2.3,-.6],[3,2.2],[2.7,4.2],[0,4.8],[-2.6,3.9]]),pe,{trait:.5,dx:1});
   piece(g,forme([[1.6,.4],[3.4,1.4],[4.6,3.8],[4.2,5.2],[3,4.6],[1.6,2.8]]),pe,{trait:.45,dx:.7});
   g.restore();
-  /* la manche, ses rayures, le poignet côtelé */
+  if(manche<2){piece(g,tube([[ep[0],ep[1]-1],entre(S,co,.5),co,entre(co,po,.4),po],[[3.2,3.2],[3.3,3.3],[2.4,2.5],[2.6,2.6],[1.8,1.8]]),pe,{dx:1.3,sous:ep[1]+4});
+    if(manche){const f=entre(S,co,manche);piece(g,tube([[ep[0],ep[1]-1.8],entre(S,co,.2),f],[[2.6,2.6],[4.4,4.4],[3.6,3.7]]),col,{dx:1.6,sous:ep[1]+3.5,dedans:()=>ligne(g,sombre(col,.3),1.6,[[f[0]-5,f[1]-.6],[f[0]+5,f[1]-.6]])})}}
+  else{
+  /* la manche, ses rayures, le poignet */
   const d0=entre(ep,co,.12);
-  piece(g,tube([[ep[0],ep[1]-1.8],d0,entre(S,co,.55),co,entre(co,po,.4),entre(co,po,.88)],[[2.4,2.4],[4.3,4.3],[3.4,3.5],[3,3.1],[2.9,3],[2.3,2.3]]),col,{dx:1.6,dedans:()=>{
+  piece(g,tube([[ep[0],ep[1]-1.8],d0,entre(S,co,.55),co,entre(co,po,.4),entre(co,po,.88)],[[2.4,2.4],[4.3,4.3],[3.4,3.5],[3,3.1],[2.9,3],[2.3,2.3]]),col,{dx:1.6,sous:ep[1]+3.5,dedans:()=>{
+    if(coupe==='bucheron'){for(let v=1;v<9;v++){const av=v<5,q=av?entre(S,co,v/5):entre(co,po,(v-5)/4+.1),an=av?a:b;ligne(g,'rgba(20,8,35,.4)',1.5,[[q[0]-Math.cos(an)*6,q[1]+Math.sin(an)*6],[q[0]+Math.cos(an)*6,q[1]-Math.sin(an)*6]])}ligne(g,'rgba(255,225,200,.35)',.6,[[S[0],S[1]],[co[0],co[1]],[po[0],po[1]]])}
+    if(coupe==='doudoune')for(const q of[entre(S,co,.45),entre(S,co,.92),entre(co,po,.55)])trait(g,sombre(col,.4),.8,`M ${q[0]-4.6} ${q[1]-.6} q 4.6 2.4 9.2 0`);
     if(haut===8)for(let v=0;v<9;v++){const av=v<5,q=av?entre(S,co,v/5+.08):entre(co,po,(v-5)/4+.06),an=av?a:b;ligne(g,sombre(creme,k),1.55,[[q[0]-Math.cos(an)*6,q[1]+Math.sin(an)*6+.7],[q[0],q[1]+1.3],[q[0]+Math.cos(an)*6,q[1]-Math.sin(an)*6+.7]])}
     trait(g,'rgba(20,8,50,.45)',.7,`M ${co[0]-3} ${co[1]-1.6} q 2.4 2 5.6 .2 M ${co[0]-2.4} ${co[1]+1.4} q 2 .8 3.6 -.4`)}});
-  const p1=entre(co,po,.8),p2=entre(co,po,.94);piece(g,tube([p1,p2],[[2.7,2.7],[2.6,2.6]]),sombre(veste,k+.18),{trait:.5,dedans:()=>{for(let i=-2;i<=2;i++)ligne(g,'rgba(20,8,40,.4)',.35,[[p1[0]+i*1.1,p1[1]-1],[p2[0]+i*1.1,p2[1]+1]])}});
+  const p1=entre(co,po,.8),p2=entre(co,po,.94);piece(g,tube([p1,p2],[[2.7,2.7],[2.6,2.6]]),coupe==='chemise'||coupe==='bucheron'?clair(col,.12):sombre(veste,k+.18),{trait:.5,dedans:()=>{for(let i=-2;i<=2;i++)ligne(g,'rgba(20,8,40,.4)',.35,[[p1[0]+i*1.1,p1[1]-1],[p2[0]+i*1.1,p2[1]+1]])}});
+  }
   if(!loin){const w=entre(co,po,.99);g.save();g.translate(w[0],w[1]);g.rotate(-b);ligne(g,'#3a2418',1.7,[[-2.3,0],[2.3,0]]);rond(g,-.2,0,1.5,1.5,'#e8c474');rond(g,-.2,0,.95,.95,'#f6f0e4');ligne(g,ENCRE,.3,[[-.2,0],[-.2,-.7]]);ligne(g,ENCRE,.3,[[-.2,0],[.35,.1]]);g.restore()}};
 
- const torse=()=>{const s=resp,w=tors;
-  const pts=[at(-2,-7),at(7,-6.6),at(15,-7.8),at(22,-9.4-w),at(28.4+s,-10-w),at(31.4+s,-5),at(33.2+s,.6),at(31.4+s,5.6),at(28.4+s,9.8+w),at(22,9.4+w+s),at(15,8+s),at(7,6.2),at(-2,7),at(-3.4,0)];
-  piece(g,forme(pts),veste,{dx:3.4,dy:-1.6,dedans:()=>{
-    if(haut===8)for(let d=.6;d<31;d+=4){g.strokeStyle=creme;g.lineWidth=1.85;g.beginPath();g.moveTo(...at(d+.7,-12));g.bezierCurveTo(...at(d-.7,-4),...at(d-1.5,3),...at(d+.5,12));g.stroke()}
-    g.fillStyle='rgba(20,8,50,.3)';g.fill(forme([at(33,-11),at(26,-7.4),at(14,-4.6),at(5,-5.4),at(-4,-4),at(-4,-11),at(14,-12)]));
-    trait(g,'rgba(20,8,50,.4)',.8,['M',at(23,-6),'q 2.4 3.4 2 7','M',at(9,6),'q -3.4 -1 -6.4 -3.6','M',at(13,7),'q -2.6 -1.6 -3.6 -4','M',at(4,-5),'q 2 2.4 5.6 2.6'].join(' ').replace(/,/g,' '));
-    trait(g,'rgba(255,230,205,.35)',.7,['M',at(25,4),'q -1 4 -6 4.6'].join(' ').replace(/,/g,' '))}});
-  /* le haut du jean, la ceinture, la boucle */
-  piece(g,forme([at(-1,-7),at(-1,.4),at(-1,7),at(-5.4,6.6),at(-8.4,1),at(-6.4,-7)]),sombre(pant,.04),{dedans:()=>{trait(g,clair(pant,.25),.45,['M',at(-2,2),'L',at(-7,1.4),'M',at(-2.6,-5),'q 1 3 -2.6 3.6'].join(' ').replace(/,/g,' '))}});
-  ligne(g,ENCRE,3.1,[at(-1.6,-6.8),at(-2,0),at(-1.6,6.8)]);ligne(g,'#6a4228',2.1,[at(-1.6,-6.7),at(-2,0),at(-1.6,6.7)]);
-  const bk=at(-1.9,3.2);g.fillStyle='#f0c468';g.strokeStyle=ENCRE;g.lineWidth=.5;g.beginPath();g.rect(bk[0]-1.7,bk[1]-1.5,3.4,3);g.fill();g.stroke();rond(g,bk[0],bk[1],.55,.55,'#6a4228');
-  /* le bas côtelé */
-  piece(g,tube([at(.9,-6.9),at(.2,0),at(.9,6.9)],[[1.5,1.5],[1.6,1.6],[1.5,1.5]]),sombre(veste,.18),{trait:.45,dedans:()=>{for(let i=-6.4;i<7;i+=1.25)ligne(g,'rgba(20,8,40,.42)',.4,[at(-.8,i),at(2,i)])}})};
-
+ const chemin=(...p)=>p.map(v=>typeof v==='string'?v:v.join(' ')).join(' ');
+ const bouton=d=>{const p=at(d,3.6);rond(g,p[0],p[1],.85,.85,creme);g.strokeStyle=ENCRE;g.lineWidth=.3;g.stroke()};
+ const torse=()=>{const s=resp,w=tors,gros=coupe==='doudoune'?1.12:coupe==='tshirt'||coupe==='debardeur'?.95:1,A_=(d,av)=>at(d,av*gros);
+  const long=coupe==='manteau'?-9:coupe==='tunique'?-7:0;
+  const pts=[A_(-2+long,-7-long*.2),A_(7,-6.6),A_(15,-7.8),A_(22,-9.4-w),A_(28.4+s,-10-w),A_(31.4+s,-5),A_(33.2+s,.6),A_(31.4+s,5.6),A_(28.4+s,9.8+w),A_(22,9.4+w+s),A_(15,8+s),A_(7,6.2),A_(-2+long,7-long*.2),A_(-3.4+long,0)];
+  const corps=forme(pts),base=coupe==='debardeur'?peau:veste;
+  /* le bas du corps d'abord : ceinture de pantalon, ou rien sous une jupe */
+  if(bas_!=='jupe'){piece(g,forme([at(1,-6.4),at(1,6.4),at(-3.4,6.4),at(-6,1.4),at(-4.6,-6)]),sombre(pant,.02),{trait:.55,dedans:()=>trait(g,sombre(pant,.45),.6,chemin('M',at(-.6,2.6),'Q',at(-3.6,3.4),at(-5,1.4)))});
+   ligne(g,ENCRE,2.9,[at(.2,-6.4),at(-.2,0),at(.2,6.4)]);ligne(g,'#6a4228',1.9,[at(.2,-6.3),at(-.2,0),at(.2,6.3)]);
+   const bk=at(0,3);g.fillStyle='#f0c468';g.strokeStyle=ENCRE;g.lineWidth=.5;g.beginPath();g.rect(bk[0]-1.5,bk[1]-1.3,3,2.6);g.fill();g.stroke()}
+  if(coupe==='capuche')piece(g,forme([at(33,-2),at(31,-10.6),at(23,-11.6-E.r),at(20,-7),at(27,-4)]),sombre(veste,.16));
+  piece(g,corps,base,{dx:3.2,dy:-1.6,dedans:()=>{
+    if(coupe==='debardeur')piece(g,forme([at(-5,-12),at(20,-12),at(25,-5),at(33,-4.4),at(33.6,-1.6),at(25,.4),at(24,3.6),at(33,5),at(31,7.4),at(22,9),at(15,12),at(-5,12)]),veste,{trait:.55,dx:2.6});
+    if(coupe==='mariniere')for(let d=1.6;d<31;d+=4){g.strokeStyle=creme;g.lineWidth=1.85;g.beginPath();g.moveTo(...at(d+.7,-12));g.bezierCurveTo(...at(d-.7,-4),...at(d-1.5,3),...at(d+.5,12));g.stroke()}
+    if(coupe==='pull'){for(const av of[-4.6,1.4,6.2])for(let d=3;d<27;d+=3.2){const p=at(d,av),q=at(d+1.6,av+1.4),r=at(d+3.2,av);ligne(g,sombre(veste,.3),.6,[p,q,r])}
+      for(let av=-8;av<9;av+=1.6)ligne(g,sombre(veste,.32),.45,[at(-3,av),at(2.4,av)])}
+    if(coupe==='bucheron'){for(let d=2;d<33;d+=5.4){ligne(g,'rgba(20,8,35,.38)',2,[at(d,-12),at(d-.8,0),at(d,12)]);ligne(g,'rgba(255,225,200,.3)',.55,[at(d+2.4,-12),at(d+1.6,0),at(d+2.4,12)])}
+      for(let av=-8;av<11;av+=5){ligne(g,'rgba(20,8,35,.3)',2,[at(-4,av),at(34,av)]);ligne(g,'rgba(255,225,200,.25)',.55,[at(-4,av+2.4),at(34,av+2.4)])}}
+    if(coupe==='doudoune')for(const d of[4.6,11.4,18.2,25]){trait(g,sombre(veste,.42),.9,chemin('M',at(d,-12),'Q',at(d-2.6,0),at(d,12)));trait(g,clair(veste,.35),.7,chemin('M',at(d-1.4,-6),'Q',at(d-3.4,1),at(d-1.4,8)))}
+    /* l'ombre du flanc et les plis : ils suivent le buste */
+    g.fillStyle='rgba(20,8,50,.26)';g.fill(forme([at(33,-11),at(26,-7.4),at(14,-4.6),at(5,-5.4),at(-9,-4),at(-9,-11),at(14,-12)]));
+    trait(g,'rgba(20,8,50,.36)',.75,chemin('M',at(9,6),'Q',at(8,3),at(5,2),'M',at(13,7),'Q',at(11,5.4),at(9.4,3)));
+    if(coupe==='veste'||coupe==='gilet'||coupe==='manteau'){
+      if(coupe!=='manteau'){piece(g,forme([at(34,1),at(32,6.4),at(15,7),at(-4,5.6),at(-4,1.6),at(16,2.4)]),dessous,{trait:.55,dx:1.6,dedans:()=>trait(g,'rgba(20,8,50,.3)',.6,chemin('M',at(18,6),'Q',at(14,4),at(10,4.6)))})}
+      for(const[av,sens]of[[1.6,-1],[6.6,1]])piece(g,forme([at(33.6,av),at(30,av+sens*3.4),at(27.4,av+sens*1.6),at(21,av+sens*.2),at(29,av-sens*.8)]),clair(veste,.1),{trait:.5,dx:.8});
+      ligne(g,sombre(veste,.45),.8,[at(21,coupe==='manteau'?4:1.6),at(-10,coupe==='manteau'?4:1.6)]);
+      trait(g,sombre(veste,.45),.7,chemin('M',at(7,-6),'L',at(9,-1),'M',at(14,7),'L',at(17,8.4)));
+      if(coupe==='manteau')for(const d of[3,9,15]){const p=at(d,5.6);rond(g,p[0],p[1],1,1,'#e8c474')}}
+    if(coupe==='chemise'||coupe==='bucheron'){ligne(g,sombre(veste,.3),2.2,[at(31,3.6),at(15,3.8),at(-3,3.4)]);for(const d of[4,10,16,22])bouton(d);
+      piece(g,forme([at(24,-6),at(24.4,-1),at(19,-1.4),at(18.6,-5.6)]),veste,{trait:.45,dx:.6})}
+    if(coupe==='tshirt'){const a=at(21,3);g.strokeStyle=creme;g.lineWidth=.9;g.beginPath();g.arc(a[0],a[1],2.6,.1,Math.PI-.1);g.moveTo(a[0],a[1]-3);g.lineTo(a[0],a[1]+2.6);g.moveTo(a[0]-1.6,a[1]-1.4);g.lineTo(a[0]+1.6,a[1]-1.4);g.stroke()}
+    if(coupe==='capuche'){piece(g,forme([at(11,-4),at(12,5.4),at(5,7),at(2,5.6),at(2,-5),at(5,-6)]),sombre(veste,.1),{trait:.55,dx:1.4})}
+    if(coupe==='doudoune'){ligne(g,'#d8dde6',.9,[at(32,3),at(-3,3)])}
+  }});
+  /* le bas côtelé et le col */
+  if(['mariniere','pull','capuche','tshirt','doudoune'].includes(coupe))piece(g,tube([at(.9,-6.9*gros),at(.2,0),at(.9,6.9*gros)],[[1.3,1.3],[1.4,1.4],[1.3,1.3]]),sombre(veste,.18),{trait:.45,dedans:()=>{for(let i=-7;i<7.5;i+=1.3)ligne(g,'rgba(20,8,40,.4)',.4,[at(-.8,i),at(2,i)])}})};
+ /* par-dessus le buste, une fois le cou posé : cols et cordons */
+ const col2=()=>{const x=cou[0],y=cou[1];
+  if(coupe==='chemise'||coupe==='bucheron')for(const s of[-1,1])piece(g,forme([[x+s*.6,y+1.4],[x+s*4.6,y-.8],[x+s*5.8,y+2.6],[x+s*3,y+4.6]]),clair(veste,.14),{trait:.45,dx:.6});
+  else if(coupe==='pull'||coupe==='doudoune')piece(g,tube([[x-4.6,y-.4],[x,y+1.6],[x+4.8,y-.4]],[[1.9,1.9],[2.4,2.4],[1.9,1.9]]),sombre(veste,.1),{trait:.5});
+  else if(coupe==='tshirt'||coupe==='mariniere'||coupe==='tunique')trait(g,sombre(veste,.3),1.5,`M ${x-4.2} ${y+.6} q 4.4 3.6 8.8 0`);
+  else if(coupe==='capuche'){piece(g,tube([[x-5,y-1],[x,y+2.2],[x+5.2,y-1]],[[1.7,1.7],[2.2,2.2],[1.7,1.7]]),veste,{trait:.5});
+    for(const[dx,l]of[[0,11],[3.2,9]]){const bx=x+dx-E.r*1.4-m*1.6+Math.sin(u*TAU*2+dx)*m*1.3;g.strokeStyle=creme;g.lineWidth=.75;g.beginPath();g.moveTo(x+dx,y+3);g.quadraticCurveTo(x+dx+.6,y+3+l*.6,bx,y+3+l);g.stroke();rond(g,bx,y+3.6+l,.75,1.2,'#e8c474')}}};
  const coif=perso.coiffe|0,barbe=perso.barbe|0,chap=perso.chapeau|0,afro=coif>=14&&coif<=16,longs=[4,5,6,7,8,9,12,13,17].includes(coif),rase=coif===20||coif===1;
  const hasard=n=>()=>(n=(n*16807)%2147483647)/2147483647;
  const boucle=(x,y,r,a,col)=>{g.strokeStyle=col;g.lineWidth=.55;g.lineCap='round';g.beginPath();g.arc(x,y,r,a,a+3.9);g.stroke();g.beginPath();g.arc(x+r*.18,y+r*.1,r*.45,a+2,a+5);g.stroke()};
@@ -136,6 +194,7 @@ function dessiner(g,perso,o){
  const tete=()=>{g.save();g.translate(cou[0]+.4,cou[1]);g.rotate(penche*.2+Math.sin(u*TAU*2-.9)*.02*m+Math.sin(t*.8)*.02*(1-m)-(o.regard||0)*.13);g.scale(.98,.98);
   const r=E.r;
   /* les cheveux de derrière */
+  if(afro&&chap&&chap!==4&&chap!==7){g.save();const k=new Path2D();k.rect(-30,-15.4,27,30);g.clip(k);masse(nuage(-3.4,-12,6.4,5.4,13,2.2),sombre(chev,.12));g.restore()}
   if(afro&&!chap){g.save();g.translate(-r*.25,r*.8);masse(nuage(-1.6,-14.6,9.4,8.4,19,2.5),sombre(chev,.12));g.restore()}
   if(longs){piece(g,forme([[-3,-21],[-10,-16],[-11,-4],[-13-m*3,7+Math.sin(t*5)*m*1.5+r],[-6,9+r],[-3,1],[0,-10]]),chev,{dedans:()=>{for(let i=0;i<7;i++)trait(g,clair(chev,.2),.45,`M ${-8+i} -16 q -3 10 ${-2-m*2} 22`)}})}
   /* le cou */
@@ -168,19 +227,33 @@ function dessiner(g,perso,o){
      const al2=hasard(77);for(let i=0;i<22;i++){const an=2.9+i*.17,x=-.6+Math.cos(an)*(10+al2()),y=-16.4+Math.sin(an)*(8.8+al2());boucle(x,y,.75+al2()*.5,al2()*TAU,al2()<.5?chev:clair(chev,.2))}}
    else piece(g,forme([[-6.6,-7],[-8,-14],[-6,-20],[0,-22.6],[6,-21],[9,-16],[7.6,-15],[4.6,-17],[1,-15.6],[-2.6,-14],[-3.6,-9.6]]),chev,{dedans:()=>{for(let i=0;i<14;i++)trait(g,i%3?clair(chev,.22):sombre(chev,.35),.5,`M ${-7+i*1.05} ${-19-Math.sin(i*.25)*2.6} q 2.4 0 3.6 2.8`)}});
    g.restore()}
-  if(chap){const tc=['','#c8402e','#a83030','#9a3a2a','#3a4a68','#8a6a40','#2a2e3a','#22242c','#c8b898','#d8b46a','#b03a3a','#f0ece0','#e8b830'][chap]||'#c8402e';
-    piece(g,forme([[-7.6,-12.8],[-7.6,-19.6],[-1,-23.4],[6.6,-21.4],[9,-15.4],[1,-16.4]]),tc,{dedans:()=>{for(let i=0;i<6;i++)trait(g,sombre(tc,.3),.4,`M ${-6+i*2.6} -22 q -1 3 -.6 6`)}});
-    piece(g,tube([[-7.8,-13.6],[.6,-17],[8.8,-15.4]],[[1.5,1.5],[1.7,1.7],[1.5,1.5]]),sombre(tc,.15),{trait:.45});
-    if([1,5,9,11].includes(chap))piece(g,forme([[7,-17],[13.4,-15.4],[14,-13.8],[8,-14.6]]),sombre(tc,.18))}
+  if(chap){const tc=['','#d0402e','#b83434','#9a3a2a','#3a4a68','#8a6a40','#2a2e3a','#22242c','#d8cbaa','#e0bc70','#b83a44','#f2eee4','#f0bc30'][chap]||'#c8402e';
+    const F=(p,c,o)=>piece(g,forme(p),c,o),bande=(p,w,c)=>piece(g,tube(p,p.map(()=>[w,w])),c,{trait:.45});
+    const dome=(h,d)=>F([[-8,-14.6],[-7.6,-20],[-3.4,-h+1.2],[1,-h],[5.8,-h+1.8],[8.8,-19],[9.2,-15.4],[1,-17]],tc,{dedans:d});
+    const coutures=()=>trait(g,sombre(tc,.32),.45,'M 1 -24 q -5 2 -6 8 M 1.4 -24 q 4 3 4.6 7.6');
+    if(chap===1){dome(23.6,coutures);F([[6.4,-18],[13.6,-16.4],[14.8,-14.6],[8,-15]],sombre(tc,.14));bande([[-7.8,-15.2],[1,-17.4],[9,-16]],.9,sombre(tc,.2));rond(g,1,-23.6,1,.8,sombre(tc,.2))}
+    else if(chap===2){dome(22.8,()=>{const al=hasard(3);for(let i=0;i<22;i++)rond(g,-8+al()*17,-23+al()*9,.55,.55,creme)});bande([[-8,-14.8],[1,-17.2],[9,-15.6]],1.3,sombre(tc,.12));F([[-7,-15.4],[-11.6-m*3,-12+Math.sin(t*7)*m],[-10,-9],[-8,-13]],tc)}
+    else if(chap===3||chap===10){dome(25,()=>{for(let x=-7;x<9;x+=2)trait(g,sombre(tc,.3),.45,`M ${x} -16 Q ${x*.8} -22 ${x*.4} -25`)});bande([[-8,-15.4],[1,-17.8],[9.2,-16]],2,sombre(tc,.12));
+      if(chap===10){const py=-26.4+E.r*.9;for(let i=0;i<10;i++)rond(g,1+Math.cos(i*.63)*2,py+Math.sin(i*.63)*2,1.5,1.5,i%2?creme:'#dcd4c4');rond(g,1,py,2,2,creme)}}
+    else if(chap===4){F([[-10.4,-6],[-10.8,-18],[-6,-24.4],[2,-25],[8.4,-21.6],[10.4,-15],[8,-14.4],[5,-19.4],[-1,-20.4],[-5,-17],[-5.6,-9],[-4,-2]],veste,{dedans:()=>trait(g,sombre(veste,.35),.6,'M -8 -8 Q -10 -20 0 -23')});trait(g,sombre(veste,.3),1.3,'M 9.4 -15 Q 5 -21 -1 -20.4 Q -5.6 -18 -5.6 -9')}
+    else if(chap===5){F([[-6.6,-16],[-5.8,-23.6],[-1,-25.4],[4,-23.6],[7.4,-24.2],[8.2,-16.6]],tc);bande([[-6.4,-17.6],[1,-19],[8,-18]],1.1,'#3a2418');F([[-12.4,-14],[-4,-17.6],[6,-18],[14.4,-15.4],[11,-14],[1,-15.4],[-9,-12.6]],sombre(tc,.06))}
+    else if(chap===6){F([[-10.6,-15.4],[-9,-21.6],[-1,-24.4],[7.6,-22.6],[10.6,-18],[8.4,-15.6],[0,-17]],tc,{dedans:()=>trait(g,sombre(tc,.3),.5,'M -6 -21 q 6 -3 13 .4')});bande([[-8,-15.4],[1,-17.2],[9,-16]],.9,sombre(tc,.25));ligne(g,ENCRE,1.1,[[-.6,-24.2],[-1.2,-26.2]])}
+    else if(chap===7){const k=new Path2D();k.addPath(forme([[-9,-3],[-9.6,-17],[-4,-23.6],[4,-23.6],[9.4,-17],[9,-8],[7,-2],[1,1.2],[-5,0]]));piece(g,k,tc,{dedans:()=>{for(let x=-8;x<10;x+=2.2)ligne(g,clair(tc,.12),.4,[[x,-24],[x,2]])}});
+      F([[-1,-13.6],[4,-14],[9,-13],[8.4,-9],[3,-8.4],[-1.4,-9.4]],peau,{trait:.6});if(!o.cligne){oeil(1.6,-11,1.6);oeil(6,-11,1.2)}else{oeil(1.6,-11,1.6);oeil(6,-11,1.2)}}
+    else if(chap===8){F([[-6.8,-17],[-5.6,-23],[1,-24.6],[7,-23],[8.6,-17.4]],tc);F([[-11.4,-13],[-6.8,-18.6],[1,-19.4],[9,-18.6],[13.6,-13.4],[1,-15.6]],tc,{dedans:()=>trait(g,sombre(tc,.25),.45,'M -9 -14 Q 1 -18 11.6 -14.2')})}
+    else if(chap===9){F([[-6.6,-17],[-5,-23.4],[1,-25],[7,-23],[8.4,-17.4]],tc,{dedans:()=>{for(let i=-10;i<14;i+=1.7)ligne(g,sombre(tc,.22),.35,[[i,-27],[i+5,-15]])}});bande([[-6.4,-18],[1,-19.6],[8.4,-18.6]],1.1,'#b8404a');
+      F([[-14,-14.6],[-6,-18],[2,-18.6],[10,-17.6],[16,-14.4],[10,-13.4],[1,-15.2],[-9,-13]],tc,{dedans:()=>{for(let i=-14;i<16;i+=1.8)ligne(g,sombre(tc,.25),.35,[[i,-19],[i+2,-13]])}})}
+    else if(chap===11){F([[-9.6,-20.6],[-6,-24.8],[2,-25.8],[9,-23.6],[10.4,-20],[2,-20.6]],tc);F([[-8,-20.4],[1,-21.4],[9.4,-20],[9,-16],[1,-17.6],[-7.8,-15.6]],'#1f2c50');F([[6,-17],[13,-15.4],[13.6,-13.6],[7.6,-14.6]],'#16182a');ligne(g,'#e8c060',.8,[[-7.6,-17.4],[1,-19],[9,-17.6]]);rond(g,3,-19.6,1.5,1.5,'#e8c060')}
+    else if(chap===12){F([[-8,-16.4],[-9,-26],[-4.4,-21.6],[0,-28],[4.4,-21.8],[9.4,-26.4],[9,-17],[1,-19.2]],tc,{dedans:()=>trait(g,clair(tc,.45),.6,'M -7 -18 Q 1 -21 8 -18.6')});for(const[x,y,c_]of[[-3,-19,'#d8405a'],[1.4,-19.8,'#3a8ad8'],[5.6,-19,'#3ab878']])rond(g,x,y,1.1,1.1,c_)}}
   g.restore()};
 
  const pan=(k)=>{const ch=E.ch[k],col=k?sombre(foulard,.3):foulard,p=tube(ch,ch.map((_,i)=>{const w=(k?2.3:2.9)*(1-i*.035)+.2*Math.sin(i*1.7+t*3)*m;return[w,w]}));
   piece(g,p,col,{dx:1,dedans:()=>{for(const i of[6,7]){const a=ch[i];rond(g,a[0],a[1],.8,3.4,sombre(creme,k?.3:0),Math.atan2(ch[i][1]-ch[i-1][1],ch[i][0]-ch[i-1][0]))}}});
   const a=ch[7],b=ch[8],an=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let i=-2;i<=2;i++){const x=b[0]-Math.sin(an)*i*1.05,y=b[1]+Math.cos(an)*i*1.05;ligne(g,col,.55,[[x,y],[x+Math.cos(an+i*.12)*3,y+Math.sin(an+i*.12)*3]])}};
- const col_=()=>{const x=cou[0],y=cou[1];
+ const col_=()=>{if(!foulardOk)return;const x=cou[0],y=cou[1];
   piece(g,forme([[x-5.4,y-2.4],[x-.6,y-.4],[x+4.2,y-2.6],[x+6.2,y+.6],[x+3.8,y+3.6],[x-.6,y+4.6],[x-5.2,y+2.6]]),foulard,{dedans:()=>{trait(g,sombre(foulard,.35),.7,`M ${x-5} ${y} q 5 3.4 11 -.4 M ${x-4} ${y+2.4} q 4.6 2.4 8.6 0`);trait(g,clair(foulard,.35),.55,`M ${x-3} ${y-1} q 3 1.8 7 -.2`)}});
   piece(g,forme([[x-4.4,y+.2],[x-1.6,y+.6],[x-1.4,y+3.8],[x-3.8,y+4.4],[x-5.4,y+2.4]]),sombre(foulard,.08),{trait:.45})};
 
- bras(.5,true);jambe(B,true);jambe(A,false);pan(1);torse();pan(0);col_();tete();bras(0,false);
+ bras(.5,true);jambe(B,true);jambe(A,false);if(foulardOk)pan(1);if(bas_==='jupe')jupe();torse();if(foulardOk){pan(0);col_()}else col2();tete();bras(0,false);
 }
 return{dessiner,longueur}})();
