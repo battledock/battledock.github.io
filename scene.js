@@ -20,7 +20,7 @@ const AMBIANCES={
 let moment='soir',A=AMBIANCES.soir;
 function quelMoment(d){const h=d.getHours()+d.getMinutes()/60,c=Math.cos(2*Math.PI*((d-new Date(d.getFullYear(),0,1))/864e5+10)/365),lever=7.1+1.1*c,coucher=19.25-2.1*c;
  return h<lever-.7||h>=coucher+.7?'nuit':h<lever+1.2?'aube':h<coucher-1.2?'jour':'soir'}
-function regler(){const f=location.hash.slice(1),m=AMBIANCES[f]?f:quelMoment(new Date());if(m===moment)return false;moment=m;A=AMBIANCES[m];return true}
+function regler(){const f=location.hash.slice(1),m=AMBIANCES[f]?f:window.SCENE_MOMENT||quelMoment(new Date());if(m===moment)return false;moment=m;A=AMBIANCES[m];return true}
 let SX=262;
 /* quand on touche le décor : ce qui réagit, et depuis quand */
 const R_={chat:-9,corne:-9};
