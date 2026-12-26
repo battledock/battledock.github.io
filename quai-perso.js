@@ -221,30 +221,37 @@ function dessiner(g,perso,o){
   const visage=new Path2D(doux
     ?'M -6 -12 C -6.2 -18.6 -1.6 -21 2.4 -20.6 C 6.6 -20.2 8.4 -17.2 8.3 -13.6 C 8.3 -12.2 7.7 -11.6 7.9 -10.6 C 8.1 -9.4 8.8 -8.8 8.6 -7.6 C 8.3 -4.6 6.4 -1.5 3.6 -.6 C .8 .1 -2.2 -1.8 -4 -4.4 C -5.4 -6.6 -6 -9 -6 -12 Z'
     :'M -6.2 -12 C -6.4 -18.6 -1.6 -21 2.4 -20.6 C 6.6 -20.2 8.5 -17.2 8.4 -13.6 C 8.4 -12.2 7.8 -11.6 8 -10.6 C 8.3 -9.4 9 -8.6 8.8 -7.4 C 8.6 -5 8.6 -2.6 7 -.8 C 5.8 .5 3.6 .6 1.8 0 C -1 -.9 -3.2 -3 -4.8 -5 C -5.8 -7 -6.2 -9 -6.2 -12 Z');
-  g.fillStyle=peau;g.fill(visage);
+  {const q=g.createLinearGradient(-6,-4,9,-18);q.addColorStop(0,mel(peau,'#7a2a30',.14));q.addColorStop(.55,peau);q.addColorStop(1,clair(peau,.2));g.fillStyle=q;g.fill(visage)}
   g.save();g.clip(visage);
   /* un seul grand aplat d'ombre, et la lumière du couchant sur le devant */
   g.fillStyle=ombre;g.fill(new Path2D('M -8 -22 L -1.2 -18 C -2 -14 -3.2 -12 -2.8 -9 C -2.4 -5.4 1.4 -1.8 6.4 .2 L 4 3 L -8 3 Z'));
-  g.fill(new Path2D('M .2 -12.6 C 2 -13.4 3.8 -12.8 4.5 -11.8 L 4.6 -10.2 C 3 -11.6 1.6 -11.8 .2 -11.4 Z'));
+  {const h=(x,y,R,c)=>{const q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,c);q.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2)};
+   h(2,-11,3,'rgba(130,45,55,.24)');h(6.6,-11,2,'rgba(130,45,55,.2)');h(3,-17.4,5,'rgba(255,240,220,.3)');h(6.6,-1.2,2,'rgba(255,230,205,.14)');h(1.4,-1,3.6,'rgba(120,40,50,.2)')}
   g.fillStyle=lum;g.fill(new Path2D('M 7.6 -20 C 8.4 -16.6 8 -13.4 7 -12 L 7.6 -10 C 8 -9 8 -8 7.4 -7 C 7.8 -5 7.4 -3 6.2 -1.4 L 10 -1 L 10 -20 Z'));
   {const q=g.createRadialGradient(5.8,-7.6,0,5.8,-7.6,3.2);q.addColorStop(0,'rgba(225,80,70,.22)');q.addColorStop(1,'rgba(225,80,70,0)');g.fillStyle=q;g.fillRect(2,-11,8,7)}
   g.restore();
   g.strokeStyle=trt;g.lineWidth=.32;g.stroke(visage);
   /* les yeux : en amande, sobres */
-  const iris=['#6a3a1c','#3a2012','#7a5a1c','#4a6a2c','#2f6496','#5a6a78'][(perso.yeux|0)%6];
-  const oeil=(x,y,w)=>{const h=w*.6;
-    if(o.cligne){trait(g,trt,.5,`M ${x-w} ${y} Q ${x} ${y+h*.9} ${x+w} ${y-.1}`);return}
-    const f=new Path2D(`M ${x-w} ${y+.1} C ${x-w*.5} ${y-h*1.15} ${x+w*.55} ${y-h*1.25} ${x+w} ${y-.25} C ${x+w*.45} ${y+h} ${x-w*.45} ${y+h*.95} ${x-w} ${y+.1} Z`);
-    g.fillStyle='#f4ebe4';g.fill(f);g.save();g.clip(f);const ix=x+w*.16,r=h*.92;rond(g,ix,y-.05,r,r,iris);rond(g,ix,y-.05,r*.55,r*.55,'#140806');rond(g,ix+r*.36,y-r*.42,r*.24,r*.24,'#fff');g.restore();
-    trait(g,'#1e0e10',doux?.56:.46,`M ${x-w-.2} ${y+.15} C ${x-w*.5} ${y-h*1.2} ${x+w*.55} ${y-h*1.3} ${x+w+.1} ${y-.3}`+(doux?' l .65 -.6':''));
-    trait(g,trt,.18,`M ${x-w*.6} ${y+h*.85} Q ${x+w*.1} ${y+h*1.15} ${x+w*.7} ${y+h*.45}`)};
-  oeil(1.8,-10.6,1.7);oeil(6.5,-10.7,1.15);
+  const iris=['#8a4c22','#53301a','#9a7426','#5a8434','#3580bc','#6c8494'][(perso.yeux|0)%6];
+  const oeil=(x,y,w)=>{const h=w*.7;
+    if(o.cligne){trait(g,'#1e0e10',.5,`M ${x-w} ${y} Q ${x} ${y+h*.9} ${x+w} ${y-.1}`);return}
+    const f=new Path2D(`M ${x-w} ${y+.15} C ${x-w*.55} ${y-h*1.1} ${x+w*.5} ${y-h*1.3} ${x+w} ${y-.3} C ${x+w*.5} ${y+h} ${x-w*.45} ${y+h*.95} ${x-w} ${y+.15} Z`);
+    g.fillStyle='#fbf3ec';g.fill(f);g.save();g.clip(f);const ix=x+w*.18,r=h*.94;
+    rond(g,ix,y,r,r,sombre(iris,.55));rond(g,ix,y,r*.8,r*.8,iris);rond(g,ix,y+r*.34,r*.5,r*.34,clair(iris,.42));rond(g,ix,y-.05,r*.42,r*.42,'#12060a');
+    g.fillStyle='rgba(70,25,45,.28)';g.fillRect(x-w,y-h*1.6,w*2,h*.95);
+    rond(g,ix+r*.34,y-r*.36,r*.27,r*.27,'#fff');rond(g,ix-r*.4,y+r*.38,r*.13,r*.13,'#fff');g.restore();
+    trait(g,'#1c0c14',doux?.6:.52,`M ${x-w-.2} ${y+.2} C ${x-w*.55} ${y-h*1.15} ${x+w*.5} ${y-h*1.35} ${x+w+.1} ${y-.35} l ${doux?'.7 -.65':'.35 -.2'}`);
+    if(doux)for(const k of[.45,.72]){trait(g,'#1c0c14',.22,`M ${x+w*k} ${y-h*(1.02-k*.3)} l .35 -.6`)}
+    trait(g,sombre(peau,.42),.2,`M ${x-w*.75} ${y-h-.5} Q ${x+w*.1} ${y-h*1.75} ${x+w*.9} ${y-h-.3}`);
+    trait(g,sombre(peau,.4),.18,`M ${x-w*.5} ${y+h*.88} Q ${x+w*.15} ${y+h*1.1} ${x+w*.75} ${y+h*.4}`)};
+  oeil(1.8,-10.6,1.85);oeil(6.55,-10.7,1.22);
   /* les sourcils : nets, effilés */
   {const c=sombre(chev,.3),e=doux?.42:.72;g.fillStyle=c;g.fill(new Path2D(`M -.4 -12.6 C .8 ${-13.6-e} 2.8 ${-13.8-e} 4.2 ${-12.9-e*.3} L 4 -12.6 C 2.6 -13.2 1.2 -13.1 -.3 -12.3 Z`));
    g.fill(new Path2D(`M 5.4 ${-12.8-e*.5} C 6.2 ${-13.3-e} 7.4 ${-13.3-e} 8.2 -12.8 L 8 -12.5 C 7.2 -12.9 6.4 -12.9 5.5 -12.4 Z`))}
-  /* le nez : une arête de lumière, une petite ombre */
-  g.fillStyle=ombre;g.fill(new Path2D(doux?'M 5 -9.4 C 5.4 -8.4 6.4 -7.6 6.6 -7 C 5.8 -6.4 4.8 -6.6 4.4 -7 C 4.8 -7.6 5 -8.4 5 -9.4 Z':'M 4.9 -10.4 C 5.3 -9 6.6 -7.8 6.8 -7 C 5.9 -6.2 4.6 -6.4 4.1 -6.9 C 4.6 -7.7 4.9 -9 4.9 -10.4 Z'));
-  trait(g,lum,.45,doux?'M 5.6 -9.8 Q 5.9 -8.4 6.8 -7.5':'M 5.5 -10.8 Q 5.8 -9 7 -7.6');
+  /* le nez : un dessin fin, une ombre fondue */
+  {const q=g.createLinearGradient(4,-9,7.2,-8);q.addColorStop(0,'rgba(140,50,50,0)');q.addColorStop(1,'rgba(140,50,50,.26)');g.fillStyle=q;g.fill(new Path2D('M 4.9 -10.4 C 5.3 -9 6.6 -7.8 6.8 -7 C 5.9 -6.2 4.6 -6.4 4.1 -6.9 C 4.6 -7.7 4.9 -9 4.9 -10.4 Z'))}
+  trait(g,sombre(peau,.5),.3,doux?'M 6.2 -8 Q 7.1 -6.9 5.8 -6.7':'M 6 -8.6 Q 7.3 -7 5.9 -6.7');
+  trait(g,sombre(peau,.5),.26,'M 4.5 -7.2 Q 4.3 -6.5 5.1 -6.6');rond(g,6.2,-7.6,.45,.4,'rgba(255,240,228,.65)');
   const poils=(bp,l)=>piece(g,bp,chev,{dx:1.4,trait:.3,lis:.2,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q .9 .5 .8 1.7`)}}});
   const pleine=l=>forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[3,-6.6],[5,-6.2],[7.4,-5.8],[7.8,-4],[6.4,-1+l*.6],[3.2,.6+l],[-.4,-.6+l*.7],[-4,-3.8],[-5.8,-7.4]]);
   if(barbe===1){g.globalAlpha=.4;g.fillStyle=chev;g.fill(pleine(-.6));g.globalAlpha=1}
@@ -254,12 +261,12 @@ function dessiner(g,perso,o){
   if(barbe===8)piece(g,tube([[-5,-9],[-3.4,-4.6],[.4,-1.2],[4,.2],[6.8,-2.4]],[[1,1],[1.3,1.3],[1.6,1.6],[1.5,1.5],[1,1]]),chev,{trait:.4});
   if(barbe===9)poils(forme([[-5.6,-11],[-2.8,-10.4],[-1.4,-5],[.6,-3.6],[-1.6,-2.4],[-4.8,-5]]),1);
   if(barbe===11){poils(forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[5,-6.2],[7.6,-5.6],[8,-2],[8.4,6],[5.4,2],[3.6,1],[1.6,3],[-.6,8],[-2,1],[-4.6,-4],[-5.8,-7.4]]),7)}
-  if([3,4,5,7,10,11].includes(barbe))piece(g,forme([[.8,-5],[3,-6.5],[4.8,-5.9],[6.4,-6.4],[7.9,-5],[5,-5.1],[3.2,-4.8]]),sombre(chev,.06),{trait:.2,dx:.6,lis:0});
+  if([3,4,5,7,10,11].includes(barbe))piece(g,new Path2D('M 1.6 -4.4 C 2.4 -5.8 3.8 -6.3 4.9 -5.7 C 5.9 -6.3 7.1 -5.9 8 -4.7 C 6.8 -5 5.8 -5 4.9 -4.8 C 3.8 -5 2.8 -4.8 1.6 -4.4 Z'),sombre(chev,.08),{trait:.18,dx:.5,lis:.5});
   if(barbe===7)trait(g,chev,1.5,'M 1.4 -4.6 q -1.6 .6 -1.6 -1.4 M 7.4 -4.6 q 1.4 .2 1.4 -1.4');
   if(barbe===10)poils(forme([[3.6,-2.4],[5.8,-2.4],[4.8,1.8]]),2);
   {const l=mel(peau,doux?'#a83848':'#8a3430',.45);g.fillStyle=doux?'#b8525a':sombre(l,.12);g.fill(new Path2D('M 2.9 -4.2 C 3.8 -4.7 4.4 -4.7 4.9 -4.4 C 5.4 -4.8 6.2 -4.7 6.9 -4.35 C 5.8 -3.9 4.2 -3.85 2.9 -4.2 Z'));
    g.fillStyle=doux?'#cf6c6e':clair(peau,.05);g.fill(new Path2D(doux?'M 3.2 -4.1 C 4.4 -3.8 5.6 -3.8 6.6 -4.2 C 5.8 -2.7 4.1 -2.6 3.2 -4.1 Z':'M 3.6 -3.8 C 4.6 -3.6 5.4 -3.6 6.2 -3.9 C 5.6 -3 4.4 -2.9 3.6 -3.8 Z'));
-   trait(g,'#5a2226',.3,'M 2.7 -4.25 Q 4.8 -3.75 7.1 -4.45')}
+   trait(g,'#5a2226',.3,'M 2.7 -4.35 Q 3 -3.95 4.8 -3.9 Q 6.4 -3.95 7.2 -4.6');rond(g,5.4,-3.35,.45,.16,'rgba(255,225,215,.35)')}
   /* l'oreille */
   {const e=forme([[-5.6,-11.2],[-4,-11.6],[-3.2,-10],[-3.6,-8],[-4.8,-7.4],[-5.8,-9]]);g.fillStyle=peau;g.fill(e);g.strokeStyle=sombre(peau,.55);g.lineWidth=.28;g.stroke(e);trait(g,sombre(peau,.3),.35,'M -4.1 -10.6 q -1.2 .2 -.8 1.6 q .6 .1 .5 .9')}
   if(perso.boucle)trait(g,'#f0c95a',.75,'M -4.4 -6.8 a 1.2 1.2 0 1 0 .1 0');
@@ -272,7 +279,8 @@ function dessiner(g,perso,o){
      const al2=hasard(77);for(let i=0;i<22;i++){const an=2.9+i*.17,x=-.6+Math.cos(an)*(10+al2()),y=-16.4+Math.sin(an)*(8.8+al2());boucle(x,y,.75+al2()*.5,al2()*TAU,al2()<.5?chev:clair(chev,.2))}}
    else{const calotte=[[-6.4,-10.8],[-8,-14.6],[-7.4,-19.4],[-3.4,-22.4],[1.6,-23.4],[6.6,-22],[9.2,-18.8],[8.8,-15.4],[7.2,-17.4],[4.4,-17.4],[1,-16.6],[-2,-16],[-3.2,-13.6],[-3.3,-9.4],[-4.4,-12.2],[-5.6,-12]];
     const meches=()=>{g.fillStyle=clair(chev,.2);g.fill(new Path2D('M -5.6 -19 C -3 -22.4 2.4 -23 6.4 -20.8 C 2.6 -21.4 -1.4 -20.8 -5.6 -19 Z'));g.fill(new Path2D('M -2 -18.6 C 1.4 -20.4 5.6 -20 8.4 -17.4 C 5.2 -18.6 2 -18.8 -2 -18.6 Z'));
-     g.fillStyle=sombre(chev,.3);g.fill(new Path2D('M -7.6 -12 C -8 -16.4 -6 -19.4 -3 -19.6 C -5.2 -17 -5.4 -14.6 -5.4 -12 Z'));trait(g,sombre(chev,.35),.3,'M -3.6 -17.4 C -.6 -19.2 3.4 -18.8 6.8 -18.2 M -4.6 -15.4 C -4 -17.6 -2 -19 .4 -19.4')};
+     g.fillStyle=sombre(chev,.3);g.fill(new Path2D('M -7.6 -12 C -8 -16.4 -6 -19.4 -3 -19.6 C -5.2 -17 -5.4 -14.6 -5.4 -12 Z'));trait(g,sombre(chev,.35),.3,'M -3.6 -17.4 C -.6 -19.2 3.4 -18.8 6.8 -18.2 M -4.6 -15.4 C -4 -17.6 -2 -19 .4 -19.4');
+     for(const[w,c,d]of[[.5,clair(chev,.42),'M -4.6 -20.6 C -1.6 -23.2 3.6 -23.2 7.2 -20.4'],[.3,clair(chev,.55),'M -2.8 -21 C 0 -22.6 3.2 -22.4 5.4 -21'],[.32,clair(chev,.3),'M -1 -19.2 C 2 -20.8 5.4 -20.2 7.8 -18.4'],[.26,sombre(chev,.34),'M -5.8 -18.4 C -3 -21.4 1 -21.8 4.6 -20.2'],[.26,sombre(chev,.34),'M -.4 -18 C 2.6 -19.4 5.6 -19 7.6 -17.6']])trait(g,c,w,d)};
     const F=(p,o_)=>piece(g,forme(p),chev,o_||{dedans:()=>meches()});
     if(coif===2){g.globalAlpha=.4;g.fillStyle=chev;g.fill(forme(calotte));g.globalAlpha=1;F([[-4.6,-18],[-3,-23.4],[3,-25],[8.4,-21],[9,-16],[5,-18],[0,-17.4]])}
     else if(coif===3)F([[-7.6,-6],[-9.4,-15],[-6,-21.6],[1,-23.6],[8,-20.6],[10,-13.4],[7,-14.6],[3,-14.2],[-1,-14.6],[-3.4,-12],[-4,-6]]);
