@@ -73,26 +73,39 @@ const AVT=PT([[18,1,1],[30,4],[40,6.5],[47,10.5],[48,15],[45,17,1],[18,17,1]]);
 const SEM=PT([[-21.5,13.5,1],[30,13.5,1],[30,20,1],[8,20,1],[3,17.5],[-3,18.5],[-6,22,1],[-20,22,1],[-22,18]]);
 const SEMA=PT([[21,13.5,1],[48,13,1],[50,16],[46,19.5],[36,21],[21,20.5,1]]);
 /* les pièces d'un même vêtement fondues en une silhouette, ombrée d'un seul tenant */
-const CV=[0,1,2].map(()=>document.createElement('canvas'));
-const CX=CV.map(c=>c.getContext('2d',{willReadFrequently:true}));
+const CV=[];
+const FC=[0,1,2].map(()=>document.createElement('canvas')),FX=FC.map(c=>c.getContext('2d',{willReadFrequently:true}));
+const MINI=document.createElement('canvas'),MX=MINI.getContext('2d',{willReadFrequently:true});
+/* le rectangle qu'occupent des formes, repéré au huitième : le reste de la toile n'a rien à calculer */
+function cadre(formes,M,marge){
+  const w=(FW+7)>>3,h=(FH+7)>>3;if(MINI.width!==w||MINI.height!==h){MINI.width=w;MINI.height=h}
+  MX.setTransform(1,0,0,1,0,0);MX.clearRect(0,0,w,h);MX.setTransform(M.a/8,M.b/8,M.c/8,M.d/8,M.e/8,M.f/8);MX.fillStyle='#000';for(const f of formes)MX.fill(f);
+  const d=MX.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0,i=3;y<h;y++)for(let x=0;x<w;x++,i+=4)if(d[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;
+  const rx=Math.max(0,x0*8-marge),ry=Math.max(0,y0*8-marge),rw=Math.ceil((Math.min(FW,(x1+1)*8+marge)-rx)/16)*16,rh=Math.ceil((Math.min(FH,(y1+1)*8+marge)-ry)/16)*16;
+  for(const c of FC)if(c.width!==rw||c.height!==rh){c.width=rw;c.height=rh}
+  return[rx,ry,rw,rh,new DOMMatrix([M.a,M.b,M.c,M.d,M.e-rx,M.f-ry])];
+}
 function fusion(formes,fond,o={}){
-  const cible=g,M=g.getTransform(),k=Math.hypot(M.a,M.b),[a,b,s]=CX;
-  const net=c=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.filter='none';c.globalAlpha=1;c.clearRect(0,0,FW,FH)};
+  const cible=g,M0=g.getTransform(),k=Math.hypot(M0.a,M0.b),R=cadre(formes,M0,Math.ceil(8*k+10));if(!R)return;
+  const[rx,ry,rw,rh,M]=R,[a,b,s]=FX;
+  const net=c=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.filter='none';c.globalAlpha=1;c.clearRect(0,0,rw,rh)};
   net(s);s.setTransform(M);s.fillStyle='#000';for(const f of formes)s.fill(f);
-  net(a);flouImg(a,CV[2],(o.lie??3.5)*k);
-  const d=a.getImageData(0,0,FW,FH),p=d.data,G=Math.max(3.2,(o.lie??3.5)*k*1.1);for(let i=3;i<p.length;i+=4){const v=(p[i]-122)*G+128;p[i]=v<0?0:v>255?255:v}a.putImageData(d,0,0);
-  net(b);b.fillStyle=fond;b.fillRect(0,0,FW,FH);
+  net(a);flouImg(a,FC[2],(o.lie??3.5)*k);
+  const d=a.getImageData(0,0,rw,rh),p=d.data,G=Math.max(3.2,(o.lie??3.5)*k*1.1);for(let i=3;i<p.length;i+=4){const v=(p[i]-122)*G+128;p[i]=v<0?0:v>255?255:v}a.putImageData(d,0,0);
+  net(b);b.fillStyle=fond;b.fillRect(0,0,rw,rh);
   if(o.motif){b.setTransform(M);g=b;o.motif();g=cible;b.setTransform(1,0,0,1,0,0)}
-  b.globalCompositeOperation='destination-in';b.drawImage(CV[0],0,0);
-  if(o.degrade){const[x0,y0,x1,y1]=o.degrade,X=(x,y)=>M.a*x+M.c*y+M.e,Y=(x,y)=>M.b*x+M.d*y+M.f,q=b.createLinearGradient(X(x0,y0),Y(x0,y0),X(x1,y1),Y(x1,y1));q.addColorStop(0,'#0000');q.addColorStop(1,'#000');b.fillStyle=q;b.fillRect(0,0,FW,FH)}
-  const efface=()=>{if(!o.fondu)return;const[x,y,r]=o.fondu,cx=M.a*x+M.c*y+M.e,cy=M.b*x+M.d*y+M.f,q=s.createRadialGradient(cx,cy,r*k*.35,cx,cy,r*k);q.addColorStop(0,'#000');q.addColorStop(1,'#0000');s.globalCompositeOperation='destination-out';s.fillStyle=q;s.fillRect(0,0,FW,FH)};
-  const bord=(dx,dy,col,flou)=>{net(s);s.drawImage(CV[0],0,0);s.globalCompositeOperation='destination-out';s.drawImage(CV[0],dx*k,dy*k);s.globalCompositeOperation='source-in';s.fillStyle=col;s.fillRect(0,0,FW,FH);efface();
-    b.globalCompositeOperation='source-atop';flouImg(b,CV[2],flou*k)};
+  b.globalCompositeOperation='destination-in';b.drawImage(FC[0],0,0);
+  if(o.degrade){const[x0,y0,x1,y1]=o.degrade,X=(x,y)=>M.a*x+M.c*y+M.e,Y=(x,y)=>M.b*x+M.d*y+M.f,q=b.createLinearGradient(X(x0,y0),Y(x0,y0),X(x1,y1),Y(x1,y1));q.addColorStop(0,'#0000');q.addColorStop(1,'#000');b.fillStyle=q;b.fillRect(0,0,rw,rh)}
+  const efface=()=>{if(!o.fondu)return;const[x,y,r]=o.fondu,cx=M.a*x+M.c*y+M.e,cy=M.b*x+M.d*y+M.f,q=s.createRadialGradient(cx,cy,r*k*.35,cx,cy,r*k);q.addColorStop(0,'#000');q.addColorStop(1,'#0000');s.globalCompositeOperation='destination-out';s.fillStyle=q;s.fillRect(0,0,rw,rh)};
+  const bord=(dx,dy,col,flou)=>{net(s);s.drawImage(FC[0],0,0);s.globalCompositeOperation='destination-out';s.drawImage(FC[0],dx*k,dy*k);s.globalCompositeOperation='source-in';s.fillStyle=col;s.fillRect(0,0,rw,rh);efface();
+    b.globalCompositeOperation='source-atop';flouImg(b,FC[2],flou*k)};
   bord(o.o??13,-2,'rgba(48,12,44,.34)',5);bord(-(o.l??7),2,'rgba(255,200,160,.10)',4);
   cible.save();cible.setTransform(1,0,0,1,0,0);
-  if(o.ombre){net(s);s.drawImage(CV[0],0,0);s.globalCompositeOperation='source-in';s.fillStyle='#220c36';s.fillRect(0,0,FW,FH);efface();
-    cible.globalCompositeOperation='source-atop';cible.globalAlpha=o.ombre;flouImg(cible,CV[2],5*k,-6*k,3*k);cible.globalAlpha=1;cible.globalCompositeOperation='source-over'}
-  cible.drawImage(CV[1],0,0);cible.restore();
+  if(o.ombre){net(s);s.drawImage(FC[0],0,0);s.globalCompositeOperation='source-in';s.fillStyle='#220c36';s.fillRect(0,0,rw,rh);efface();
+    cible.globalCompositeOperation='source-atop';cible.globalAlpha=o.ombre;flouImg(cible,FC[2],5*k,rx-6*k,ry+3*k);cible.globalAlpha=1;cible.globalCompositeOperation='source-over'}
+  cible.drawImage(FC[1],rx,ry);cible.restore();
 }
 function botte(f,F,plie,loin){
   const Mb=new DOMMatrix().translate(F[0],F[1]).rotate(f.a*180/Math.PI).translate(0,-2).scale(1.1,1.1),Mo=Mb.translate(24,17).rotate(-plie*180/Math.PI).translate(-24,-17);
@@ -184,18 +197,19 @@ function bras(t,ep,loin,repos){
 }
 /* le modelé du bras sur le haut : rien à l'épaule, il n'apparaît que sous l'aisselle */
 function modele(A,y0,y1){
-  const M=g.getTransform(),k=Math.hypot(M.a,M.b),[a,b,s]=CX;
-  const net=c=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.filter='none';c.clearRect(0,0,FW,FH)};
+  const M0=g.getTransform(),k=Math.hypot(M0.a,M0.b),R=cadre([A],M0,Math.ceil(12*k+10));if(!R)return;
+  const[rx,ry,rw,rh,M]=R,[a,b,s]=FX;
+  const net=c=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.filter='none';c.clearRect(0,0,rw,rh)};
   const Y=y=>M.d*y+M.f;
-  const pose=(c,cv,alpha)=>{const q=c.createLinearGradient(0,Y(y0),0,Y(y1));q.addColorStop(0,'#0000');q.addColorStop(1,'#000');c.globalCompositeOperation='destination-in';c.fillStyle=q;c.fillRect(0,0,FW,FH);
-    g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=alpha;g.drawImage(cv,0,0);g.restore()};
-  const teinte=(c,col)=>{c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,FW,FH)};
+  const pose=(c,cv,alpha)=>{const q=c.createLinearGradient(0,Y(y0),0,Y(y1));q.addColorStop(0,'#0000');q.addColorStop(1,'#000');c.globalCompositeOperation='destination-in';c.fillStyle=q;c.fillRect(0,0,rw,rh);
+    g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=alpha;g.drawImage(cv,rx,ry);g.restore()};
+  const teinte=(c,col)=>{c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,rw,rh)};
   net(s);s.setTransform(M);s.fillStyle='#000';s.fill(A);s.setTransform(1,0,0,1,0,0);
   /* l'ombre que le bras porte sur les côtes, des deux côtés */
-  net(a);flouImg(a,CV[2],3.5*k,-2.5*k,1.5*k);flouImg(a,CV[2],3.5*k,2*k,0);a.globalCompositeOperation='destination-out';a.drawImage(CV[2],0,0);teinte(a,'#1c0830');pose(a,CV[0],.85);
+  net(a);flouImg(a,FC[2],3.5*k,-2.5*k,1.5*k);flouImg(a,FC[2],3.5*k,2*k,0);a.globalCompositeOperation='destination-out';a.drawImage(FC[2],0,0);teinte(a,'#1c0830');pose(a,FC[0],.85);
   /* le volume du bras lui-même */
-  const bord=(dx,dy,col,flou,al)=>{net(b);b.drawImage(CV[2],0,0);b.globalCompositeOperation='destination-out';b.drawImage(CV[2],dx*k,dy*k);teinte(b,col);
-    net(a);flouImg(a,CV[1],flou*k);a.globalCompositeOperation='destination-in';a.drawImage(CV[2],0,0);pose(a,CV[0],al)};
+  const bord=(dx,dy,col,flou,al)=>{net(b);b.drawImage(FC[2],0,0);b.globalCompositeOperation='destination-out';b.drawImage(FC[2],dx*k,dy*k);teinte(b,col);
+    net(a);flouImg(a,FC[1],flou*k);a.globalCompositeOperation='destination-in';a.drawImage(FC[2],0,0);pose(a,FC[0],al)};
   bord(11,-2,'#2c0c30',3,.45);bord(-8,2,'#fff0dc',3,.18);
 }
 
@@ -299,14 +313,14 @@ function peauTete(ferme){return toileTete(({h,cv,al,entre,flou,tache,ligne,dans,
 
 })}
 function peauCou(){return toileTete(({h,cv,al,entre,flou,tache,ligne,dans,poil,grain})=>{
-    const cou=forme([[-18,4],[0,22],[6,31],[7.5,38],[11,43.5],[8.5,49],[12,58],[20,72],[0,84],[-34,78],[-31,60],[-24,46],[-22,30],[-23,14]]);
+    const cou=forme([[-18,4],[0,22],[6,31],[7.4,37],[8.2,43.5],[8.8,49],[12,58],[20,72],[0,84],[-34,78],[-31,60],[-24,46],[-22,30],[-23,14]]);
     const c0=h.createLinearGradient(-30,30,14,44);c0.addColorStop(0,'#8a5442');c0.addColorStop(.55,'#ba7b59');c0.addColorStop(1,'#cf9270');h.fillStyle=c0;h.fill(cou);
     dans(cou,()=>{
       tache(8,36,15,7,'rgba(70,26,34,.72)',2.6,.42);                              /* l'ombre de la mâchoire */
       ligne('M-13,20 C-7,34 1,50 11,66','rgba(255,206,170,.34)',5.5,2);            /* le muscle du cou */
       ligne('M-7,19 C0,34 8,48 17,62','rgba(96,40,36,.42)',2.6,1.4);
       ligne('M-21,24 C-17,40 -18,56 -27,68','rgba(92,38,40,.34)',4,2.2);
-      tache(8.5,43,2,2.4,'rgba(255,208,172,.55)',.9);tache(7,48.5,2.6,2,'rgba(96,38,34,.42)',1);
+      
       tache(-30,48,8,30,'rgba(48,18,40,.55)',4);tache(8,70,16,6,'rgba(90,36,36,.34)',2.5,-.35);
       grain(cou,-34,6,20,84,1500,['rgba(90,40,30,.13)','rgba(255,215,180,.10)'],.34);
       for(let i=0;i<150;i++){const x=entre(-4,11),y=entre(24,42);poil(x,y,1.3+entre(-.4,.4),entre(.5,1.1),.14,'rgba(52,28,18,.55)',.1)}});
@@ -419,12 +433,15 @@ function chapeaux(C,{h,al,entre,flou,tache,ligne,dans,grain}){
     h.fillStyle=degrade();h.beginPath();h.ellipse(-34,-21,5.2,4.4,-.5,0,TAU);h.fill();ligne('M-37,-23 Q-33,-21 -32,-17','rgba(20,0,16,.5)',1,.2)}
 }
 /* les têtes : chaque couche n'est peinte qu'une fois */
+/* sous chaque chapeau, on n'enlève que ce que sa calotte recouvre */
+const COUPE={1:'M-60,-90 H50 V-33 H8 L-14,-29 L-31,-23 L-35,-32 L-41,-37 L-60,-37Z',2:'M-60,-90 H50 V-36 H0 L-22,-32 L-33,-27 L-38,-35 L-60,-35Z',
+  3:'M-60,-90 H50 V-34 H6 L-14,-29 L-32,-22 L-36,-32 L-41,-37 L-60,-37Z',4:'M-60,-90 H50 V-34 H10 L-10,-31 L-28,-20 L-34,-26 L-41,-37 L-60,-37Z'};
 const MEMO=new Map();
 const garde=(k,f)=>{let v=MEMO.get(k);if(v)MEMO.delete(k);else v=f();MEMO.set(k,v);if(MEMO.size>10)MEMO.delete(MEMO.keys().next().value);return v};
 function tetes(){
   const peau=f=>garde('t'+f+C.peau+C.yeux,()=>teintePeau(peauTete(f),C.peau));
   const poils=garde(['p',C.po,C.coiffure,C.barbe,C.sourcils,C.chapeau>0].join(),()=>{const cv=teintePoils(poilsTete(C),C.po);
-    if(C.chapeau){const x=cv.getContext('2d');x.setTransform(9,0,0,9,500,580);x.globalCompositeOperation='destination-out';x.fill(new Path2D('M-50,-90 H50 V-23 H-2 L-20,-19 L-36,-13 H-50Z'))}return cv});
+    if(C.chapeau){const x=cv.getContext('2d');x.setTransform(9,0,0,9,500,580);x.globalCompositeOperation='destination-out';x.fill(new Path2D(COUPE[C.chapeau]))}return cv});
   const chap=C.chapeau?garde('c'+C.chapeau+C.couleurCh,()=>chapeauTete(C)):null;
   return[false,true].map(f=>{const cv=toile(920,1160),x=cv.getContext('2d');x.drawImage(peau(f),0,0);x.drawImage(poils,0,0);if(chap)x.drawImage(chap,0,0);return cv})
 }
@@ -514,20 +531,20 @@ function peindre(at,t,o,lum){
 }
 /* la liste des images à peindre pour une demande ; p : priorité (0 = tout de suite) */
 function etapes(d){
-  if(d.type==='portrait')return[{nom:'portrait',i:0,p:1,faire:()=>{const cv=toile(d.taille,d.taille);peindreTetePortrait(cv,d.choix);return cv}}];
+  if(d.type==='portrait')return[{nom:'portrait',i:0,p:d.vite?0:1,faire:()=>{const cv=toile(d.taille,d.taille);peindreTetePortrait(cv,d.choix);return cv}}];
   const c=normal(d.choix),lum=LUMIERES[d.lum]||LUMIERES.soir;let at,T;
   const image=(t,o)=>()=>{choisir(c);at=at||atelier(d.s);T=T||tetes();return peindre(at,t,Object.assign({tetes:T},o),lum)};
   const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o)});
   if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
     return l}
-  const l=[e('repos',0,d.seul?1:0,.12,{repos:true})];
+  const l=[e('repos',0,d.seul&&!d.vite?1:0,.12,{repos:true})];
   if(!d.seul){for(let i=0;i<N;i++)l.push(e('marche',i,i%2?3:2,i/N,{}));l.push(e('cligne',0,3,.12,{repos:true,cligne:true}))}
   return l;
 }
 /* les demandes à l'ouvrier */
 let ouvrier=null,numero=0;const attentes=new Map();
 function demander(d,recu){
-  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=4');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
+  if(!ouvrier){ouvrier=new Worker('perso3-w.js?v=5');ouvrier.onmessage=m=>{const{id,nom,i,im,fin}=m.data,f=attentes.get(id);if(!f){im.close();return}if(fin)attentes.delete(id);f(nom,i,im,fin)}}
   const id=++numero;attentes.set(id,recu);ouvrier.postMessage(Object.assign({id},d));return id;
 }
 const sprite=s=>({s,repos:null,cligne:null,marche:[],corps:[],bras:null,fini:false,mort:false,id:0,
@@ -540,7 +557,7 @@ function iciMeme(sp,d,recu){
 }
 /* un personnage prêt à poser. s : pixels par unité. o.pret : dès qu'on peut le montrer ; o.fini : la marche est là */
 function creer(choix,s,lumiere='soir',o={}){
-  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul};
+  s=Math.round(s*20)/20;const sp=sprite(s),d={type:'creer',choix:normal(choix),s,lum:lumiere,seul:!!o.seul,vite:!!o.vite};
   const recu=(nom,i,im,fin)=>{if(nom==='marche')sp.marche[i]=im;else sp[nom]=im;if(nom==='repos'&&o.pret)o.pret();/* la marche est possible dès qu'une image sur deux est prête, puis elle s'affine */
     if(!sp.fini&&nom==='marche'){let n=0;for(let j=0;j<N;j+=2)if(sp.marche[j])n++;if(n===N/2){sp.fini=true;if(o.fini)o.fini()}}};
   if(A_PART)sp.id=demander(d,recu);else iciMeme(sp,d,recu);
@@ -565,9 +582,9 @@ function peindreTetePortrait(cv,choix){
   choisir(choix);const T=tetes(),x=cv.getContext('2d'),k=cv.width/128;
   x.setTransform(k,0,0,k,cv.width*.5+8*k,cv.height*.52);g=x;poseTete(cou());vol(forme([[-44,56],[-28,52],[-6,68],[26,64],[34,96],[-48,96]]),C.couleur,{o:8,l:4,sans:1});poseTete(T[0]);x.setTransform(1,0,0,1,0,0);
 }
-function portrait(cv,choix){
+function portrait(cv,choix,vite){
   const peint=im=>{const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(im,0,0)};
-  if(A_PART)demander({type:'portrait',choix:normal(choix),taille:cv.width},(n,i,im)=>{peint(im);im.close()});
+  if(A_PART)demander({type:'portrait',choix:normal(choix),taille:cv.width,vite:!!vite},(n,i,im)=>{peint(im);im.close()});
   else pret().then(()=>peindreTetePortrait(cv,choix));
 }
 return{PEAUX,YEUX,POILS,HAUTS,RAYURES,PANTS,BOTTES,CHAPS,NB,DEF,PAS,normal,hasard,ancien,pret,creer,assis,poser,portrait,etapes,BOITE:{X0,Y0,LARG,HAUT}};
