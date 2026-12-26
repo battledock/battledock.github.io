@@ -213,29 +213,38 @@ function dessiner(g,perso,o){
    if(coif===12)natte(-10,-9,7,.06);if(coif===13){natte(-10,-9,7,.06);natte(-4.6,-3,5,.24)}
    if(coif===17)for(let i=0;i<13;i++){const x=-9.6+i*.75,y=-20+i*.3,L=15+(i*5)%9;for(const[w,c_]of[[3.3,ENCRE],[2.4,i%2?chev:sombre(chev,.22)]]){g.strokeStyle=c_;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-6-(i%3),y+L*.4,x-3-m*4+balance+(i%4),y+L);g.stroke()}}
   }
-  /* le cou : court, fondu dans les épaules, sans trait en haut */
-  g.fillStyle=sombre(peau,.1);g.fill(forme([[-4,-7],[3.8,-6.4],[3.9,-1],[4.4,2.2],[0,3.2],[-4.4,2],[-4,-1.6]]));
-  g.fillStyle='rgba(90,30,40,.22)';g.fill(forme([[-4,-6],[3.8,-5],[3.6,-2.2],[.4,-.6],[-3.8,-3]]));
-  trait(g,ENCRE,.45,'M -4 -4.6 Q -3.8 -.4 -4.4 1.8 M 3.8 -3.4 Q 3.7 0 4.4 2');
-  /* le visage : ovale doux, joue pleine, petit menton */
-  const visage=forme([[-6.2,-12.6],[-4.6,-18.2],[1,-20.4],[6.4,-18.2],[8.3,-14],[8.1,-11.4],[8.7,-9],[8.2,-5.6],[6.2,-2],[3,-.4],[-.8,-1.2],[-4.2,-4],[-6,-8]]);
+  /* le cou */
+  const doux=(perso.traits|0)===1,trt=sombre(peau,.55),ombre=sombre(peau,.17),lum=clair(peau,.22);
+  g.fillStyle=ombre;g.fill(forme([[-3.8,-7],[3.4,-6.2],[3.3,-1],[3.9,2.4],[0,3.4],[-4,2.2],[-3.6,-1.6]]));
+  g.fillStyle=peau;g.fill(new Path2D('M .6 -1 C 2.6 -1.4 3.4 -2.6 3.4 -3 L 3.9 2.4 Q 2 3.4 .4 3.3 Z'));
+  /* le visage : mâchoire dessinée, menton net */
+  const visage=new Path2D(doux
+    ?'M -6 -12 C -6.2 -18.6 -1.6 -21 2.4 -20.6 C 6.6 -20.2 8.4 -17.2 8.3 -13.6 C 8.3 -12.2 7.7 -11.6 7.9 -10.6 C 8.1 -9.4 8.8 -8.8 8.6 -7.6 C 8.3 -4.6 6.4 -1.5 3.6 -.6 C .8 .1 -2.2 -1.8 -4 -4.4 C -5.4 -6.6 -6 -9 -6 -12 Z'
+    :'M -6.2 -12 C -6.4 -18.6 -1.6 -21 2.4 -20.6 C 6.6 -20.2 8.5 -17.2 8.4 -13.6 C 8.4 -12.2 7.8 -11.6 8 -10.6 C 8.3 -9.4 9 -8.6 8.8 -7.4 C 8.6 -5 8.6 -2.6 7 -.8 C 5.8 .5 3.6 .6 1.8 0 C -1 -.9 -3.2 -3 -4.8 -5 C -5.8 -7 -6.2 -9 -6.2 -12 Z');
   g.fillStyle=peau;g.fill(visage);
   g.save();g.clip(visage);
-  {const q=g.createLinearGradient(-6,-4,8,-14);q.addColorStop(0,'rgba(120,45,50,.3)');q.addColorStop(.45,'rgba(120,45,50,0)');q.addColorStop(1,'rgba(255,236,205,.28)');g.fillStyle=q;g.fillRect(-8,-22,19,23)}
-  for(const[x,y,R]of[[6.9,-7.2,2.3],[-.8,-7,2.6]]){const q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,'rgba(235,100,90,.28)');q.addColorStop(1,'rgba(235,100,90,0)');g.fillStyle=q;g.fillRect(x-R,y-R,2*R,2*R)}
+  /* un seul grand aplat d'ombre, et la lumière du couchant sur le devant */
+  g.fillStyle=ombre;g.fill(new Path2D('M -8 -22 L -1.2 -18 C -2 -14 -3.2 -12 -2.8 -9 C -2.4 -5.4 1.4 -1.8 6.4 .2 L 4 3 L -8 3 Z'));
+  g.fill(new Path2D('M .2 -12.6 C 2 -13.4 3.8 -12.8 4.5 -11.8 L 4.6 -10.2 C 3 -11.6 1.6 -11.8 .2 -11.4 Z'));
+  g.fillStyle=lum;g.fill(new Path2D('M 7.6 -20 C 8.4 -16.6 8 -13.4 7 -12 L 7.6 -10 C 8 -9 8 -8 7.4 -7 C 7.8 -5 7.4 -3 6.2 -1.4 L 10 -1 L 10 -20 Z'));
+  {const q=g.createRadialGradient(5.8,-7.6,0,5.8,-7.6,3.2);q.addColorStop(0,'rgba(225,80,70,.22)');q.addColorStop(1,'rgba(225,80,70,0)');g.fillStyle=q;g.fillRect(2,-11,8,7)}
   g.restore();
-  g.strokeStyle=ENCRE;g.lineWidth=.45;g.stroke(visage);
-  /* les yeux : grands et clairs, une paupière fine */
-  const oeil=(x,y,w)=>{const h=w*.82;if(o.cligne){trait(g,sombre(peau,.62),.55,`M ${x-w} ${y} Q ${x} ${y+1} ${x+w} ${y}`);return}
-    const f=new Path2D(`M ${x-w} ${y+.15} C ${x-w*.6} ${y-h} ${x+w*.6} ${y-h} ${x+w} ${y} C ${x+w*.55} ${y+h*.85} ${x-w*.55} ${y+h*.85} ${x-w} ${y+.15} Z`);
-    g.fillStyle='#fffaf5';g.fill(f);g.save();g.clip(f);const ix=x+w*.14,R=Math.min(w*.62,1.15);rond(g,ix,y,R,R*1.08,'#5a3320');rond(g,ix,y+R*.3,R*.7,R*.55,'#9a6034');rond(g,ix,y,R*.52,R*.56,'#180b08');rond(g,ix+R*.34,y-R*.42,R*.3,R*.3,'#fff');rond(g,ix-R*.38,y+R*.4,R*.14,R*.14,'#fff');g.restore();
-    trait(g,'#2a1420',.5,`M ${x-w-.15} ${y+.1} C ${x-w*.6} ${y-h-.15} ${x+w*.6} ${y-h-.15} ${x+w+.15} ${y-.1}`);
-    trait(g,sombre(peau,.24),.25,`M ${x-w*.8} ${y-h-.35} Q ${x} ${y-h-1.15} ${x+w*.8} ${y-h-.35}`)};
-  oeil(1.5,-10.8,1.75);oeil(6.3,-10.8,1.3);
-  trait(g,sombre(chev,.12),.72,'M -.3 -13.6 Q 1.6 -14.7 3.4 -14 M 5.2 -14.1 Q 6.4 -14.7 7.5 -14');
-  /* le nez : une ombre douce, pas un trait noir */
-  g.fillStyle='rgba(150,60,50,.24)';g.fill(forme([[4.3,-10],[4.9,-8.6],[6.1,-7.8],[5.8,-7],[4.4,-7.2],[4,-8.4]]));
-  trait(g,sombre(peau,.34),.42,'M 4.4 -7.4 Q 5.2 -6.7 6.3 -7.3');rond(g,5.5,-8.4,.6,.45,'rgba(255,240,220,.6)');
+  g.strokeStyle=trt;g.lineWidth=.32;g.stroke(visage);
+  /* les yeux : en amande, sobres */
+  const iris=['#6a3a1c','#3a2012','#7a5a1c','#4a6a2c','#2f6496','#5a6a78'][(perso.yeux|0)%6];
+  const oeil=(x,y,w)=>{const h=w*.6;
+    if(o.cligne){trait(g,trt,.5,`M ${x-w} ${y} Q ${x} ${y+h*.9} ${x+w} ${y-.1}`);return}
+    const f=new Path2D(`M ${x-w} ${y+.1} C ${x-w*.5} ${y-h*1.15} ${x+w*.55} ${y-h*1.25} ${x+w} ${y-.25} C ${x+w*.45} ${y+h} ${x-w*.45} ${y+h*.95} ${x-w} ${y+.1} Z`);
+    g.fillStyle='#f4ebe4';g.fill(f);g.save();g.clip(f);const ix=x+w*.16,r=h*.92;rond(g,ix,y-.05,r,r,iris);rond(g,ix,y-.05,r*.55,r*.55,'#140806');rond(g,ix+r*.36,y-r*.42,r*.24,r*.24,'#fff');g.restore();
+    trait(g,'#1e0e10',doux?.56:.46,`M ${x-w-.2} ${y+.15} C ${x-w*.5} ${y-h*1.2} ${x+w*.55} ${y-h*1.3} ${x+w+.1} ${y-.3}`+(doux?' l .65 -.6':''));
+    trait(g,trt,.18,`M ${x-w*.6} ${y+h*.85} Q ${x+w*.1} ${y+h*1.15} ${x+w*.7} ${y+h*.45}`)};
+  oeil(1.8,-10.6,1.7);oeil(6.5,-10.7,1.15);
+  /* les sourcils : nets, effilés */
+  {const c=sombre(chev,.3),e=doux?.42:.72;g.fillStyle=c;g.fill(new Path2D(`M -.4 -12.6 C .8 ${-13.6-e} 2.8 ${-13.8-e} 4.2 ${-12.9-e*.3} L 4 -12.6 C 2.6 -13.2 1.2 -13.1 -.3 -12.3 Z`));
+   g.fill(new Path2D(`M 5.4 ${-12.8-e*.5} C 6.2 ${-13.3-e} 7.4 ${-13.3-e} 8.2 -12.8 L 8 -12.5 C 7.2 -12.9 6.4 -12.9 5.5 -12.4 Z`))}
+  /* le nez : une arête de lumière, une petite ombre */
+  g.fillStyle=ombre;g.fill(new Path2D(doux?'M 5 -9.4 C 5.4 -8.4 6.4 -7.6 6.6 -7 C 5.8 -6.4 4.8 -6.6 4.4 -7 C 4.8 -7.6 5 -8.4 5 -9.4 Z':'M 4.9 -10.4 C 5.3 -9 6.6 -7.8 6.8 -7 C 5.9 -6.2 4.6 -6.4 4.1 -6.9 C 4.6 -7.7 4.9 -9 4.9 -10.4 Z'));
+  trait(g,lum,.45,doux?'M 5.6 -9.8 Q 5.9 -8.4 6.8 -7.5':'M 5.5 -10.8 Q 5.8 -9 7 -7.6');
   const poils=(bp,l)=>piece(g,bp,chev,{dx:1.4,trait:.3,lis:.2,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q .9 .5 .8 1.7`)}}});
   const pleine=l=>forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[3,-6.6],[5,-6.2],[7.4,-5.8],[7.8,-4],[6.4,-1+l*.6],[3.2,.6+l],[-.4,-.6+l*.7],[-4,-3.8],[-5.8,-7.4]]);
   if(barbe===1){g.globalAlpha=.4;g.fillStyle=chev;g.fill(pleine(-.6));g.globalAlpha=1}
@@ -248,10 +257,11 @@ function dessiner(g,perso,o){
   if([3,4,5,7,10,11].includes(barbe))piece(g,forme([[.8,-5],[3,-6.5],[4.8,-5.9],[6.4,-6.4],[7.9,-5],[5,-5.1],[3.2,-4.8]]),sombre(chev,.06),{trait:.2,dx:.6,lis:0});
   if(barbe===7)trait(g,chev,1.5,'M 1.4 -4.6 q -1.6 .6 -1.6 -1.4 M 7.4 -4.6 q 1.4 .2 1.4 -1.4');
   if(barbe===10)poils(forme([[3.6,-2.4],[5.8,-2.4],[4.8,1.8]]),2);
-  trait(g,'#7a2a34',.55,'M 2.7 -4.5 Q 4.7 -3.3 6.8 -4.7');g.fillStyle='rgba(214,110,105,.85)';g.fill(forme([[3.5,-3.8],[4.8,-3.4],[6,-3.95],[4.9,-2.7]]));
-  trait(g,'rgba(120,40,50,.45)',.3,'M 2.5 -4.9 l .4 .7 M 7 -5 l -.3 .6');
+  {const l=mel(peau,doux?'#a83848':'#8a3430',.45);g.fillStyle=doux?'#b8525a':sombre(l,.12);g.fill(new Path2D('M 2.9 -4.2 C 3.8 -4.7 4.4 -4.7 4.9 -4.4 C 5.4 -4.8 6.2 -4.7 6.9 -4.35 C 5.8 -3.9 4.2 -3.85 2.9 -4.2 Z'));
+   g.fillStyle=doux?'#cf6c6e':clair(peau,.05);g.fill(new Path2D(doux?'M 3.2 -4.1 C 4.4 -3.8 5.6 -3.8 6.6 -4.2 C 5.8 -2.7 4.1 -2.6 3.2 -4.1 Z':'M 3.6 -3.8 C 4.6 -3.6 5.4 -3.6 6.2 -3.9 C 5.6 -3 4.4 -2.9 3.6 -3.8 Z'));
+   trait(g,'#5a2226',.3,'M 2.7 -4.25 Q 4.8 -3.75 7.1 -4.45')}
   /* l'oreille */
-  {const e=forme([[-5.6,-11.2],[-4,-11.6],[-3.2,-10],[-3.6,-8],[-4.8,-7.4],[-5.8,-9]]);g.fillStyle=peau;g.fill(e);g.strokeStyle='rgba(26,14,44,.75)';g.lineWidth=.35;g.stroke(e);trait(g,sombre(peau,.3),.35,'M -4.1 -10.6 q -1.2 .2 -.8 1.6 q .6 .1 .5 .9')}
+  {const e=forme([[-5.6,-11.2],[-4,-11.6],[-3.2,-10],[-3.6,-8],[-4.8,-7.4],[-5.8,-9]]);g.fillStyle=peau;g.fill(e);g.strokeStyle=sombre(peau,.55);g.lineWidth=.28;g.stroke(e);trait(g,sombre(peau,.3),.35,'M -4.1 -10.6 q -1.2 .2 -.8 1.6 q .6 .1 .5 .9')}
   if(perso.boucle)trait(g,'#f0c95a',.75,'M -4.4 -6.8 a 1.2 1.2 0 1 0 .1 0');
   /* les cheveux de devant : mèches, boucles, reflets du couchant */
   if(!rase&&!chap){g.save();g.translate(r*.12,r*.55);
@@ -260,8 +270,9 @@ function dessiner(g,perso,o){
      for(let i=0;i<60;i++){const x=-11+al()*22,y=-26+al()*19,R=1.3+al()*1.1;rond(g,x,y,R,R,y<-19?(al()<.5?chev:clair(chev,.1)):(al()<.5?chev:sombre(chev,.14)))}
      for(let i=0;i<75;i++){const x=-11+al()*22,y=-26+al()*19;boucle(x,y,.8+al(),al()*TAU,y<-19&&x>-4?clair(chev,.3+al()*.2):al()<.5?clair(chev,.14):sombre(chev,.4))}g.restore();
      const al2=hasard(77);for(let i=0;i<22;i++){const an=2.9+i*.17,x=-.6+Math.cos(an)*(10+al2()),y=-16.4+Math.sin(an)*(8.8+al2());boucle(x,y,.75+al2()*.5,al2()*TAU,al2()<.5?chev:clair(chev,.2))}}
-   else{const calotte=[[-6.6,-7],[-8,-14],[-6,-20],[0,-22.6],[6,-21],[9,-16],[7.6,-15],[4.6,-17],[1,-15.6],[-2.6,-14],[-3.6,-9.6]];
-    const meches=(n=14)=>{for(let i=0;i<n;i++)trait(g,i%3?clair(chev,.22):sombre(chev,.35),.5,`M ${-7+i*1.05} ${-19-Math.sin(i*.25)*2.6} q 2.4 0 3.6 2.8`)};
+   else{const calotte=[[-6.4,-10.8],[-8,-14.6],[-7.4,-19.4],[-3.4,-22.4],[1.6,-23.4],[6.6,-22],[9.2,-18.8],[8.8,-15.4],[7.2,-17.4],[4.4,-17.4],[1,-16.6],[-2,-16],[-3.2,-13.6],[-3.3,-9.4],[-4.4,-12.2],[-5.6,-12]];
+    const meches=()=>{g.fillStyle=clair(chev,.2);g.fill(new Path2D('M -5.6 -19 C -3 -22.4 2.4 -23 6.4 -20.8 C 2.6 -21.4 -1.4 -20.8 -5.6 -19 Z'));g.fill(new Path2D('M -2 -18.6 C 1.4 -20.4 5.6 -20 8.4 -17.4 C 5.2 -18.6 2 -18.8 -2 -18.6 Z'));
+     g.fillStyle=sombre(chev,.3);g.fill(new Path2D('M -7.6 -12 C -8 -16.4 -6 -19.4 -3 -19.6 C -5.2 -17 -5.4 -14.6 -5.4 -12 Z'));trait(g,sombre(chev,.35),.3,'M -3.6 -17.4 C -.6 -19.2 3.4 -18.8 6.8 -18.2 M -4.6 -15.4 C -4 -17.6 -2 -19 .4 -19.4')};
     const F=(p,o_)=>piece(g,forme(p),chev,o_||{dedans:()=>meches()});
     if(coif===2){g.globalAlpha=.4;g.fillStyle=chev;g.fill(forme(calotte));g.globalAlpha=1;F([[-4.6,-18],[-3,-23.4],[3,-25],[8.4,-21],[9,-16],[5,-18],[0,-17.4]])}
     else if(coif===3)F([[-7.6,-6],[-9.4,-15],[-6,-21.6],[1,-23.6],[8,-20.6],[10,-13.4],[7,-14.6],[3,-14.2],[-1,-14.6],[-3.4,-12],[-4,-6]]);
@@ -273,6 +284,7 @@ function dessiner(g,perso,o){
     else F(calotte)}
    g.restore()}
   else if(!chap){g.globalAlpha=coif===1?.55:0;g.fillStyle=chev;g.fill(forme([[-6.4,-9],[-7.4,-15],[-5,-19.4],[1,-21.2],[6,-19],[8,-15.6],[3,-17],[-2,-15],[-3.6,-10]]));g.globalAlpha=1;if(coif===20)trait(g,clair(peau,.5),1,'M -2 -19.4 q 3.6 -1.4 7 .4')}
+  if(longs&&!chap){const L=[0,0,0,0,0,7,16,26][coif]||0,v=Math.sin(t*3)*m;piece(g,new Path2D(`M -2.6 -19 C -6.8 -16 -5 -10 -6.4 -5 C -7.6 -.6 ${-6+v} ${2+L*.5} ${-7.4+v} ${6+L} C ${-10+v} ${1+L*.6} -10.6 -2 -9.8 -7 C -9 -13 -8.8 -19 -2.6 -19 Z`),chev,{trait:.45,dedans:()=>trait(g,clair(chev,.22),.55,`M -6 -16 C -8.6 -10 -7 -5 -8.4 ${L*.4}`)})}
   if(chap){const tc=['','#d0402e','#b83434','#9a3a2a','#3a4a68','#8a6a40','#2a2e3a','#22242c','#d8cbaa','#e0bc70','#b83a44','#f2eee4','#f0bc30'][chap]||'#c8402e';
     const F=(p,c,o)=>piece(g,forme(p),c,o),bande=(p,w,c)=>piece(g,tube(p,p.map(()=>[w,w])),c,{trait:.45});
     const dome=(h,d)=>F([[-8,-14.6],[-7.6,-20],[-3.4,-h+1.2],[1,-h],[5.8,-h+1.8],[8.8,-19],[9.2,-15.4],[1,-17]],tc,{dedans:d});
