@@ -48,6 +48,12 @@ label span{display:block;font:300 9px Oswald,sans-serif;letter-spacing:.34em;tex
 #nom{width:100%;background:none;border:0;color:#fff;font:600 16px Inter,sans-serif;padding:2px 0;outline:0}
 #ok{padding:0 22px;border-radius:14px;background:linear-gradient(180deg,#ffd29a,#e2934c);color:#1c1008;font:700 17px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.16em;white-space:nowrap}
 #ok:disabled{opacity:.6}
+/* deux temps : on façonne d'abord, on nomme ensuite */
+#suite{display:block;width:calc(100% - 32px);margin:5px 16px 0;height:52px;border-radius:14px;background:linear-gradient(180deg,#ffd29a,#e2934c);color:#1c1008;font:700 17px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.16em}
+.bas{flex-wrap:wrap;height:auto!important}.bas label{flex:1 0 100%;order:-1;height:57px}
+#modifier{flex:none;height:52px;padding:0 18px;border-radius:14px;background:rgba(255,255,255,.08);font:500 13px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.bas #ok{flex:1;height:52px}
+main:not(.fin) .bas,main.fin #suite,main.fin #rubriques,main.fin #choix,main.fin #onglets,main.fin #hasard{display:none}
 #msg{font-size:12px;color:#ffb4a0;text-align:center;padding:0 20px 4px}
 #msg:empty{display:none}
 @media(max-height:680px){h1{font-size:28px}#onglets button{width:50px;height:50px}#onglets button:nth-child(3n+1){top:calc(var(--mi) - 90px)}#onglets button:nth-child(3n+2){top:calc(var(--mi) - 30px)}#onglets button:nth-child(3n){top:calc(var(--mi) + 30px)}#onglets svg{width:21px;height:21px}
@@ -61,7 +67,8 @@ label span{display:block;font:300 9px Oswald,sans-serif;letter-spacing:.34em;tex
  <div id="panneau">
   <div id="rubriques"></div><div id="choix"></div>
   <p id="msg" role="status"></p>
-  <div class="bas"><label><span>Ton nom</span><input id="nom" maxlength="16" placeholder="Écris ici" autocomplete="nickname" enterkeyhint="done"></label><button id="ok">C’est moi</button></div>
+  <button id="suite">Continuer</button>
+  <div class="bas"><button id="modifier" aria-label="Modifier mon perso">← Modifier</button><label><span>Ton nom</span><input id="nom" maxlength="16" placeholder="Écris ici" autocomplete="nickname" enterkeyhint="done"></label><button id="ok">C’est moi</button></div>
  </div>
 </main>
 <script src="personnage.js?v=7"></script>
@@ -119,6 +126,9 @@ sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');
   const m=data.user.user_metadata;
   if(m.avatar!==undefined&&location.hash!=='#changer'){location.replace('hub.html');return}
   if(m.avatar!==undefined){Object.assign(ap,typeof m.avatar==='number'?AVATARS[m.avatar]:m.avatar);if(typeof m.avatar!=='number')delete ap.modele;$('nom').value=m.pseudo||'';$('retour').hidden=false;document.querySelector('.ville').textContent='Ma cabane';$('ok').textContent='Enregistrer';refaire()}});
+const etape=fin=>{document.querySelector('main').classList.toggle('fin',fin);$('msg').textContent='';if(!fin)$('nom').blur();STUDIO.cadrer(!fin&&onglet===0)};
+$('suite').onclick=()=>etape(true);
+$('modifier').onclick=()=>etape(false);
 $('retour').onclick=()=>location.replace('hub.html');
 $('ok').onclick=async()=>{
   const pseudo=$('nom').value.trim();
