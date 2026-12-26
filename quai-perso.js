@@ -197,7 +197,7 @@ function dessiner(g,perso,o){
  const nuage=(cx,cy,rx,ry,n,gr)=>{const p=new Path2D();for(let i=0;i<n;i++){const an=i/n*TAU,x=cx+Math.cos(an)*rx,y=cy+Math.sin(an)*ry;p.moveTo(x+gr,y);p.arc(x,y,gr*(1+.14*Math.sin(i*2.6)),0,TAU)}p.moveTo(cx+rx,cy);p.ellipse(cx,cy,rx,ry,0,0,TAU);return p};
  function masse(p,col){g.strokeStyle=ENCRE;g.lineWidth=1.3;g.stroke(p);g.save();g.clip(p);g.fillStyle=sombre(col,.32);g.fillRect(-30,-50,60,60);g.translate(1.5,-1.7);g.fillStyle=col;g.fill(p);g.restore();g.save();g.clip(p);g.fillStyle=col;g.globalAlpha=.55;g.fill(p);g.restore()}
 
- const tete=()=>{g.save();g.translate(cou[0]+.4,cou[1]);g.rotate(penche*.2+Math.sin(u*TAU*2-.9)*.02*m+Math.sin(t*.8)*.02*(1-m)-(o.regard||0)*.13);g.scale(.98,.98);
+ const tete=()=>{g.save();g.translate(cou[0]+.4,cou[1]+2.1);g.rotate(penche*.2+Math.sin(u*TAU*2-.9)*.02*m+Math.sin(t*.8)*.02*(1-m)-(o.regard||0)*.13);g.scale(.98,.98);
   const r=E.r;
   /* les cheveux de derrière */
   if(afro&&chap&&chap!==4&&chap!==7){g.save();const k=new Path2D();k.rect(-30,-15.4,27,30);g.clip(k);masse(nuage(-3.4,-12,6.4,5.4,13,2.2),sombre(chev,.12));g.restore()}
@@ -213,20 +213,30 @@ function dessiner(g,perso,o){
    if(coif===12)natte(-10,-9,7,.06);if(coif===13){natte(-10,-9,7,.06);natte(-4.6,-3,5,.24)}
    if(coif===17)for(let i=0;i<13;i++){const x=-9.6+i*.75,y=-20+i*.3,L=15+(i*5)%9;for(const[w,c_]of[[3.3,ENCRE],[2.4,i%2?chev:sombre(chev,.22)]]){g.strokeStyle=c_;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-6-(i%3),y+L*.4,x-3-m*4+balance+(i%4),y+L);g.stroke()}}
   }
-  /* le cou */
-  piece(g,forme([[-3.4,-6],[3.4,-5.4],[3.6,-.6],[4,3],[-3,3.4],[-3.6,-1]]),sombre(peau,.16),{dedans:()=>rond(g,1.6,-5,5.4,2.8,'rgba(40,10,40,.3)')});
-  /* le visage de trois quarts */
-  const visage=forme([[-6,-14],[-3.4,-18.8],[2,-19.8],[6.8,-17],[8.2,-13],[7.6,-10.6],[8.4,-8.4],[7.4,-5],[5.6,-1.8],[2.6,-.6],[-.8,-2],[-4,-4.6],[-6,-9]]);
-  piece(g,visage,peau,{dx:2.1,fort:.24,dedans:()=>{rond(g,6,-7.4,2,1.3,'rgba(232,90,80,.22)');rond(g,-.6,-7.2,2.2,1.4,'rgba(232,90,80,.16)');rond(g,1,-18,7,2.6,'rgba(60,20,40,.22)')}});
-  /* les yeux : blanc, iris, pupille, reflet, paupières, sourcils */
-  const oeil=(x,y,w)=>{if(o.cligne){trait(g,sombre(peau,.6),.75,`M ${x-w} ${y} q ${w} 1 ${2*w} -.1`);return}
-    const f=new Path2D(`M ${x-w} ${y+.1} Q ${x} ${y-1.85} ${x+w} ${y-.15} Q ${x} ${y+1.35} ${x-w} ${y+.1} Z`);g.fillStyle='#fbf4ee';g.fill(f);g.save();g.clip(f);rond(g,x+w*.24,y-.1,w*.56,1.05,'#6a3c22');rond(g,x+w*.3,y-.1,w*.27,.55,'#160a08');rond(g,x+w*.45,y-.55,.3,.3,'#fff');g.restore();
-    trait(g,ENCRE,.62,`M ${x-w-.25} ${y} Q ${x} ${y-2.05} ${x+w+.2} ${y-.35}`);trait(g,sombre(peau,.3),.35,`M ${x-w*.8} ${y+1} q ${w*.8} .6 ${w*1.5} -.1`)};
-  oeil(1.5,-10.9,1.8);oeil(6.2,-10.9,1.25);
-  trait(g,sombre(chev,.28),1.25,'M -.8 -13.1 Q 1.6 -14.7 3.8 -13.3 M 5.2 -13.4 Q 6.4 -14.3 7.8 -13.2');
-  trait(g,sombre(peau,.4),.6,'M 4.7 -11.4 C 4.9 -9.6 6.4 -8.2 6.1 -7.4 C 5.6 -6.8 4.6 -7 4.2 -7.4');rond(g,5.5,-8.3,.7,.5,clair(peau,.45));
-  /* la barbe en mèches et la bouche */
-  const poils=(bp,l)=>piece(g,bp,chev,{dx:1.4,trait:.45,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q .9 .5 .8 1.7`)}}});
+  /* le cou : court, fondu dans les épaules, sans trait en haut */
+  g.fillStyle=sombre(peau,.1);g.fill(forme([[-4,-7],[3.8,-6.4],[3.9,-1],[4.4,2.2],[0,3.2],[-4.4,2],[-4,-1.6]]));
+  g.fillStyle='rgba(90,30,40,.22)';g.fill(forme([[-4,-6],[3.8,-5],[3.6,-2.2],[.4,-.6],[-3.8,-3]]));
+  trait(g,ENCRE,.45,'M -4 -4.6 Q -3.8 -.4 -4.4 1.8 M 3.8 -3.4 Q 3.7 0 4.4 2');
+  /* le visage : ovale doux, joue pleine, petit menton */
+  const visage=forme([[-6.2,-12.6],[-4.6,-18.2],[1,-20.4],[6.4,-18.2],[8.3,-14],[8.1,-11.4],[8.7,-9],[8.2,-5.6],[6.2,-2],[3,-.4],[-.8,-1.2],[-4.2,-4],[-6,-8]]);
+  g.fillStyle=peau;g.fill(visage);
+  g.save();g.clip(visage);
+  {const q=g.createLinearGradient(-6,-4,8,-14);q.addColorStop(0,'rgba(120,45,50,.3)');q.addColorStop(.45,'rgba(120,45,50,0)');q.addColorStop(1,'rgba(255,236,205,.28)');g.fillStyle=q;g.fillRect(-8,-22,19,23)}
+  for(const[x,y,R]of[[6.9,-7.2,2.3],[-.8,-7,2.6]]){const q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,'rgba(235,100,90,.28)');q.addColorStop(1,'rgba(235,100,90,0)');g.fillStyle=q;g.fillRect(x-R,y-R,2*R,2*R)}
+  g.restore();
+  g.strokeStyle=ENCRE;g.lineWidth=.45;g.stroke(visage);
+  /* les yeux : grands et clairs, une paupière fine */
+  const oeil=(x,y,w)=>{const h=w*.82;if(o.cligne){trait(g,sombre(peau,.62),.55,`M ${x-w} ${y} Q ${x} ${y+1} ${x+w} ${y}`);return}
+    const f=new Path2D(`M ${x-w} ${y+.15} C ${x-w*.6} ${y-h} ${x+w*.6} ${y-h} ${x+w} ${y} C ${x+w*.55} ${y+h*.85} ${x-w*.55} ${y+h*.85} ${x-w} ${y+.15} Z`);
+    g.fillStyle='#fffaf5';g.fill(f);g.save();g.clip(f);const ix=x+w*.14,R=Math.min(w*.62,1.15);rond(g,ix,y,R,R*1.08,'#5a3320');rond(g,ix,y+R*.3,R*.7,R*.55,'#9a6034');rond(g,ix,y,R*.52,R*.56,'#180b08');rond(g,ix+R*.34,y-R*.42,R*.3,R*.3,'#fff');rond(g,ix-R*.38,y+R*.4,R*.14,R*.14,'#fff');g.restore();
+    trait(g,'#2a1420',.5,`M ${x-w-.15} ${y+.1} C ${x-w*.6} ${y-h-.15} ${x+w*.6} ${y-h-.15} ${x+w+.15} ${y-.1}`);
+    trait(g,sombre(peau,.24),.25,`M ${x-w*.8} ${y-h-.35} Q ${x} ${y-h-1.15} ${x+w*.8} ${y-h-.35}`)};
+  oeil(1.5,-10.8,1.75);oeil(6.3,-10.8,1.3);
+  trait(g,sombre(chev,.12),.72,'M -.3 -13.6 Q 1.6 -14.7 3.4 -14 M 5.2 -14.1 Q 6.4 -14.7 7.5 -14');
+  /* le nez : une ombre douce, pas un trait noir */
+  g.fillStyle='rgba(150,60,50,.24)';g.fill(forme([[4.3,-10],[4.9,-8.6],[6.1,-7.8],[5.8,-7],[4.4,-7.2],[4,-8.4]]));
+  trait(g,sombre(peau,.34),.42,'M 4.4 -7.4 Q 5.2 -6.7 6.3 -7.3');rond(g,5.5,-8.4,.6,.45,'rgba(255,240,220,.6)');
+  const poils=(bp,l)=>piece(g,bp,chev,{dx:1.4,trait:.3,lis:.2,dedans:()=>{const al=hasard(9);for(let i=0;i<60;i++){const x=-6+al()*14,y=-9+al()*(10+l);trait(g,al()<.4?clair(chev,.24):sombre(chev,.32),.38,`M ${x} ${y} q .9 .5 .8 1.7`)}}});
   const pleine=l=>forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[3,-6.6],[5,-6.2],[7.4,-5.8],[7.8,-4],[6.4,-1+l*.6],[3.2,.6+l],[-.4,-.6+l*.7],[-4,-3.8],[-5.8,-7.4]]);
   if(barbe===1){g.globalAlpha=.4;g.fillStyle=chev;g.fill(pleine(-.6));g.globalAlpha=1}
   if(barbe===2){g.globalAlpha=.75;g.fillStyle=chev;g.fill(forme([[-5,-9],[-3,-6],[0,-3],[4,-1.8],[7,-3.6],[6,-.6],[2.6,.2],[-1.6,-1.6],[-4.6,-5.4]]));g.globalAlpha=1}
@@ -235,12 +245,13 @@ function dessiner(g,perso,o){
   if(barbe===8)piece(g,tube([[-5,-9],[-3.4,-4.6],[.4,-1.2],[4,.2],[6.8,-2.4]],[[1,1],[1.3,1.3],[1.6,1.6],[1.5,1.5],[1,1]]),chev,{trait:.4});
   if(barbe===9)poils(forme([[-5.6,-11],[-2.8,-10.4],[-1.4,-5],[.6,-3.6],[-1.6,-2.4],[-4.8,-5]]),1);
   if(barbe===11){poils(forme([[-5.4,-9.6],[-3,-6.6],[.6,-6],[5,-6.2],[7.6,-5.6],[8,-2],[8.4,6],[5.4,2],[3.6,1],[1.6,3],[-.6,8],[-2,1],[-4.6,-4],[-5.8,-7.4]]),7)}
-  if([3,4,5,7,10,11].includes(barbe))piece(g,forme([[.8,-5],[3,-6.5],[4.8,-5.9],[6.4,-6.4],[7.9,-5],[5,-5.1],[3.2,-4.8]]),sombre(chev,.06),{trait:.35,dx:.6});
+  if([3,4,5,7,10,11].includes(barbe))piece(g,forme([[.8,-5],[3,-6.5],[4.8,-5.9],[6.4,-6.4],[7.9,-5],[5,-5.1],[3.2,-4.8]]),sombre(chev,.06),{trait:.2,dx:.6,lis:0});
   if(barbe===7)trait(g,chev,1.5,'M 1.4 -4.6 q -1.6 .6 -1.6 -1.4 M 7.4 -4.6 q 1.4 .2 1.4 -1.4');
   if(barbe===10)poils(forme([[3.6,-2.4],[5.8,-2.4],[4.8,1.8]]),2);
-  trait(g,'#8a3840',.75,'M 2.9 -3.9 Q 4.8 -3.2 6.6 -4.2');trait(g,'#d88078',.55,'M 3.8 -2.9 q 1.1 .5 2 -.1');
+  trait(g,'#7a2a34',.55,'M 2.7 -4.5 Q 4.7 -3.3 6.8 -4.7');g.fillStyle='rgba(214,110,105,.85)';g.fill(forme([[3.5,-3.8],[4.8,-3.4],[6,-3.95],[4.9,-2.7]]));
+  trait(g,'rgba(120,40,50,.45)',.3,'M 2.5 -4.9 l .4 .7 M 7 -5 l -.3 .6');
   /* l'oreille */
-  piece(g,forme([[-5,-11.6],[-3,-11.8],[-2.4,-9.6],[-3,-7.2],[-4.6,-7],[-5.6,-9]]),peau,{trait:.45,dx:.8,lis:.15,dedans:()=>trait(g,sombre(peau,.4),.45,'M -3.4 -10.8 q -1.6 0 -1.2 1.8 q .9 0 .8 1.2')});
+  {const e=forme([[-5.6,-11.2],[-4,-11.6],[-3.2,-10],[-3.6,-8],[-4.8,-7.4],[-5.8,-9]]);g.fillStyle=peau;g.fill(e);g.strokeStyle='rgba(26,14,44,.75)';g.lineWidth=.35;g.stroke(e);trait(g,sombre(peau,.3),.35,'M -4.1 -10.6 q -1.2 .2 -.8 1.6 q .6 .1 .5 .9')}
   if(perso.boucle)trait(g,'#f0c95a',.75,'M -4.4 -6.8 a 1.2 1.2 0 1 0 .1 0');
   /* les cheveux de devant : mèches, boucles, reflets du couchant */
   if(!rase&&!chap){g.save();g.translate(r*.12,r*.55);
