@@ -1,7 +1,7 @@
 /* La scène de creation.html : le quai au couchant, le docker en grand. lire() donne les choix, bas() la hauteur prise par les commandes. */
 window.Studio=function(cv,lire,bas){
 const g=cv.getContext('2d'),D=Docker,TAU=Math.PI*2;
-let W=0,H=0,K=2,pres=false,z=0,fete=-9,t=0,avant=0,montre=null,cle='',voulu='';
+let W=0,H=0,K=2,fete=-9,t=0,avant=0,montre=null,cle='',voulu='';
 D.charger(['decor','devant']);
 /* les deux guirlandes du décor, pour les faire vivre */
 const ampoules=[];for(const[x0,y0,x1,y1,creux]of[[-10,330,330,46,62],[690,20,1012,286,64]])for(let i=1;i<9;i++){const u=i/9;ampoules.push([x0+(x1-x0)*u,(1-u)*(1-u)*y0+2*u*(1-u)*((y0+y1)/2+creux*2)+u*u*y1+10])}
@@ -11,12 +11,8 @@ function image(ms){
   requestAnimationFrame(image);const dt=Math.min(.05,(ms-avant)/1000||0);avant=ms;t+=dt;if(!taille())return;
   /* on ne change de tête que quand toutes ses pièces sont arrivées */
   const c=lire(),k=JSON.stringify(c);if(k!==voulu){voulu=k;const copie=D.normal(c);D.pret(copie).then(()=>{if(voulu===k)montre=copie})}
-  z+=((pres?1:0)-z)*Math.min(1,dt*6);
-  const sol=H-bas(),haut=(document.getElementById('retour').hidden?64:80),place=Math.max(200,sol-haut);
-  /* en pied : de la coiffe (y 70) aux bottes (y 1340) ; de près : la tête et les épaules */
-  const s1=Math.min(place/1270,(W-20)/720),s2=Math.min((W-116)/480,place/600);
-  const s=s1+(s2-s1)*z,cx=505,cyF=705+(345-705)*z,cyE=(haut+sol)/2+(sol-(haut+sol)/2-635*s1)*(1-z);
-  const X=W/2-cx*s,Y=cyE-cyF*s;
+  /* l'image entière, comme une affiche : rien n'est rogné sur le docker, rien ne le couvre */
+  const sol=H-bas(),s=Math.min(W/1000,sol/1330),X=W/2-500*s,Y=sol-1365*s;
   g.setTransform(K,0,0,K,0,0);g.fillStyle='#101f3c';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';
   const d=D.posee('decor');
   if(d){const sb=Math.max(s,W/1000),ax=W/2-500*sb,ay=Y+1288*s-1288*sb;g.drawImage(d,ax,ay,1000*sb,1375*sb);
@@ -34,9 +30,9 @@ function image(ms){
   /* le titre reste lisible */
   const q=g.createLinearGradient(0,0,0,130);q.addColorStop(0,'rgba(8,14,28,.75)');q.addColorStop(1,'rgba(8,14,28,0)');g.fillStyle=q;g.fillRect(0,0,W,130);
   if(t-fete<.8){const u=(t-fete)/.8;let n=7;const al=()=>(n=(n*16807)%2147483647)/2147483647;g.lineWidth=1.4;g.strokeStyle=`rgba(255,226,170,${1-u})`;
-    for(let i=0;i<22;i++){const an=al()*TAU,r=(230+al()*260)*s*(.45+u*.65),x=W/2+Math.cos(an)*r*.8,y=Y+(520-200*z)*s+Math.sin(an)*r,e=(1-u)*(2.4+al()*4);g.beginPath();g.moveTo(x-e,y);g.lineTo(x+e,y);g.moveTo(x,y-e);g.lineTo(x,y+e);g.stroke()}}
+    for(let i=0;i<22;i++){const an=al()*TAU,r=(230+al()*260)*s*(.45+u*.65),x=W/2+Math.cos(an)*r*.8,y=Y+520*s+Math.sin(an)*r,e=(1-u)*(2.4+al()*4);g.beginPath();g.moveTo(x-e,y);g.lineTo(x+e,y);g.moveTo(x,y-e);g.lineTo(x,y+e);g.stroke()}}
 }
 cv.addEventListener('pointerup',()=>fete=t);
 requestAnimationFrame(image);
-return{cadrer(v){pres=v},fete(){fete=t}};
+return{fete(){fete=t}};
 };
