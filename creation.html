@@ -70,13 +70,12 @@ main:not(.fin) .bas,main.fin #suite,main.fin #rubriques,main.fin #choix,main.fin
   <div class="bas"><button id="modifier" aria-label="Modifier mon perso">← Modifier</button><label><span>Ton nom</span><input id="nom" maxlength="16" placeholder="Écris ici" autocomplete="nickname" enterkeyhint="done"></label><button id="ok">C’est moi</button></div>
  </div>
 </main>
-<script src="perso2-man.js?v=1"></script>
-<script src="perso2.js?v=1"></script>
-<script src="creation2.js?v=2"></script>
+<script src="perso3.js?v=1"></script>
+<script src="creation2.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
-const $=i=>document.getElementById(i),D=Docker;
+const $=i=>document.getElementById(i),D=Marin;
 let choix=D.normal();
 /* en modification : le perso gardé sur le téléphone, tout de suite */
 try{const v=JSON.parse(localStorage.getItem('bd_avatar'));if(location.hash==='#changer'&&v&&v.v2)choix=D.normal(v.v2)}catch(e){}
@@ -84,31 +83,33 @@ const ICO={visage:'<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01
  chapeau:'<path d="M5 15V12a7 7 0 0 1 14 0v3M2.500 17.500c5-2.600 14-2.600 19 0"/>',haut:'<path d="M8.500 4 3.500 7.500l2 4 2-1V20h9v-9.500l2 1 2-4L15.500 4c-.8 1.600-2 2.400-3.500 2.400S9.300 5.600 8.500 4z"/>',
  bas:'<path d="M7 4h10l1.5 16h-4.600L12 10l-1.900 10H5.500z"/>',extras:'<path d="M12 3.500l2.500 5.3 5.8.7-4.300 4 1.100 5.800L12 16.500l-5.100 2.800L8 13.500l-4.300-4 5.800-.7z"/>'};
 const tous=n=>Array.from({length:n},(x,i)=>i);
-/* cadres des vignettes, dans le repère du dessin : [x, y, côté] */
-const C_TETE=[290,80,430],C_BAS_VISAGE=[360,240,300],C_BUSTE=[270,400,470],C_AMI=[110,330,400],C_CORPS=[30,80,1250];
-/* [clé d'onglet, nom, cadrage, rangées : [titre, clé, type, donnée]] */
+/* [clé d'onglet, nom, gros plan du visage, rangées : [titre, clé, type, donnée]] */
 const MENU=[
- ['visage','Visage','tete',[['Forme','vi','vue',C_TETE],['Peau','pe','teinte',D.PEAUX],['Nez','ne','vue',C_BAS_VISAGE],['Yeux','ye','teinte',D.YEUX],['Bouche','bo','vue',C_BAS_VISAGE],['Âge','ag','mot',['Jeune','Marqué']],['Cils','ci','mot',['Sans','Longs']]]],
- ['poils','Poils','tete',[['Coiffure','ch','vue',C_TETE],['Couleur','po','teinte',D.POILS],['Barbe','ba','vue',C_BAS_VISAGE],['Sourcils','so','mot',['Fins','Épais']]]],
- ['chapeau','Chapeau','tete',[['Modèle','cv','vue',C_TETE],['Couleur','cc','teinte',D.CHAPS]]],
- ['haut','Haut','pied',[['Modèle','ha','vue',C_BUSTE],['Couleur','hc','teinte',null],['Attaches','att','mot',['Bretelles','Salopette','Sans']]]],
- ['bas','Bas','pied',[['Pantalon','pa','teinte',D.PANTS],['Bottes','bt','teinte',D.BOTTES]]],
- ['extras','Extras','pied',[['Compagnon','am','vue',C_AMI],['Carrure','ca','mot',['Trapu','Costaud','Élancé','Menu']],['Pipe','pi','mot',['Sans','Avec']],['Tatouage','ta','mot',['Sans','Ancre']]]]];
+ ['visage','Visage',true,[['Peau','pe','teinte',D.PEAUX],['Yeux','ye','teinte',D.YEUX]]],
+ ['poils','Poils',true,[['Coiffure','ch','tete'],['Couleur','po','teinte',D.POILS],['Barbe','ba','tete'],['Sourcils','so','mot',['Fins','Épais']]]],
+ ['chapeau','Chapeau',true,[['Modèle','cv','tete'],['Couleur','cc','teinte',D.CHAPS]]],
+ ['haut','Haut',false,[['Modèle','ha','buste'],['Couleur','hc','teinte',null],['Salopette','att','mot',['Avec','Sans'],[1,2]]]],
+ ['bas','Bas',false,[['Pantalon','pa','teinte',D.PANTS],['Bottes','bt','teinte',D.BOTTES]]],
+ ['extras','Extras',false,[['Pipe','pi','mot',['Sans','Avec']],['Tatouage','ta','mot',['Sans','Ancre']]]]];
 let onglet=0,rubrique=0;
-const STUDIO=Studio($('vue'),()=>choix,()=>$('panneau').offsetHeight-14);
-function vignette(c,[x,y,l]){
-  const cv=document.createElement('canvas');cv.width=cv.height=152;const g=cv.getContext('2d');g.imageSmoothingQuality='high';
-  D.pret(c).then(()=>{g.scale(152/l,152/l);g.translate(-x,-y);D.dessiner(g,c)});return cv;
+const STUDIO=Studio($('vue'),()=>choix,()=>$('panneau').offsetHeight-14,()=>MENU[onglet][2]);
+/* les vignettes se peignent l'une après l'autre pour ne pas bloquer le doigt */
+let file=[],enCours=false;
+function peintre(){const t=file.shift();if(!t){enCours=false;return}if(t.cv.isConnected)t.f();setTimeout(peintre,0)}
+function vignette(c,type){
+  const cv=document.createElement('canvas');cv.width=cv.height=152;
+  file.push({cv,f:()=>{if(type==='tete')D.portrait(cv,c);else{const s=.55,sp=D.creer(c,s,'soir',{seul:true});cv.getContext('2d').drawImage(sp.repos,(150-95)*s,(600-482)*s,190*s,190*s,0,0,152,152)}}});
+  if(!enCours){enCours=true;D.pret().then(()=>setTimeout(peintre,30))}return cv;
 }
 const memoire={};
 /* une rubrique à la fois : un seul rang sous les pastilles */
 function rang(){
   const z=$('choix'),vieux=z.firstChild;if(vieux)memoire[vieux.dataset.cle]=vieux.scrollLeft;z.textContent='';
-  const [titre,cle,type,d]=MENU[onglet][3][rubrique],r=document.createElement('div');r.className='rang';r.dataset.cle=cle;z.appendChild(r);let actif;
-  const liste=tous(D.NB[cle]);
-  liste.forEach(i=>{const b=document.createElement('button'),on=choix[cle]===i;b.className=(type==='mot'?'mot':type==='vue'?'carte':'teinte')+(on?' on':'');b.setAttribute('aria-label',titre+' '+(i+1));b.dataset.v=i;b.dataset.cle=cle;
-    if(type==='mot')b.textContent=d[i];
-    else if(type==='vue'){const c=Object.assign({},choix,{[cle]:i},cle==='ch'?{cv:0}:{},cle==='ba'||cle==='bo'||cle==='ne'?{am:0,pi:0}:{},cle==='vi'?{cv:0,am:0}:cle==='ch'||cle==='cv'||cle==='ha'?{am:0,pi:0}:{});b.appendChild(vignette(c,d))}
+  const [titre,cle,type,d,val]=MENU[onglet][3][rubrique],r=document.createElement('div');r.className='rang';r.dataset.cle=cle;z.appendChild(r);let actif;
+  const liste=val||tous(D.NB[cle]);file=[];
+  liste.forEach((i,n)=>{const b=document.createElement('button'),on=cle==='att'?(i===1)===(choix.att===1):choix[cle]===i;b.className=(type==='mot'?'mot':type==='teinte'?'teinte':'carte')+(on?' on':'');b.setAttribute('aria-label',titre+' '+(n+1));b.dataset.v=i;b.dataset.cle=cle;
+    if(type==='mot')b.textContent=d[n];
+    else if(type==='tete'||type==='buste')b.appendChild(vignette(Object.assign({},choix,{[cle]:i},cle==='ch'?{cv:0}:{}),type));
     else b.style.background=(cle==='hc'?(choix.ha===0?D.RAYURES:D.HAUTS[choix.ha]):d)[i];
     b.onclick=()=>{if(choix[cle]===i)return;choix[cle]=i;STUDIO.fete();rang()};r.appendChild(b);if(on)actif=b});
   r.scrollLeft=memoire[cle]!==undefined?memoire[cle]:actif?actif.offsetLeft-150:0;
@@ -117,7 +118,7 @@ function refaire(){[...$('onglets').children].forEach((b,i)=>b.classList.toggle(
   const z=$('rubriques');z.textContent='';MENU[onglet][3].forEach(([titre],i)=>{const b=document.createElement('button');b.textContent=titre;b.className=i===rubrique?'on':'';b.onclick=()=>{rubrique=i;refaire()};z.appendChild(b)});
   const a=z.children[rubrique];z.scrollLeft=a.offsetLeft-innerWidth/2+a.offsetWidth/2;rang()}
 MENU.forEach(([ico,nom],i)=>{const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24">'+ICO[ico]+'</svg>'+nom;b.onclick=()=>{onglet=i;rubrique=0;refaire()};$('onglets').appendChild(b)});
-$('hasard').onclick=()=>{choix=D.hasard();D.pret(choix).then(()=>{STUDIO.fete();rang()})};
+$('hasard').onclick=()=>{choix=D.hasard();STUDIO.fete();rang()};
 refaire();
 document.fonts.load('500 20px Oswald').catch(()=>{});
 sb.auth.getUser().then(({data})=>{if(!data.user){location.replace('index.html');return}
