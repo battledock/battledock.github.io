@@ -192,7 +192,7 @@ function bas(cam,nuit){const Y=QY+78;G.fillStyle=GR(G,Y,H,'#1a1238','#05040f');G
 /* ================= le joueur ================= */
 let av=null;try{av=JSON.parse(localStorage.getItem('bd_avatar'))}catch(e){}
 const perso=apparence(av&&typeof av==='object'?av:{bas:0,haut:8,peau:2,barbe:3,veste:45,coiffe:16,chapeau:0,cheveux:3,pantalon:0,souliers:0,chaussures:11});
-const S=1.2,[cj,gj]=mk(130,170,3),[ct,gt]=mk(130,170,3);
+const S=1.22,[cj,gj]=mk(130,170,3),[ct,gt]=mk(130,170,3);
 const moi={x:80,v:0,face:1,phase:0,marche:0,course:0,but:null,attente:0};
 function joueur(x,nuit){gj.clearRect(0,0,130,170);gj.save();gj.translate(65,156);
  QuaiPerso.dessiner(gj,perso,{phase:moi.phase,marche:moi.marche,course:moi.course,t,cligne:t%3.6<.13,regard:doux((moi.attente-2)/1)*(1-doux((moi.attente-7)/1))});gj.restore();
@@ -201,7 +201,7 @@ function joueur(x,nuit){gj.clearRect(0,0,130,170);gj.save();gj.translate(65,156)
  G.save();G.translate(x,QY+2);const sx=Math.abs(moi.face)<.16?.16*Math.sign(moi.face||1):moi.face;G.scale(sx*S,S);
  G.drawImage(cj,-65,-156,130,170);
  /* l'heure sur lui : un voile du soir, puis le liseré du soleil et le reflet froid dans le dos */
- lis('#ffc48c',-1,.55);G.drawImage(ct,-65,-156,130,170);lis('#8c96ee',.9,.2);G.globalAlpha=.6;G.drawImage(ct,-65,-156,130,170);G.globalAlpha=1;
+ lis('#ffc48c',-.7,.4);G.globalAlpha=.6;G.drawImage(ct,-65,-156,130,170);G.globalAlpha=1;lis('#8c96ee',.9,.2);G.globalAlpha=.4;G.drawImage(ct,-65,-156,130,170);G.globalAlpha=1;
  gt.save();gt.setTransform(1,0,0,1,0,0);gt.clearRect(0,0,ct.width,ct.height);gt.drawImage(cj,0,0);gt.globalCompositeOperation='source-in';gt.fillStyle='#1c1050';gt.fillRect(0,0,ct.width,ct.height);gt.restore();G.globalAlpha=.1+nuit*.26;G.drawImage(ct,-65,-156,130,170);G.globalAlpha=1;
  G.restore()}
 
