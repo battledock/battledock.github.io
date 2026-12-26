@@ -4,7 +4,6 @@ const cv=document.getElementById('scene'),sortie=cv.getContext('2d');
 let W=390,H=760,K=1,D=2,hz=360,pied=480,larg=0,haut_=0;
 let x=sortie;   /* le pinceau du moment */
 let av=null;try{av=JSON.parse(localStorage.getItem('bd_avatar'))}catch(e){}
-let ap=apparence(av);
 /* l'heure : la même horloge que le reste du jeu (#aube #jour #soir #nuit pour forcer) */
 const HEURES={
  aube:{ciel:['#1b2745','#4d5684','#b77f92','#ffd0a0'],astre:'soleil',ax:.7,ay:52,etoile:.2,lampe:.55,halo:'255,170,110',nuage:'110,70,110',loin:'#7c6c8c',pres:'#453d5c',grue:'#2c2742',brume:'255,200,185',eau:['rgba(60,45,80,.18)','rgba(30,32,62,.6)','rgba(8,10,22,.96)'],eclat:'255,212,160',bois:0,perso:['#2a1e3a',.3],voile:.28},
@@ -28,7 +27,10 @@ function L(a,b,r,rvb,op,ry){let s=halos[rvb];if(!s){s=halos[rvb]=document.create
 
 let fond,cime,cabane,ponton,haute,hg,etoiles=[],nuages=[],fumee=[],sauts=[],filante=null;
 let persoC,persoG,teinteC,teinteG;
-const PW=150,PH=230;
+const PW=200,PH=270;
+let montre=null;
+/* le docker n'apparaît que quand toutes ses pièces sont là */
+function habiller(){const v=av&&av.v2;if(!v){montre=null;return}const c=Docker.normal(v);Docker.pret(c).then(()=>{if(av&&av.v2===v)montre=c})}
 
 function grue(p,h,col,e){const t=hz-h;x.strokeStyle=col;x.lineWidth=3*e;x.beginPath();x.moveTo(p-17*e,hz);x.lineTo(p-6*e,t);x.moveTo(p+17*e,hz);x.lineTo(p+6*e,t);x.moveTo(p-52*e,t);x.lineTo(p+88*e,t);x.stroke();
   x.lineWidth=e;x.beginPath();for(let y=hz;y>t+14*e;y-=16*e){const k=(hz-y)/h,a=17*e-11*e*k,b=17*e-11*e*(k+16*e/h);x.moveTo(p-a,y);x.lineTo(p+b,y-16*e);x.moveTo(p+a,y);x.lineTo(p-b,y-16*e)}
@@ -139,17 +141,18 @@ function guirlande(t){
 }
 
 function joueur(t){
-  const a=W/2+10,py=pied+6,e=2.9,cote=D*K;
-  x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.ellipse(a,py+1,40,8,0,0,7);x.fill();
-  const g=persoG;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,persoC.width,persoC.height);g.setTransform(cote,0,0,cote,0,0);
-  g.save();g.translate(PW/2,PH-12);g.scale(e,e);const el=g.ellipse;g.ellipse=()=>{g.ellipse=el};   /* son ombre de plein jour, on ne la veut pas */
-  Bonhomme.dessiner(g,0,0,{perso:ap,vue:'face',q:0,face:1,phase:0,marche:0,course:0,t,cligne:(t%3.7)<.13,e:1});g.restore();
+  if(!montre)return;
+  const a=W/2+14,py=pied+4,e=Math.min(.19,(pied-118)/1240),cote=D*K;
+  x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.ellipse(a,py+3,66,9,0,0,7);x.fill();
+  const g=persoG;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,persoC.width,persoC.height);g.setTransform(cote,0,0,cote,0,0);g.imageSmoothingQuality='high';
+  g.save();g.translate(PW/2,PH-14);g.scale(e,e);g.translate(-500,-1288);
+  Docker.dessiner(g,montre,{souffle:Math.sin(t*1.9),cligne:(t%3.7)<.13,sans:'sol'});g.restore();
   const teinte=(col,mode)=>{const z=teinteG;z.globalCompositeOperation='source-over';z.clearRect(0,0,teinteC.width,teinteC.height);z.drawImage(persoC,0,0);z.globalCompositeOperation=mode;z.fillStyle=col;z.fillRect(0,0,teinteC.width,teinteC.height);return teinteC};
-  const X=a-PW/2,Y=py-(PH-12);
-  x.drawImage(teinte('#ffbe78','source-in'),X-1.3,Y-.5,PW,PH);
-  x.drawImage(teinte('#9fc8ff','source-in'),X+1.1,Y-.4,PW,PH);
+  const X=a-PW/2,Y=py-(PH-14);
+  x.drawImage(teinte('#ffbe78','source-in'),X-1,Y-.4,PW,PH);
+  x.drawImage(teinte('#9fc8ff','source-in'),X+.9,Y-.3,PW,PH);
   x.drawImage(persoC,X,Y,PW,PH);
-  x.globalAlpha=A.perso[1];x.drawImage(teinte(A.perso[0],'source-in'),X,Y,PW,PH);x.globalAlpha=1   /* la lumière du moment */
+  x.globalAlpha=A.perso[1]*.6;x.drawImage(teinte(A.perso[0],'source-in'),X,Y,PW,PH);x.globalAlpha=1   /* la lumière du moment */
 }
 
 function lucioles(t){if(A.lampe<1)return;for(let i=0;i<9;i++){const a=(i*89+Math.sin(t*.4+i)*26+W)%W,b=pied-20-((t*6+i*53)%150),o=.5+.5*Math.sin(t*2+i*1.9);L(a,b,5,'255,214,150',.55*o)}}
@@ -182,7 +185,8 @@ function taille(){
 /* l'heure tourne pendant qu'on est là */
 setInterval(()=>{const h=quelle();if(h!==heure){heure=h;A=HEURES[h];preparer()}},30000);
 addEventListener('hashchange',()=>{heure=quelle();A=HEURES[heure];preparer()});
-window.Hub={moi(a){av=a;ap=apparence(a)}};
+window.Hub={moi(a){av=a;habiller()}};
+habiller();
 taille();addEventListener('resize',taille);
 requestAnimationFrame(image_);
 
