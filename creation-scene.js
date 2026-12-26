@@ -2,6 +2,7 @@
 window.Studio=function(cv,lire){
 const g=cv.getContext('2d'),TAU=Math.PI*2;
 let W=0,H=0,K=2,fond=null,but='buste',allure=0,sens=1,face=1,fete=-9,phase=0,t=0,avant=0,perso=null,cle='',cam=null,glisse=null;
+const PT=Portrait();let ptCle='',cligneA=2,cligneFin=0,gx=0,gy=0,vx=0,vy=0,regardA=1,doigt=null,sourire=.2,joie=0;
 const hasard=n=>()=>(n=(n*16807)%2147483647)/2147483647;
 const rond=(c,x,y,a,b,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fill()};
 const halo=(c,x,y,r,col)=>{const q=c.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(255,170,120,0)');c.fillStyle=q;c.fillRect(x-r,y-r,2*r,2*r)};
@@ -35,6 +36,8 @@ function viser(){const base=H*.6/128;return{tete:[base*2.15,-99,.52],buste:[base
 function image(ms){
  requestAnimationFrame(image);const dt=Math.min(.05,(ms-avant)/1000||0);avant=ms;t+=dt;if(!taille())return;
  const a=lire(),k=JSON.stringify(a);if(k!==cle){cle=k;perso=a}
+
+ if(but==='portrait'&&!allure){portrait(dt);return}
  const v=viser();if(!cam)cam=v.slice();for(let i=0;i<3;i++)cam[i]+=(v[i]-cam[i])*Math.min(1,dt*6);
  g.setTransform(1,0,0,1,0,0);g.drawImage(fond,0,0);g.setTransform(K,0,0,K,0,0);
  /* la vie du décor : reflets, mouettes, guirlande */
@@ -61,6 +64,27 @@ function image(ms){
  /* les bords s'assombrissent */
  {const q=g.createLinearGradient(0,0,0,H*.22);q.addColorStop(0,'rgba(14,8,36,.55)');q.addColorStop(1,'rgba(14,8,36,0)');g.fillStyle=q;g.fillRect(0,0,W,H*.22)}
 }
+/* le visage de près : peint quand il change, puis vivant (regard, clignements, sourire, souffle) */
+function portrait(dt){
+ const s=Math.min((H-46)/1300,W/880),x=W/2-525*s,y=H-1340*s;
+ g.setTransform(1,0,0,1,0,0);g.drawImage(fond,0,0);g.setTransform(K,0,0,K,0,0);
+ const k=cle+'|'+Math.round(s*K*1000);if(k!==ptCle){ptCle=k;PT.regler(perso,s*K)}
+ g.fillStyle='rgba(18,10,42,.42)';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';halo(g,W*.68,y+520*s,H*.55,'rgba(255,160,100,.3)');
+ for(let i=0;i<14;i++){const u=(i*.618)%1,yy=(((i*.377)-t*.012*(1+i%3))%1+1)%1;halo(g,u*W,yy*H,7+i%4*5,`rgba(255,200,140,${.1+.1*Math.sin(t*1.3+i)})`)}g.globalCompositeOperation='source-over';
+ if(t>cligneA){cligneFin=t+.17;cligneA=t+(Math.random()<.18?.32:2.2+Math.random()*3)}
+ const c=t<cligneFin?Math.sin((cligneFin-t)/.17*Math.PI):0;
+ if(doigt){vx=Math.max(-13,Math.min(13,(doigt[0]-W/2)/W*40));vy=Math.max(-5,Math.min(6,(doigt[1]-(y+525*s))/H*24))}
+ else if(t>regardA){regardA=t+1.2+Math.random()*2.6;const loin=Math.random()<.4;vx=loin?(Math.random()-.5)*18:0;vy=loin?(Math.random()-.5)*5:0}
+ gx+=(vx-gx)*Math.min(1,dt*16);gy+=(vy-gy)*Math.min(1,dt*16);
+ joie=Math.max(0,1-(t-fete)/1.4);const cible=joie>0?.95:.18+Math.max(0,Math.sin(t*.37))*.14;sourire+=(cible-sourire)*Math.min(1,dt*7);
+ g.fillStyle='rgba(10,4,26,.001)';PT.dessiner(g,x,y,s,{t,cligne:Math.min(1,c*1.15),gx,gy,sourire,hausse:Math.sin(Math.max(0,1-(t-fete)/.6)*Math.PI)});
+ {const q=g.createLinearGradient(0,H-80,0,H);q.addColorStop(0,'rgba(22,14,44,0)');q.addColorStop(1,'rgba(22,14,44,.85)');g.fillStyle=q;g.fillRect(0,H-80,W,80);
+  const q2=g.createLinearGradient(0,0,0,H*.2);q2.addColorStop(0,'rgba(14,8,36,.55)');q2.addColorStop(1,'rgba(14,8,36,0)');g.fillStyle=q2;g.fillRect(0,0,W,H*.2)}
+ if(t-fete<.8){const u=(t-fete)/.8,al=hasard(7);g.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const an=al()*TAU,r=(.62+al()*.35)*430*s*(.7+u*.5),px=W/2+Math.cos(an)*r,py=y+520*s+Math.sin(an)*r,l=(1-u)*(3+al()*5);g.strokeStyle=`rgba(255,226,170,${1-u})`;g.lineWidth=1.3;g.beginPath();g.moveTo(px-l,py);g.lineTo(px+l,py);g.moveTo(px,py-l);g.lineTo(px,py+l);g.stroke()}g.globalCompositeOperation='source-over'}
+}
+const ou=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>doigt=ou(e));cv.addEventListener('pointermove',e=>{if(doigt)doigt=ou(e)});
+for(const n of['pointerup','pointercancel','pointerleave'])cv.addEventListener(n,()=>doigt=null);
 /* un glissement du doigt retourne le personnage */
 cv.addEventListener('pointerdown',e=>glisse=e.clientX);
 cv.addEventListener('pointerup',e=>{if(glisse===null)return;const d=e.clientX-glisse;glisse=null;if(Math.abs(d)>30)sens=Math.sign(d);else{fete=t}});

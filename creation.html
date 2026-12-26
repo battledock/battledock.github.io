@@ -30,7 +30,7 @@ button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;touch-
 #onglets button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 7px;border-radius:14px;color:#b9a8d0;font:500 10px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 #onglets svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #onglets button.on{background:rgba(255,201,136,.16);color:#ffd9a8}
-#choix{height:176px;padding-top:6px}
+#choix{height:176px;padding-top:6px;overflow-y:auto;scrollbar-width:none;touch-action:pan-x pan-y}
 .titre{font:300 10px Oswald,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#c9b4de;padding:0 20px 5px}
 .rang{display:flex;gap:9px;overflow-x:auto;padding:0 18px 8px;scrollbar-width:none}
 .rang::-webkit-scrollbar{display:none}
@@ -66,7 +66,8 @@ label span{display:block;font:300 9px Oswald,sans-serif;letter-spacing:.36em;tex
 <script src="personnage.js?v=7"></script>
 <script src="avatars.js?v=6"></script>
 <script src="quai-perso.js?v=7"></script>
-<script src="creation-scene.js?v=1"></script>
+<script src="portrait.js?v=1"></script>
+<script src="creation-scene.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
@@ -81,13 +82,14 @@ const ICO={visage:'<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01
 /* [onglet, cadrage, rangées : [titre, clé, choix, cadrage de la vignette ou rien pour une couleur]] */
 const TETE=[1,-101,2.1],BUSTE=[1,-68,2.05],JAMBES=[1,-33,1.4],PIEDS=[3,-6,2.6];
 const MENU=[
- ['visage','Visage','tete',[['Barbe','barbe',tous(12),TETE],['Peau','peau',tous(P.peau.length)]]],
- ['cheveux','Cheveux','tete',[['Coupe','coiffe',tous(22),[0,-99,1.8]],['Couleur','cheveux',tous(P.cheveux.length)]]],
+ ['visage','Visage','portrait',[['Traits','traits',[0,1],['Anguleux','Doux']],['Barbe','barbe',tous(12),TETE],['Peau','peau',tous(P.peau.length)],['Yeux','yeux',tous(6)]]],
+ ['cheveux','Cheveux','portrait',[['Coupe','coiffe',tous(22),[0,-99,1.8]],['Couleur','cheveux',tous(P.cheveux.length)]]],
  ['haut','Haut','buste',[['Modèle','haut',[...DEBUT.haut,4,9,16,19],BUSTE],['Couleur','veste',DEBUT.veste]]],
  ['bas','Bas','jambes',[['Modèle','bas',DEBUT.bas,JAMBES],['Couleur','pantalon',DEBUT.pantalon]]],
  ['pieds','Pieds','pieds',[['Chaussures','souliers',DEBUT.souliers,PIEDS],['Couleur','chaussures',DEBUT.chaussures]]],
  ['extras','Extras','tete',[['Chapeau','chapeau',tous(13),[1,-103,1.85]],['Boucle d’oreille','boucle',DEBUT.boucle,['Sans','Anneau']]]]];
-let onglet=2;
+P.yeux=['#7a4620','#4a2a14','#8a6a24','#5a7a34','#3a72a8','#6a7a88'];
+let onglet=0;
 const STUDIO=Studio($('vue'),()=>apparence(ap));
 function vignette(cle,i,[cx,cy,E]){
   const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d');
@@ -95,19 +97,23 @@ function vignette(cle,i,[cx,cy,E]){
   g.scale(2,2);g.translate(40-cx*E,40-cy*E);g.scale(E,E);QuaiPerso.dessiner(g,perso,{phase:0,marche:0,course:0,t:1});
   return c;
 }
+/* vignettes du visage : peintes une à une, sans bloquer l'écran */
+const MINI=Portrait();let file=[];
+function mini(cle,i){const c=document.createElement('canvas');c.width=c.height=160;file.push(()=>{const e=.205;MINI.regler(apparence(Object.assign({},ap,{[cle]:i,chapeau:0})),e);MINI.dessiner(c.getContext('2d'),80-515*e,80-(cle==='barbe'?620:470)*e,e,{t:0,cligne:0,gx:0,gy:0,sourire:.25,hausse:0})});if(file.length===1)setTimeout(suite,30);return c}
+function suite(){const f=file.shift();if(f){f();setTimeout(suite,12)}}
 const memoire={};
 function choix(){
-  const z=$('choix');[...z.querySelectorAll('.rang')].forEach(r=>memoire[r.dataset.cle]=r.scrollLeft);z.textContent='';
+  const z=$('choix'),haut=z.scrollTop;[...z.querySelectorAll('.rang')].forEach(r=>memoire[r.dataset.cle]=r.scrollLeft);z.textContent='';file.length=0;
   MENU[onglet][3].forEach(([titre,cle,liste,cadre])=>{
     const h=document.createElement('p');h.className='titre';h.textContent=titre;z.appendChild(h);
     const r=document.createElement('div');r.className='rang';r.dataset.cle=cle;z.appendChild(r);let actif;
     liste.forEach((i,n)=>{const b=document.createElement('button'),on=(apparence(ap)[cle]|0)===i;const mots=cadre&&typeof cadre[0]==='string';b.className=(mots?'mot':cadre?'carte':'teinte')+(on?' on':'');b.setAttribute('aria-label',titre+' '+(n+1));b.dataset.v=i;b.dataset.cle=cle;
-      if(mots)b.textContent=cadre[n];else if(cadre)b.appendChild(vignette(cle,i,cadre));else b.style.background=P[cle][i];
+      if(mots)b.textContent=cadre[n];else if(cadre)b.appendChild(cle==='barbe'||cle==='coiffe'?mini(cle,i):vignette(cle,i,cadre));else b.style.background=P[cle][i];
       b.onclick=()=>{if((apparence(ap)[cle]|0)===i)return;ap[cle]=i;delete ap.modele;STUDIO.fete();choix()};r.appendChild(b);if(on)actif=b});
-    r.scrollLeft=memoire[cle]!==undefined?memoire[cle]:actif?actif.offsetLeft-150:0});
+    r.scrollLeft=memoire[cle]!==undefined?memoire[cle]:actif?actif.offsetLeft-150:0});z.scrollTop=haut;
 }
 function refaire(){[...$('onglets').children].forEach((b,i)=>b.classList.toggle('on',i===onglet));STUDIO.cadrer(MENU[onglet][2]);choix()}
-MENU.forEach(([ico,nom],i)=>{const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24">'+ICO[ico]+'</svg>'+nom;b.onclick=()=>{onglet=i;refaire()};$('onglets').appendChild(b)});
+MENU.forEach(([ico,nom],i)=>{const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24">'+ICO[ico]+'</svg>'+nom;b.onclick=()=>{onglet=i;refaire();$('choix').scrollTop=0};$('onglets').appendChild(b)});
 $('allures').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('allures').children].forEach(x=>x.classList.toggle('on',x===b));STUDIO.allure(+b.dataset.a)};
 $('hasard').onclick=()=>{const h=l=>l[Math.random()*l.length|0];MENU.forEach(m=>m[3].forEach(([,cle,liste])=>ap[cle]=h(liste)));
   if(Math.random()<.6)ap.chapeau=0;if(Math.random()<.5)ap.barbe=0;if(ap.chapeau===4||ap.chapeau===7)ap.chapeau=0;delete ap.modele;STUDIO.fete();choix()};
