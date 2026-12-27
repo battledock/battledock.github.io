@@ -37,9 +37,14 @@ function sauver(vite){jeu.maj=Date.now();if(!uid)return;ecrire('bd_jeu_'+uid,jeu
 const L=r=>{const p=jeu.materiel&&jeu.materiel.p,i=p&&p[r];return Number.isInteger(i)?borne((i+1)/10,0,1):0};
 const risque=n=>n<=4?0:Math.min(.6,(n-4)*.1)*(1-.6*L('moteurs'));
 function commande(){const [id,n]=parmi(CAL?[[53,3],[59,3],[60,3],[54,2],[67,2],[61,2],[62,2],[63,1],[68,1],[69,1],[70,1],[6,1]]:[[0,3],[17,3],[18,2],[10,2],[22,2],[21,2],[19,2],[1,2],[11,2],[2,2],[3,2],[24,2],[31,1],[28,1],[4,1],[5,1],[6,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
+/* au port, les poissons partent à la criée ; l'argent des primes et des trésors va dans la bourse.
+   Au-delà de trente lots, les plus anciens sont vendus au prix de base. */
+function debarquer(s){const lots=(s.p||[]).map(p=>[p[0],p[1],p[2]]),poisson=lots.reduce((a,l)=>a+l[2],0);let direct=Math.max(0,Math.round((s.g||0)-poisson));
+ const stock=(Array.isArray(jeu.criee)?jeu.criee:[]).concat(lots);while(stock.length>30)direct+=stock.shift()[2];
+ jeu.criee=stock;jeu.sous=Math.round((jeu.sous||0)+direct);jeu.sortie=null;return{direct,poisson,n:lots.length,stock:stock.length}}
 function sortie(){let s=jeu.sortie;
- /* une sortie laissée ouverte sur l'autre lieu : sa glacière est encaissée */
- if(s&&(s.lieu||'rade')!==LIEU){jeu.sous=Math.round((jeu.sous||0)+(s.g||0));s=null}
+ /* une sortie laissée ouverte sur l'autre lieu : sa glacière est débarquée */
+ if(s&&(s.lieu||'rade')!==LIEU){debarquer(s);s=null}
  if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,lieu:LIEU,ap:APPATS,g:0,p:[],s:0,n:0,cmd:commande()}}return s}
 
 /* ---------- le bateau : le même qu'au chantier ---------- */
@@ -112,7 +117,7 @@ function hud(){const s=sortie(),r=risque(s.n+1);
  const n=vues();$('bcarnet').textContent='Carnet '+n+'/'+NB_ESPECES;
  const m=$('meteo');m.textContent=r?'Mistral '+Math.round(r*100)+' %':'Mer calme';m.classList.toggle('risque',r>0);
  const c=s.cmd,el=$('cmd');el.hidden=!c;if(c){const ok=c.fait>=c.n;el.textContent=ok?'Commande livrée ✓':'Commande : '+c.n+' '+E[c.id].n.toLowerCase()+(c.n>1&&!/[sx]$/.test(E[c.id].n)?/eau$/.test(E[c.id].n)?'x':'s':'')+' '+c.fait+'/'+c.n+' · +'+c.prime+' €';el.classList.toggle('ok',ok)}
- const b=$('rentrer');b.hidden=!(etat==='vise'&&s.n>0);b.textContent=s.g?'Rentrer au port · encaisser '+euros(s.g):'Rentrer au port'}
+ const b=$('rentrer');b.hidden=!(etat==='vise'&&s.n>0);b.textContent=s.g?'Rentrer au port · débarquer '+euros(s.g):'Rentrer au port'}
 function viser(){etat='vise';vise=ligne=touche=combat=null;tient=false;
  const r=risque(sortie().n+1);
  dire(r?'Le mistral se lève : rentrer avec '+euros(sortie().g)+', ou tenter encore ?':jeu.pris>0?(sortie().s>1?'Série de '+sortie().s+' : la prochaine prise vaut plus. Lance !':'Touche l’eau : vise un poisson et lâche'):'Appuie sur l’eau près d’un poisson, et lâche quand le cercle est petit');hud()}
@@ -235,22 +240,24 @@ function attraper(){const c=combat,p=c.p,e=c.e,s=sortie();combat=null;etat='fin'
  const pese=CarnetPeche.pese(p.id,p.cm);
  const tampons=[nouveau&&'Nouvelle espèce',record&&'Record battu',p.or&&'Doré ×4',qual===1.5?'Combat parfait ×1,5':qual>1?'Beau combat ×1,2':0,serie>1&&p.id!==8&&'Série ×'+serie.toFixed(1).replace('.',','),livre&&'Commande +'+livre+' €'].filter(Boolean).slice(0,4);
  ficher(`<h2>${e.n}${p.or?' doré':''}</h2><div class="rarete r${e.rar}">${p.id===8||p.id===6?'Surprise':RARETES[e.rar]}${nouveau&&p.id!==8&&p.id!==6?' · '+vues()+'/'+NB_ESPECES:''}</div><div class="vitrine ${p.or||e.legende?'or':''}"><canvas data-p="${p.id}"></canvas></div><div class="tampons">${tampons.map(t=>'<b>'+t+'</b>').join('')}</div>
- <div class="lignes"><div><b>${p.cm} cm</b><small>Taille</small></div><div><b>${pese}</b><small>Poids</small></div><div><b class="prix" style="font-size:calc(var(--u)*24)">+${euros(v)}</b><small>Dans la glacière</small></div></div>
+ <div class="lignes"><div><b>${p.cm} cm</b><small>Taille</small></div><div><b>${pese}</b><small>Poids</small></div><div><b class="prix" style="font-size:calc(var(--u)*24)">+${euros(v)}</b><small>Prix de base</small></div></div>
  <p>${e.mot}</p><div class="boutons"><button type="button" class="gros sel" data-a="suite">${s.ap>0?'Encore !':'Rentrer au port'}</button></div>`)}
 const bond=()=>{const g_=$('glac');g_.classList.remove('saute');void g_.offsetWidth;g_.classList.add('saute')};
 
 /* ---------- le mistral, le retour ---------- */
 function mistral(){etat='mistral';vise=null;tempete=.001;SON.vent();vibre([300,100,300]);dire('');hud();
- const s=sortie(),perdu=Math.ceil(s.g/2);setTimeout(()=>{s.g-=perdu;rentrer(perdu)},2300)}
+ const s=sortie();
+ /* la vague abîme la moitié de la valeur : les lots comme les pièces */
+ setTimeout(()=>{const avant=s.g,poisson=s.p.reduce((a,p)=>a+p[2],0),autre=Math.floor(Math.max(0,s.g-poisson)/2);s.p=s.p.map(p=>[p[0],p[1],Math.max(1,Math.floor(p[2]/2))]);s.g=autre+s.p.reduce((a,p)=>a+p[2],0);rentrer(Math.max(0,avant-s.g))},2300)}
 function rentrer(perdu){const s=sortie();etat='retour';vise=ligne=touche=combat=null;
- const g_=Math.round(s.g),n=s.p.filter(p=>p[0]!==8).length,top=s.p.slice().sort((a,b)=>b[2]-a[2])[0];
- jeu.sous=Math.round((jeu.sous||0)+g_);jeu.sortie=null;sauver(true);tempete=0;mouettes=null;dire('');$('rentrer').hidden=true;if(g_)SON.piece();
- ficher(`<h2>${perdu!==undefined?'Le mistral !':'Retour au port'}</h2>${perdu?`<p>Une vague a emporté la moitié de la glacière : <b>−${euros(perdu)}</b></p>`:''}
+ const top=s.p.slice().sort((a,b)=>b[2]-a[2])[0];
+ const d=debarquer(s);sauver(true);tempete=0;mouettes=null;dire('');$('rentrer').hidden=true;if(d.direct||d.n)SON.piece();
+ ficher(`<h2>${perdu!==undefined?'Le mistral !':'Retour au port'}</h2>${perdu?`<p>Une vague a abîmé la glacière : <b>−${euros(perdu)}</b></p>`:''}
  ${top?`<div class="vitrine"><canvas data-p="${top[0]}"></canvas></div><p>Ta plus belle prise : <b>${E[top[0]].n}, ${top[1]} cm</b></p>`:'<p>La glacière est vide. Ça arrive aux meilleurs.</p>'}
- <div class="prix">+${euros(g_)}</div><div class="lignes"><div><b>${n}</b><small>Poisson${n>1?'s':''}</small></div><div><b>${euros(jeu.sous)}</b><small>Ta bourse</small></div></div>
- <div class="boutons"><button type="button" class="gros sel" data-a="encore">Encore une sortie</button><button type="button" class="gros clair" data-a="port">Le port</button></div>`)}
+ <div class="lignes"><div><b>${d.stock}</b><small>Lot${d.stock>1?'s':''} à la criée</small></div>${d.direct?`<div><b>+${euros(d.direct)}</b><small>Primes et trésors</small></div>`:''}<div><b>${euros(jeu.sous)}</b><small>Ta bourse</small></div></div>
+ <div class="boutons">${d.stock?'<button type="button" class="gros sel" data-a="criee" style="flex-basis:100%">Vendre à la criée ›</button>':''}<button type="button" class="gros ${d.stock?'clair':'sel'}" data-a="encore">Encore une sortie</button><button type="button" class="gros clair" data-a="port">Le port</button></div>`)}
 let partir_=false;
-function partir(){if(partir_)return;partir_=true;$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');Promise.race([pousser(),new Promise(o=>setTimeout(o,2500))]).then(()=>location.href='hub.html')}
+function partir(vers='hub.html'){if(partir_)return;partir_=true;$('voile').textContent=vers==='criee.html'?'La criée ouvre…':'Retour au port…';$('voile').classList.remove('ouvert');Promise.race([pousser(),new Promise(o=>setTimeout(o,2500))]).then(()=>location.href=vers)}
 
 /* ---------- les fiches ---------- */
 let ouverte=0,carnetOuvert=false;
@@ -270,11 +277,11 @@ function montrerCarnet(retourHub){if(carnetOuvert||!['vise','quai'].includes(eta
 /* les images des poissons se préparent pendant qu'on vise, pour ne rien saccader au moment de jouer */
 let chauffe=0;setInterval(()=>{if(chauffe<ORDRE.length&&decor&&!carnetOuvert&&etat==='vise'&&!vise)Poissons.image(ORDRE[chauffe++],1.5)},420);
 $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||performance.now()-ouverte<450)return;reveil();const a=b.dataset.a;$('fiche').hidden=true;
- if(a==='suite')apres();else if(a==='encore'){sortie();for(let i=0;i<banc.length;i++)banc[i]=naitre(null,true);viser()}else if(a==='port')partir()});
+ if(a==='suite')apres();else if(a==='encore'){sortie();for(let i=0;i<banc.length;i++)banc[i]=naitre(null,true);viser()}else if(a==='port')partir();else if(a==='criee')partir('criee.html')});
 $('bcarnet').onclick=()=>{reveil();montrerCarnet()};
 $('rentrer').onclick=()=>{if(etat==='vise')rentrer()};
-/* quitter encaisse la glacière : rien n'est perdu */
-$('retour').onclick=()=>{if(etat==='mistral'||!uid&&sb){if(!uid)location.href='hub.html';return}const s=jeu.sortie;if(s&&s.n&&etat!=='retour'){jeu.sous=Math.round((jeu.sous||0)+s.g);jeu.sortie=null;sauver()}partir()};
+/* quitter débarque la glacière : rien n'est perdu */
+$('retour').onclick=()=>{if(etat==='mistral'||!uid&&sb){if(!uid)location.href='hub.html';return}const s=jeu.sortie;if(s&&s.n&&etat!=='retour'){debarquer(s);sauver()}partir()};
 
 /* ---------- le doigt ---------- */
 cv.addEventListener('pointerdown',e=>{reveil();e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}
