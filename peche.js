@@ -1,7 +1,7 @@
 /* la pêche : viser, lancer, ferrer, se battre, puis rentrer avant le mistral. La partie (jeu) est celle du chantier et de la boutique. */
 (function(){
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
-const {E,ORDRE}=Poissons,NB_ESPECES=ORDRE.filter(i=>i!==8).length;
+const {E,ORDRE,SURPRISES,RARETES}=Poissons,NB_ESPECES=ORDRE.length;
 let sb=null;try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98')}catch(e){}
 const DEF={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0},APPATS=10;
 const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -34,7 +34,7 @@ function sauver(vite){jeu.maj=Date.now();if(!uid)return;ecrire('bd_jeu_'+uid,jeu
 /* le matériel équipé : 0 (rien) à 1 (le meilleur) */
 const L=r=>{const p=jeu.materiel&&jeu.materiel.p,i=p&&p[r];return Number.isInteger(i)?borne((i+1)/10,0,1):0};
 const risque=n=>n<=4?0:Math.min(.6,(n-4)*.1)*(1-.6*L('moteurs'));
-function commande(){const [id,n]=parmi([[0,3],[10,2],[1,2],[11,2],[2,2],[3,2],[4,1],[6,1],[5,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
+function commande(){const [id,n]=parmi([[0,3],[17,3],[18,2],[10,2],[22,2],[21,2],[19,2],[1,2],[11,2],[2,2],[3,2],[24,2],[31,1],[28,1],[4,1],[5,1],[6,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
 function sortie(){let s=jeu.sortie;if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,ap:APPATS,g:0,p:[],s:0,n:0,cmd:commande()}}return s}
 
 /* ---------- le bateau : le même qu'au chantier ---------- */
@@ -79,7 +79,7 @@ const profondeur=z=>WL+24+(SOL-WL-24)*hasard(...ZONES[z]);
 const zoneDe=y=>{const q=(y-WL-24)/(SOL-WL-24);return q<.31?'surf':q<.68?'mi':'fond'};
 function tirer(zone,boost=1){
  const leg=jeu.pris>=8&&Math.random()<.012*boost*(zone==='fond'?2.5:0);if(leg)return 9;
- const l=ORDRE.concat(16).filter(i=>E[i].w&&(!zone||E[i].zone===zone));
+ const l=ORDRE.concat(SURPRISES,16).filter(i=>E[i].w&&(!zone||E[i].zone===zone));
  const p=l.map(i=>E[i].w*(E[i].rare||i===13||i===16?boost*(1+2*L('leurres')):1));let n=Math.random()*p.reduce((a,b)=>a+b,0);
  for(let j=0;j<l.length;j++)if((n-=p[j])<0)return l[j];return l[0]}
 const longueur=(id,cm)=>(34+Math.sqrt(cm)*7.4)*sc*(id===8?.8:id===16?.75:1);
@@ -101,11 +101,12 @@ const dire=t=>{const c=$('consigne'),duel=etat==='combat'||etat==='filet';if(c.t
  $('bas').style.bottom=duel?(hauteJauge()+(couche?14:22*U))+'px':'';if(etat==='combat'&&t)efface=setTimeout(()=>c.textContent='',2600)};
 const crier=(txt,col='#fff',x=W/2,y=WL+(SOL-WL)*.2,taille=26,duree=1.1)=>flottants.push({txt,col,x,y,taille,t:0,duree});
 function eclabousse(x,n,force=1){for(let i=0;i<n;i++){const a=hasard(-2.8,-.35),v=hasard(40,190)*force;gouttes.push({x,y:WL,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:hasard(1,2.8)})}}
+const vues=()=>ORDRE.filter(i=>carnet[i]&&carnet[i][0]>0).length;
 function hud(){const s=sortie(),r=risque(s.n+1);
  $('gv').textContent=euros(s.g);$('av').textContent=s.ap;
- const n=Object.keys(carnet).filter(k=>k!=='8'&&E[k]&&carnet[k][0]>0).length;$('bcarnet').textContent='Carnet '+n+'/'+NB_ESPECES;
+ const n=vues();$('bcarnet').textContent='Carnet '+n+'/'+NB_ESPECES;
  const m=$('meteo');m.textContent=r?'Mistral '+Math.round(r*100)+' %':'Mer calme';m.classList.toggle('risque',r>0);
- const c=s.cmd,el=$('cmd');el.hidden=!c;if(c){const ok=c.fait>=c.n;el.textContent=ok?'Commande livrée ✓':'Commande : '+c.n+' '+E[c.id].n.toLowerCase()+(c.n>1&&!/[sx]$/.test(E[c.id].n)?'s':'')+' '+c.fait+'/'+c.n+' · +'+c.prime+' €';el.classList.toggle('ok',ok)}
+ const c=s.cmd,el=$('cmd');el.hidden=!c;if(c){const ok=c.fait>=c.n;el.textContent=ok?'Commande livrée ✓':'Commande : '+c.n+' '+E[c.id].n.toLowerCase()+(c.n>1&&!/[sx]$/.test(E[c.id].n)?/eau$/.test(E[c.id].n)?'x':'s':'')+' '+c.fait+'/'+c.n+' · +'+c.prime+' €';el.classList.toggle('ok',ok)}
  const b=$('rentrer');b.hidden=!(etat==='vise'&&s.n>0);b.textContent=s.g?'Rentrer au port · encaisser '+euros(s.g):'Rentrer au port'}
 function viser(){etat='vise';vise=ligne=touche=combat=null;tient=false;
  const r=risque(sortie().n+1);
@@ -226,10 +227,11 @@ function attraper(){const c=combat,p=c.p,e=c.e,s=sortie();combat=null;etat='fin'
  s.g+=v;s.p.push([p.id,p.cm,v]);
  let livre=0;const k=s.cmd;if(k&&k.id===p.id&&k.fait<k.n){k.fait++;if(k.fait===k.n){livre=k.prime;s.g+=k.prime}}
  sauver(true);hud();bond();SON.gagne(p.or||nouveau||e.rare?2:qual>1?1:0);vibre([40,40,40,40,120]);
- const poids=(Math.pow(p.cm,3)*(p.id===7||p.id===14?.000004:.000013));
+ const forme=e.a.forme,poids=Math.pow(p.cm,3)*(p.id===27?.000002:forme==='anguille'||p.id===14?.000004:forme==='lune'?.000038:.000013);
+ const pese=p.id===8?'0,8 kg':poids<1?Math.max(1,Math.round(poids*1000))+' g':(poids<10?poids.toFixed(1).replace('.',','):Math.round(poids))+' kg';
  const tampons=[nouveau&&'Nouvelle espèce',record&&'Record battu',p.or&&'Doré ×4',qual===1.5?'Combat parfait ×1,5':qual>1?'Beau combat ×1,2':0,serie>1&&p.id!==8&&'Série ×'+serie.toFixed(1).replace('.',','),livre&&'Commande +'+livre+' €'].filter(Boolean).slice(0,4);
- ficher(`<h2>${e.n}${p.or?' doré':''}</h2><div class="vitrine ${p.or||e.legende?'or':''}"><canvas data-p="${p.id}"></canvas></div><div class="tampons">${tampons.map(t=>'<b>'+t+'</b>').join('')}</div>
- <div class="lignes"><div><b>${p.cm} cm</b><small>Taille</small></div><div><b>${p.id===8?'0,8':poids<10?poids.toFixed(1).replace('.',','):Math.round(poids)} kg</b><small>Poids</small></div><div><b class="prix" style="font-size:calc(var(--u)*24)">+${euros(v)}</b><small>Dans la glacière</small></div></div>
+ ficher(`<h2>${e.n}${p.or?' doré':''}</h2><div class="rarete r${e.rar}">${p.id===8||p.id===6?'Surprise':RARETES[e.rar]}${nouveau&&p.id!==8&&p.id!==6?' · '+vues()+'/'+NB_ESPECES:''}</div><div class="vitrine ${p.or||e.legende?'or':''}"><canvas data-p="${p.id}"></canvas></div><div class="tampons">${tampons.map(t=>'<b>'+t+'</b>').join('')}</div>
+ <div class="lignes"><div><b>${p.cm} cm</b><small>Taille</small></div><div><b>${pese}</b><small>Poids</small></div><div><b class="prix" style="font-size:calc(var(--u)*24)">+${euros(v)}</b><small>Dans la glacière</small></div></div>
  <p>${e.mot}</p><div class="boutons"><button type="button" class="gros sel" data-a="suite">${s.ap>0?'Encore !':'Rentrer au port'}</button></div>`)}
 const bond=()=>{const g_=$('glac');g_.classList.remove('saute');void g_.offsetWidth;g_.classList.add('saute')};
 
@@ -249,11 +251,22 @@ function partir(){if(partir_)return;partir_=true;$('voile').textContent='Retour 
 /* ---------- les fiches ---------- */
 let ouverte=0,carnetOuvert=false;
 function ficher(html,grand){const f=$('fiche');f.innerHTML=`<div class="boite ${grand?'grand':''}">${html}</div>`;f.hidden=false;ouverte=performance.now();
- for(const c of f.querySelectorAll('canvas[data-p]')){const id=+c.dataset.p,petit=c.dataset.petit,im=Poissons.image(id,petit?1:2,c.dataset.ombre?'ombre':false);
-  c.width=petit?260:560;c.height=petit?150:250;const q=c.getContext('2d'),a=E[id].a,l=id===8||id===16?.62:a.epee?.9:1,w=c.width*(petit?1.08:.92)*l,h=w*200/280;q.drawImage(im,(c.width-w)/2+(a.epee?-w*.06:0),(c.height-h)/2,w,h)}}
+ const l=[...f.querySelectorAll('canvas[data-p]')],tour=++serieV,suite=i=>{if(tour!==serieV)return;for(const t=performance.now();i<l.length&&performance.now()-t<24;i++)vignette(l[i]);if(i<l.length)setTimeout(()=>suite(i),16)};suite(0)}
+let serieV=0;
+const cadres=new Map();
+/* la partie de l'image vraiment peinte */
+function cadre(id){let r=cadres.get(id);if(r)return r;const im=Poissons.image(id,1),d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let x0=280,y0=200,x1=0,y1=0;
+ for(let y=0;y<200;y+=2)for(let x=0;x<280;x+=2)if(d[(y*280+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ r=[Math.max(0,x0-3),Math.max(0,y0-3),Math.min(280,x1+5),Math.min(200,y1+5)];cadres.set(id,r);return r}
+function vignette(c){const id=+c.dataset.p,petit=c.dataset.petit,k=petit?1:2,im=Poissons.image(id,k,c.dataset.ombre?'ombre':false),[x0,y0,x1,y1]=cadre(id);
+ c.width=petit?260:560;c.height=petit?150:270;const q=c.getContext('2d'),z=Math.min(c.width/(x1-x0),c.height/(y1-y0),c.width/180),w=(x1-x0)*z,h=(y1-y0)*z;
+ q.drawImage(im,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(c.width-w)/2,(c.height-h)/2,w,h)}
+const caseCarnet=i=>{const a=carnet[i],vu=a&&a[0];return`<div class="case r${E[i].rar} ${vu?'':'non'}"><canvas data-p="${i}" data-petit="1" ${vu?'':'data-ombre="1"'} width="260" height="150"></canvas><b>${vu?E[i].n.split(',')[0]:'???'}</b><small>${vu?'Record '+a[1]+' cm · ×'+a[0]:{surf:'En surface',mi:'Entre deux eaux',fond:'Au fond'}[E[i].zone]}</small><i>${RARETES[E[i].rar]}</i></div>`};
 function montrerCarnet(){if(carnetOuvert||!['vise','quai'].includes(etat))return;carnetOuvert=true;
- const n=ORDRE.filter(i=>i!==8&&carnet[i]&&carnet[i][0]).length;
- ficher(`<h2>Mon carnet ${n}/${NB_ESPECES}</h2><div class="grille">${ORDRE.map(i=>{const a=carnet[i],vu=a&&a[0];return`<div class="case ${vu?'':'non'}"><canvas data-p="${i}" data-petit="1" ${vu?'':'data-ombre="1"'}></canvas><b>${vu?E[i].n.split(',')[0]:'???'}</b><small>${vu?'Record '+a[1]+' cm · ×'+a[0]:{surf:'En surface',mi:'Entre deux eaux',fond:'Au fond'}[E[i].zone]}</small></div>`}).join('')}</div><div class="boutons"><button type="button" class="gros sel" data-a="ferme">Fermer</button></div>`,true)}
+ const sur=SURPRISES.filter(i=>carnet[i]&&carnet[i][0]);
+ ficher(`<h2>Mon carnet ${vues()}/${NB_ESPECES}</h2><div class="defile"><div class="grille">${ORDRE.map(caseCarnet).join('')}</div>${sur.length?'<h3>Les surprises</h3><div class="grille">'+sur.map(caseCarnet).join('')+'</div>':''}</div><div class="boutons"><button type="button" class="gros sel" data-a="ferme">Fermer</button></div>`,true)}
+/* les images des poissons se préparent pendant qu'on vise, pour ne rien saccader au moment de jouer */
+let chauffe=0;setInterval(()=>{if(chauffe<ORDRE.length&&decor&&!carnetOuvert&&etat==='vise'&&!vise)Poissons.image(ORDRE[chauffe++],1.5)},420);
 $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||performance.now()-ouverte<450)return;reveil();const a=b.dataset.a;$('fiche').hidden=true;
  if(a==='suite')apres();else if(a==='encore'){sortie();for(let i=0;i<banc.length;i++)banc[i]=naitre(null,true);viser()}else if(a==='port')partir();else if(a==='ferme'){carnetOuvert=false;hud()}});
 $('bcarnet').onclick=()=>{reveil();montrerCarnet()};
@@ -348,10 +361,9 @@ function dessiner(){
   else if(etat==='lancer'){const q=Math.min(1,ligne.t/.45),x=mix(bout[0],ligne.cx,q),yy=mix(bout[1],WL,q)-Math.sin(q*Math.PI)*70*bs;if(q<1){trait([bout,[mix(bout[0],x,.5),mix(bout[1],yy,.5)-12],[x,yy]],'#fff',1,.9);hamecon(x,yy)}else trait([bout,[e,WL]],'#fff',1,.9)}
   else{const mou=combat?Math.max(0,.4-combat.T)*60:14;g.strokeStyle=combat&&combat.T>.9?'#ff9a80':'rgba(255,255,255,.95)';g.lineWidth=1.1;g.beginPath();g.moveTo(...bout);g.quadraticCurveTo((bout[0]+e)/2+mou,(bout[1]+WL)/2+mou,e,WL+2);g.stroke()}}
  eau();
- /* les rais de lumière qui passent */
- g.save();g.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=((i*.29+.08)*W+Math.sin(temps*.4+i*2)*24),w=14+i*9;g.fillStyle=lg(0,WL,0,SOL,`rgba(120,220,240,${.1+.05*Math.sin(temps*.9+i)})`,'rgba(120,220,240,0)');g.beginPath();g.moveTo(x,WL);g.lineTo(x+w,WL);g.lineTo(x+w-(SOL-WL)*.34,SOL);g.lineTo(x-w-(SOL-WL)*.34,SOL);g.fill()}g.restore();
+ Decor.lumiere(g,decor.vivant,temps);
  poissons();
- for(const a of decor.herbes)Decor.herbe(g,a,temps);
+ Decor.vie(g,decor.vivant,temps);
  /* la ligne sous l'eau, l'hameçon */
  if(combat&&combat.y>=WL){const c=combat,u=c.p.long/214*90,m=[c.x+c.sens*Math.cos(c.ang)*u,c.y+Math.sin(c.ang)*u];trait([[e,WL+2],m],combat.T>.9?'#ff9a80':'#eafcff',1.2,.9)}
  else if(ligne&&!combat&&(etat==='attente'||etat==='lancer'&&ligne.t>.45)){const y=ligne.y+(ligne.coup||0)*9*sc;trait([[e,WL+2],[ligne.x,y-9]],'#eafcff',1,.85);if(!(touche&&touche.phase==='mord'))hamecon(ligne.x,y)}
