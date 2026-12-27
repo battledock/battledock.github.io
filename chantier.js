@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i);
 const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
 /* ---------- le catalogue ---------- */
-const TEINTES={ecume:['Écume','#f1ede2'],marine:['Marine','#22385a'],brique:['Brique','#a83a2c'],pinede:['Pinède','#3c7a55'],safran:['Safran','#e0b040'],azur:['Azur','#2e7f9e'],corail:['Corail','#d9694c'],lavande:['Lavande','#7a6a9a'],encre:['Encre','#23242c'],or:['Or','#d9a84a']};
+const TEINTES={nacre:['Nacre','#e6dcf2'],carbone:['Carbone','#2b2f36'],orfin:['Or fin','#e8b73c'],ecume:['Écume','#f1ede2'],marine:['Marine','#22385a'],brique:['Brique','#a83a2c'],pinede:['Pinède','#3c7a55'],safran:['Safran','#e0b040'],azur:['Azur','#2e7f9e'],corail:['Corail','#d9694c'],lavande:['Lavande','#7a6a9a'],encre:['Encre','#23242c'],or:['Or','#d9a84a']};
 const couleurs=(ids,prix,portee)=>ids.map(i=>[i,TEINTES[i][0],i===portee?0:prix]);
 const C={
  coque:couleurs(['ecume','marine','brique','pinede','safran','azur','corail','lavande','encre'],90,'ecume'),
@@ -14,7 +14,7 @@ const C={
  frise:[['aucune','Aucune',0],['double','Filets',50],['vagues','Vagues',80],['damier','Damier',90],['pointes','Pointes',90]],
  dorure:[['aucune','Aucune',0],['volutes','Volutes',150],['lauriers','Lauriers',150],['cordage','Cordage',100]],
  motif:[['uni','Unie',0],['bandes','Bandes',80],['pointe','Pointe',80],['raies','Rayée',120],['damier','Damier',150]],
- toile:[['ecrue','Écrue',0,'#f2e8d0'],['blanche','Blanche',40,'#fbfaf5'],['tannee','Tannée',150,'#a0442e'],['nuit','Nuit',120,'#2c3f62'],['ocre','Ocre',120,'#d9a24a']],
+ toile:[['pirate','Pirate',2500,'#2a2a30'],['soie','Soie rouge',6000,'#b23a52'],['doree','Voile d’or',16000,'#e3b84e'],['ecrue','Écrue',0,'#f2e8d0'],['blanche','Blanche',40,'#fbfaf5'],['tannee','Tannée',150,'#a0442e'],['nuit','Nuit',120,'#2c3f62'],['ocre','Ocre',120,'#d9a24a']],
  teinte:couleurs(['azur','brique','marine','pinede','safran','encre','ecume','corail'],30,'azur'),
  embleme:[['aucun','Aucun',0],['ancre','Ancre',60],['soleil','Soleil',80],['etoile','Étoile',60],['sardine','Sardine',80],['poulpe','Poulpe',100]],
  marque:[['aucune','Aucune',0],['etoile','Étoile',50],['ancre','Ancre',50],['soleil','Soleil',70],['sardine','Sardine',70],['oeil','Œil',90],['poulpe','Poulpe',90]],
@@ -23,15 +23,24 @@ const C={
  pont:[['lanterne','Lanterne',70],['bouees','Bouées',40],['filet','Filet',50],['caisses','Caisses',60],['casiers','Casiers',80],['rames','Rames',50]],
  fanion:[['flamme','Flamme',0],['carre','Carré',30],['fourche','Fourche',40],['aucun','Aucun',0]],
  fanionC:couleurs(['brique','safran','marine','azur','pinede','ecume','encre','corail'],20,'brique')};
+/* plus rien n'est donné : les finitions coûtent sept fois plus, et il y a du très haut de gamme */
+for(const k in C)for(const x of C[k])x[2]=Math.round(x[2]*7/50)*50;
+C.toile.sort((x,y)=>x[2]-y[2]);for(const [i,p] of [['pirate',2500],['soie',6000],['doree',16000]])C.toile.find(x=>x[0]===i)[2]=p;
+C.coque.push(['nacre','Nacre',9000],['carbone','Carbone',18000],['orfin','Or fin',60000]);
+/* l'atelier : du vrai équipement, visible à bord et utile en mer */
+C.eqP=[['portecannes','Tangons',3500,'Ça mord 25 % plus vite'],['appats','Appâts',6000,'+3 appâts par sortie'],['lamparo','Lamparo',14000,'Les poissons rares sortent de l’ombre et viennent plus'],['vivier','Vivier',32000,'+15 % sur la valeur de chaque prise'],['treuil','Treuil',55000,'Tu ramènes 30 % plus vite']];
+C.eqM=[['froide','Frigo',5000,'Le mistral n’abîme plus qu’un quart de la glacière'],['moteur','Moteur',22000,'Mistral 25 % moins fréquent'],['cabine','Cabine',75000,'Mistral 40 % moins fréquent']];
+C.eqX=[['guirlande','Guirlande',9000,'Pour frimer au port'],['canon','Canon',45000,'Pour saluer. À blanc.'],['sirene','Sirène',120000,'Poissons dorés deux fois plus fréquents'],['dauphin','Dauphin',300000,'Il rabat le poisson : il se fatigue 25 % plus vite']];
+const equipement=cat=>cat.startsWith('eq'),multi=cat=>cat==='pont'||equipement(cat),liste=cat=>cat==='pont'?'pont':'equip';
 const ONGLETS=[
+ ['atelier','Atelier',[['eqP','Pêche'],['eqM','Mer'],['eqX','Prestige']],'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.500 2.500 0 0 1-4-4l9-9zM4 5l5 5M3 7l3-3 4 2-2 4z"/>'],
  ['coque','Coque',[['coque','Bordé'],['bande','Bande'],['carene','Carène'],['dedans','Intérieur']],'<path d="M3 13c6 2 12 2 18-1-1 5-4 8-8 8h-3c-4 0-6-3-7-7zM4 13l16-1"/>'],
  ['decor','Décor',[['liston','Liston'],['frise','Frise'],['dorure','Dorures']],'<path d="M3 9q3-4 6 0t6 0 6 0M3 16q3-4 6 0t6 0 6 0"/>'],
  ['voile','Voile',[['motif','Motif'],['toile','Toile'],['teinte','Couleur'],['embleme','Emblème']],'<path d="M12 3v18M12 4 4 17h8M14 7l6 10h-6M5 21h14"/>'],
- ['proue','Proue',[['marque','Marque'],['marqueC','Couleur']],'<path d="M12 3l2.600 5.600 6 .7-4.500 4.100 1.200 6-5.300-3-5.300 3 1.200-6L3.400 9.300l6-.7z"/>'],
- ['nom','Nom',[['nom','Nom'],['nomC','Couleur']],'<path d="M5 6h14M12 6v13M9 19h6"/>'],
+ ['nom','Nom',[['nom','Nom'],['nomC','Lettres'],['marque','Marque'],['marqueC','Teinte']],'<path d="M5 6h14M12 6v13M9 19h6"/>'],
  ['pont','Pont',[['pont','À bord']],'<path d="M4 10h16v10H4zM4 15h16M12 10v10M7 10l2-5h6l2 5"/>'],
  ['fanion','Fanion',[['fanion','Forme'],['fanionC','Couleur']],'<path d="M6 21V4M6 5h13l-4 4 4 4H6"/>']];
-const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],fanion:'flamme',fanionC:'brique'};
+const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],equip:[],fanion:'flamme',fanionC:'brique'};
 const DEF={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0};
 
 /* ---------- la partie ---------- */
@@ -40,8 +49,9 @@ const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const article=(cat,id)=>C[cat].find(x=>x[0]===id);
 const propre=t=>String(t||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').toUpperCase().slice(0,14);
 function normer(){const b=jeu.bateau||{};c=Object.assign({},BASE,b.c);a=Array.isArray(b.a)?b.a.slice():[];
- for(const k in C)if(k!=='pont'&&!article(k,c[k]))c[k]=BASE[k];
- c.pont=(Array.isArray(c.pont)?c.pont:[]).filter(i=>article('pont',i));c.nom=propre(c.nom).trim()||BASE.nom}
+ for(const k in C)if(!multi(k)&&!article(k,c[k]))c[k]=BASE[k];
+ c.pont=(Array.isArray(c.pont)?c.pont:[]).filter(i=>article('pont',i));
+ c.equip=(Array.isArray(c.equip)?c.equip:[]).filter(i=>['eqP','eqM','eqX'].some(k=>article(k,i)&&a.includes(k+':'+i)));c.nom=propre(c.nom).trim()||BASE.nom}
 normer();
 const possede=(cat,id)=>article(cat,id)[2]===0||a.includes(cat+':'+id);
 /* la partie la plus récente entre le téléphone et le compte */
@@ -51,9 +61,9 @@ function sauver(){jeu.bateau=Object.assign({},jeu.bateau,{c:c,a:a});jeu.maj=Date
  const copie=JSON.parse(JSON.stringify(jeu));envoi=envoi.then(()=>sb.auth.updateUser({data:{jeu:copie}})).catch(()=>{})}
 
 /* ---------- ce qu'on voit : la partie, plus l'essai en cours ---------- */
-function choix(){const v=Object.assign({},c,{pont:c.pont.slice()});if(essai){if(essai.cat==='pont')v.pont.push(essai.id);else v[essai.cat]=essai.id}return v}
+function choix(){const v=Object.assign({},c,{pont:c.pont.slice(),equip:c.equip.slice()});if(essai){if(multi(essai.cat))v[liste(essai.cat)].push(essai.id);else v[essai.cat]=essai.id}return v}
 function rendu(){const v=choix(),h=(k,i)=>TEINTES[i][1];
- return{coque:h(0,v.coque),bande:h(0,v.bande),carene:h(0,v.carene),dedans:h(0,v.dedans),liston:h(0,v.liston),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:article('toile',v.toile)[3],teinte:h(0,v.teinte),embleme:v.embleme,marque:v.marque,marqueC:h(0,v.marqueC),nom:v.nom,nomC:h(0,v.nomC),pont:v.pont,fanion:v.fanion,fanionC:h(0,v.fanionC),ferlee:ONGLETS[onglet][0]!=='voile',repare:v.frise==='aucune'&&!['voile','decor'].includes(ONGLETS[onglet][0])}}
+ return{coque:h(0,v.coque),bande:h(0,v.bande),carene:h(0,v.carene),dedans:h(0,v.dedans),liston:h(0,v.liston),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:article('toile',v.toile)[3],teinte:h(0,v.teinte),embleme:v.embleme,marque:v.marque,marqueC:h(0,v.marqueC),nom:v.nom,nomC:h(0,v.nomC),pont:v.pont,equip:v.equip,fanion:v.fanion,fanionC:h(0,v.fanionC),ferlee:ONGLETS[onglet][0]!=='voile',repare:v.frise==='aucune'&&!['voile','decor'].includes(ONGLETS[onglet][0])}}
 
 /* ---------- le décor ---------- */
 const cv=$('c'),g=cv.getContext('2d'),couche=matchMedia('(orientation:landscape) and (max-height:600px)');
@@ -73,9 +83,9 @@ function disposer(){
 }
 function barque(){O=rendu();Quai.bateau(O);placer()}
 /* le bouton d'achat : sous le bateau debout, au-dessus du menu couché */
-function placer(){const b=$('acheter');if(b.hidden)return;const nav=$('nav').getBoundingClientRect();
+function placer(){const b=$('acheter'),f=$('effet');if(b.hidden)return;const nav=$('nav').getBoundingClientRect();
  b.style.left=(couche.matches?nav.left+nav.width/2:innerWidth/2)+'px';
- b.style.top=Math.max(4,(couche.matches?$('onglets').getBoundingClientRect().top:nav.top)-b.offsetHeight-8)+'px'}
+ b.style.top=Math.max(4,(couche.matches?$('onglets').getBoundingClientRect().top:nav.top)-b.offsetHeight-8)+'px';f.style.left=b.style.left;f.style.top=Math.max(2,parseFloat(b.style.top)-f.offsetHeight-6)+'px'}
 /* trente images par seconde suffisent au port : le téléphone chauffe moitié moins */
 let vue=0;
 function image(ms){requestAnimationFrame(image);if(!prete||ms-vue<30)return;vue=ms;const s=ms/1000,kb=Scene.kb;
@@ -103,6 +113,7 @@ function icone(cat,id,v){const h=i=>TEINTES[i][1];
  if(cat==='embleme')return vig('embleme',id,h(v.teinte));
  if(cat==='marque')return vig('embleme',id,h(v.marqueC));
  if(cat==='pont')return vig('pont',id,'');
+ if(equipement(cat))return vig('equip',id,'');
  if(cat==='fanion')return vig('fanion',id,h(v.fanionC));
  return`<s style="background:${h(id)}"></s>`}
 const euros=n=>Math.round(n).toLocaleString('fr-FR')+' €';
@@ -117,11 +128,12 @@ function menu(garder){
   i.onchange=()=>{c.nom=propre(i.value).trim()||BASE.nom;i.value=c.nom;barque();sauver();annoncer('Nom peint sur la coque')};
   i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
  }else{
-  boite.innerHTML=`<div class="rang ${C[cat].length>5?'plus':''}">`+C[cat].map(([id,n,p])=>{const porte=cat==='pont'?v.pont.includes(id):v[cat]===id,a_=possede(cat,id),
-   mot=p===0?(porte?'Choisi':'Gratuit'):a_?(porte?(cat==='pont'?'À bord':'Choisi'):'À toi'):euros(p);
+  boite.innerHTML=`<div class="rang ${C[cat].length>5?'plus':''}">`+C[cat].map(([id,n,p])=>{const porte=multi(cat)?v[liste(cat)].includes(id):v[cat]===id,a_=possede(cat,id),
+   mot=p===0?(porte?'Choisi':'Gratuit'):a_?(porte?(multi(cat)?'À bord':'Choisi'):'À toi'):euros(p);
    return`<button type="button" class="t carte ${porte?'sel':''}" data-id="${id}"><i>${icone(cat,id,v)}</i><b>${n}</b><small>${mot}</small></button>`}).join('')+'</div>';
   boite.firstChild.scrollLeft=pos;
   if(!garder){const s=boite.querySelector('.sel');if(s)boite.firstChild.scrollLeft=Math.max(0,s.offsetLeft-boite.firstChild.offsetLeft-s.offsetWidth*2)}}
+ const f=$('effet');f.hidden=!(essai&&equipement(essai.cat));if(!f.hidden)f.textContent=article(essai.cat,essai.id)[3];
  const b=$('acheter');b.hidden=!essai;
  if(essai){const p=article(essai.cat,essai.id)[2],assez=jeu.sous>=p;b.disabled=!uid||!assez;b.textContent=assez?'Acheter · '+euros(p):'Il te manque '+euros(p-jeu.sous);placer()}
 }
@@ -131,8 +143,9 @@ $('onglets').addEventListener('click',e=>{const b=e.target.closest('[data-o]');i
 $('sousmenu').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;sous[onglet]=+b.dataset.s;changer()});
 $('choix').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;
  const cat=ONGLETS[onglet][2][sous[onglet]][0],id=b.dataset.id;
- if(cat==='pont'){if(c.pont.includes(id)){c.pont=c.pont.filter(x=>x!==id);essai=null;sauver()}
-   else if(possede(cat,id)){c.pont=c.pont.concat(id);essai=null;sauver()}
+ if(multi(cat)){const l=liste(cat),eff=equipement(cat)?article(cat,id)[3]:'';
+   if(c[l].includes(id)){c[l]=c[l].filter(x=>x!==id);essai=null;sauver();if(eff)annoncer('Démonté')}
+   else if(possede(cat,id)){c[l]=c[l].concat(id);essai=null;sauver();if(eff)annoncer(eff)}
    else essai=essai&&essai.id===id?null:{cat,id}}
  else if(possede(cat,id)){essai=null;if(c[cat]!==id){c[cat]=id;sauver()}}
  else essai={cat,id};
@@ -141,7 +154,7 @@ let dernier=0;
 $('acheter').onclick=()=>{
  if(!essai||!uid||Date.now()-dernier<600)return;dernier=Date.now();const {cat,id}=essai;reprendre(jeu);
  const p=article(cat,id)[2];if(possede(cat,id)||jeu.sous<p){essai=null;barque();return menu(true)}
- jeu.sous-=p;a.push(cat+':'+id);if(cat==='pont'){if(!c.pont.includes(id))c.pont.push(id)}else c[cat]=id;
+ jeu.sous-=p;a.push(cat+':'+id);if(multi(cat)){const l=liste(cat);if(!c[l].includes(id))c[l].push(id)}else c[cat]=id;
  essai=null;sauver();barque();menu(true);annoncer(article(cat,id)[1]+' : c’est à toi');if(navigator.vibrate)navigator.vibrate(25)};
 $('retour').onclick=e=>{e.preventDefault();$('voile').classList.remove('ouvert');Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>setTimeout(()=>location.href='hub.html',250))};
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

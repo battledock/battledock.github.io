@@ -6,20 +6,21 @@ let g=c.getContext('2d');
 let sb=null;try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98')}catch(e){}
 
 /* ---------- la barque de chaque joueur : mêmes couleurs qu'au chantier ---------- */
-const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a'};
-const TOILES={ecrue:'#f2e8d0',blanche:'#fbfaf5',tannee:'#a0442e',nuit:'#2c3f62',ocre:'#d9a24a'};
-const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],fanion:'flamme',fanionC:'brique'};
+const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a',nacre:'#e6dcf2',carbone:'#2b2f36',orfin:'#e8b73c'};
+const TOILES={pirate:'#2a2a30',soie:'#b23a52',doree:'#e3b84e',ecrue:'#f2e8d0',blanche:'#fbfaf5',tannee:'#a0442e',nuit:'#2c3f62',ocre:'#d9a24a'};
+const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],equip:[],fanion:'flamme',fanionC:'brique'};
 const FORMES={frise:['aucune','double','vagues','damier','pointes'],dorure:['aucune','volutes','lauriers','cordage'],motif:['uni','bandes','pointe','raies','damier'],embleme:['aucun','ancre','soleil','etoile','sardine','poulpe'],marque:['aucune','etoile','ancre','soleil','sardine','oeil','poulpe'],fanion:['flamme','carre','fourche','aucun']};
 const PONT=['lanterne','bouees','filet','caisses','casiers','rames'];
+const EQUIP=['portecannes','appats','lamparo','vivier','treuil','froide','moteur','cabine','guirlande','canon','sirene','dauphin'];
 /* ce que le joueur a enregistré n'est pas sûr : chaque valeur inconnue retombe sur celle de départ */
 function rendu(b){const v=Object.assign({},BASE,b&&typeof b==='object'?b:{}),h=k=>TEINTES.hasOwnProperty(v[k])?TEINTES[v[k]]:TEINTES[BASE[k]],f=k=>FORMES[k].includes(v[k])?v[k]:BASE[k];
  return{coque:h('coque'),bande:h('bande'),carene:h('carene'),dedans:h('dedans'),liston:h('liston'),frise:f('frise'),dorure:f('dorure'),motif:f('motif'),
   toile:TOILES.hasOwnProperty(v.toile)?TOILES[v.toile]:TOILES.ecrue,teinte:h('teinte'),embleme:f('embleme'),marque:f('marque'),marqueC:h('marqueC'),
-  nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:(Array.isArray(v.pont)?v.pont:[]).filter(i=>PONT.includes(i)),fanion:f('fanion'),fanionC:h('fanionC'),ferlee:false,repare:false}}
+  nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:(Array.isArray(v.pont)?v.pont:[]).filter(i=>PONT.includes(i)),fanion:f('fanion'),fanionC:h('fanionC'),equip:(Array.isArray(v.equip)?v.equip:[]).filter(i=>EQUIP.includes(i)),mer:true,ferlee:false,repare:false}}
 const coques=new Map();
 function coque(j){const o=rendu(j.bateau),cle=JSON.stringify(o);let b=coques.get(cle);if(!b){Quai.ox=0;Quai.k=2;Quai.bateau(o);coques.set(cle,b=Quai.barque)}return b}
 /* x au centre, eau à la ligne de flottaison */
-function barque(j,x,eau,larg){const k=larg/353,q=2;g.drawImage(coque(j),17*q,50*q,353*q,314*q,x-larg/2,eau-314*k,larg,314*k)}
+function barque(j,x,eau,larg){const k=larg/353,q=2;g.drawImage(coque(j),0,50*q,430*q,314*q,x-larg/2-21*k,eau-314*k,430*k,314*k)}
 
 /* ---------- le pinceau ---------- */
 let W=0,H=0,D=1,graine=7,couche=false;
