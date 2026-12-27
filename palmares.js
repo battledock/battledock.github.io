@@ -16,11 +16,11 @@ const EQUIP=['portecannes','appats','lamparo','vivier','treuil','froide','moteur
 function rendu(b){const v=Object.assign({},BASE,b&&typeof b==='object'?b:{}),h=k=>TEINTES.hasOwnProperty(v[k])?TEINTES[v[k]]:TEINTES[BASE[k]],f=k=>FORMES[k].includes(v[k])?v[k]:BASE[k];
  return{coque:h('coque'),bande:h('bande'),carene:h('carene'),dedans:h('dedans'),liston:h('liston'),frise:f('frise'),dorure:f('dorure'),motif:f('motif'),
   toile:TOILES.hasOwnProperty(v.toile)?TOILES[v.toile]:TOILES.ecrue,teinte:h('teinte'),embleme:f('embleme'),marque:f('marque'),marqueC:h('marqueC'),
-  nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:(Array.isArray(v.pont)?v.pont:[]).filter(i=>PONT.includes(i)),fanion:f('fanion'),fanionC:h('fanionC'),equip:(Array.isArray(v.equip)?v.equip:[]).filter(i=>EQUIP.includes(i)),mer:true,ferlee:false,repare:false}}
+  nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:(Array.isArray(v.pont)?v.pont:[]).filter(i=>PONT.includes(i)),fanion:f('fanion'),fanionC:h('fanionC'),equip:(Array.isArray(v.equip)?v.equip:[]).filter(i=>EQUIP.includes(i)),modele:['chalutier','goelette','yacht'].includes(v.modele)?v.modele:null,mer:true,ferlee:false,repare:false}}
 const coques=new Map();
 function coque(j){const o=rendu(j.bateau),cle=JSON.stringify(o);let b=coques.get(cle);if(!b){Quai.ox=0;Quai.k=2;Quai.bateau(o);coques.set(cle,b=Quai.barque)}return b}
 /* x au centre, eau à la ligne de flottaison */
-function barque(j,x,eau,larg){const k=larg/353,q=2;g.drawImage(coque(j),0,50*q,430*q,314*q,x-larg/2-21*k,eau-314*k,430*k,314*k)}
+function barque(j,x,eau,larg){const k=larg/353,q=2;g.drawImage(coque(j),0,0,430*q,364*q,x-larg/2-21*k,eau-364*k,430*k,364*k)}
 
 /* ---------- le pinceau ---------- */
 let W=0,H=0,D=1,graine=7,couche=false;

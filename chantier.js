@@ -31,16 +31,23 @@ C.coque.push(['nacre','Nacre',9000],['carbone','Carbone',18000],['orfin','Or fin
 C.eqP=[['portecannes','Tangons',3500,'Ça mord 25 % plus vite'],['appats','Appâts',6000,'+3 appâts par sortie'],['lamparo','Lamparo',14000,'Les poissons rares sortent de l’ombre et viennent plus'],['vivier','Vivier',32000,'+15 % sur la valeur de chaque prise'],['treuil','Treuil',55000,'Tu ramènes 30 % plus vite']];
 C.eqM=[['froide','Frigo',5000,'Le mistral n’abîme plus qu’un quart de la glacière'],['moteur','Moteur',22000,'Mistral 25 % moins fréquent'],['cabine','Cabine',75000,'Mistral 40 % moins fréquent']];
 C.eqX=[['guirlande','Guirlande',9000,'Pour frimer au port'],['canon','Canon',45000,'Pour saluer. À blanc.'],['sirene','Sirène',120000,'Poissons dorés deux fois plus fréquents'],['dauphin','Dauphin',300000,'Il rabat le poisson : il se fatigue 25 % plus vite']];
+C.modele=[['pointu','Pointu',0,''],['chalutier','Chalutier',150000,'+5 appâts par sortie et mistral 30 % moins fréquent'],['goelette','Goélette',450000,'+25 % sur la valeur de chaque prise'],['yacht','Yacht',1500000,'+40 % sur les prises, mistral 60 % moins fréquent, moulinage 20 % plus vite']];
+/* ce qui se voit sur les grands bateaux ; le reste ne se voit que sur le pointu */
+const VU={chalutier:['coque','carene','nom','fanionC','portecannes','froide','appats','vivier','canon','lamparo','sirene','guirlande','dauphin'],
+ goelette:['coque','carene','nom','fanionC','toile','teinte','embleme','portecannes','froide','appats','treuil','vivier','canon','lamparo','sirene','guirlande','dauphin'],
+ yacht:['coque','carene','nom','portecannes','froide','appats','lamparo','sirene','guirlande','dauphin']};
+function note(){if(!essai)return'';const{cat,id}=essai,m=choix().modele,cache=cat!=='modele'&&m!=='pointu'&&!VU[m].includes(equipement(cat)?id:cat),a=article(cat,id),eff=equipement(cat)||cat==='modele'?a[3]:'';
+ return[eff,cache?'Visible seulement sur le pointu':''].filter(Boolean).join(' · ')}
 const equipement=cat=>cat.startsWith('eq'),multi=cat=>cat==='pont'||equipement(cat),liste=cat=>cat==='pont'?'pont':'equip';
 const ONGLETS=[
- ['atelier','Atelier',[['eqP','Pêche'],['eqM','Mer'],['eqX','Prestige']],'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.500 2.500 0 0 1-4-4l9-9zM4 5l5 5M3 7l3-3 4 2-2 4z"/>'],
+ ['atelier','Atelier',[['modele','Bateaux'],['eqP','Pêche'],['eqM','Mer'],['eqX','Prestige']],'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.500 2.500 0 0 1-4-4l9-9zM4 5l5 5M3 7l3-3 4 2-2 4z"/>'],
  ['coque','Coque',[['coque','Bordé'],['bande','Bande'],['carene','Carène'],['dedans','Intérieur']],'<path d="M3 13c6 2 12 2 18-1-1 5-4 8-8 8h-3c-4 0-6-3-7-7zM4 13l16-1"/>'],
  ['decor','Décor',[['liston','Liston'],['frise','Frise'],['dorure','Dorures']],'<path d="M3 9q3-4 6 0t6 0 6 0M3 16q3-4 6 0t6 0 6 0"/>'],
  ['voile','Voile',[['motif','Motif'],['toile','Toile'],['teinte','Couleur'],['embleme','Emblème']],'<path d="M12 3v18M12 4 4 17h8M14 7l6 10h-6M5 21h14"/>'],
  ['nom','Nom',[['nom','Nom'],['nomC','Lettres'],['marque','Marque'],['marqueC','Teinte']],'<path d="M5 6h14M12 6v13M9 19h6"/>'],
  ['pont','Pont',[['pont','À bord']],'<path d="M4 10h16v10H4zM4 15h16M12 10v10M7 10l2-5h6l2 5"/>'],
  ['fanion','Fanion',[['fanion','Forme'],['fanionC','Couleur']],'<path d="M6 21V4M6 5h13l-4 4 4 4H6"/>']];
-const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],equip:[],fanion:'flamme',fanionC:'brique'};
+const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',modele:'pointu',nom:'LA MOUETTE',nomC:'marine',pont:[],equip:[],fanion:'flamme',fanionC:'brique'};
 const DEF={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0};
 
 /* ---------- la partie ---------- */
@@ -50,6 +57,7 @@ const article=(cat,id)=>C[cat].find(x=>x[0]===id);
 const propre=t=>String(t||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').toUpperCase().slice(0,14);
 function normer(){const b=jeu.bateau||{};c=Object.assign({},BASE,b.c);a=Array.isArray(b.a)?b.a.slice():[];
  for(const k in C)if(!multi(k)&&!article(k,c[k]))c[k]=BASE[k];
+ if(c.modele!=='pointu'&&!a.includes('modele:'+c.modele))c.modele='pointu';
  c.pont=(Array.isArray(c.pont)?c.pont:[]).filter(i=>article('pont',i));
  c.equip=(Array.isArray(c.equip)?c.equip:[]).filter(i=>['eqP','eqM','eqX'].some(k=>article(k,i)&&a.includes(k+':'+i)));c.nom=propre(c.nom).trim()||BASE.nom}
 normer();
@@ -63,7 +71,7 @@ function sauver(){jeu.bateau=Object.assign({},jeu.bateau,{c:c,a:a});jeu.maj=Date
 /* ---------- ce qu'on voit : la partie, plus l'essai en cours ---------- */
 function choix(){const v=Object.assign({},c,{pont:c.pont.slice(),equip:c.equip.slice()});if(essai){if(multi(essai.cat))v[liste(essai.cat)].push(essai.id);else v[essai.cat]=essai.id}return v}
 function rendu(){const v=choix(),h=(k,i)=>TEINTES[i][1];
- return{coque:h(0,v.coque),bande:h(0,v.bande),carene:h(0,v.carene),dedans:h(0,v.dedans),liston:h(0,v.liston),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:article('toile',v.toile)[3],teinte:h(0,v.teinte),embleme:v.embleme,marque:v.marque,marqueC:h(0,v.marqueC),nom:v.nom,nomC:h(0,v.nomC),pont:v.pont,equip:v.equip,fanion:v.fanion,fanionC:h(0,v.fanionC),ferlee:ONGLETS[onglet][0]!=='voile',repare:v.frise==='aucune'&&!['voile','decor'].includes(ONGLETS[onglet][0])}}
+ return{coque:h(0,v.coque),bande:h(0,v.bande),carene:h(0,v.carene),dedans:h(0,v.dedans),liston:h(0,v.liston),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:article('toile',v.toile)[3],teinte:h(0,v.teinte),embleme:v.embleme,marque:v.marque,marqueC:h(0,v.marqueC),nom:v.nom,nomC:h(0,v.nomC),pont:v.pont,equip:v.equip,modele:v.modele,fanion:v.fanion,fanionC:h(0,v.fanionC),ferlee:ONGLETS[onglet][0]!=='voile',repare:v.frise==='aucune'&&!['voile','decor'].includes(ONGLETS[onglet][0])}}
 
 /* ---------- le décor ---------- */
 const cv=$('c'),g=cv.getContext('2d'),couche=matchMedia('(orientation:landscape) and (max-height:600px)');
@@ -114,6 +122,7 @@ function icone(cat,id,v){const h=i=>TEINTES[i][1];
  if(cat==='marque')return vig('embleme',id,h(v.marqueC));
  if(cat==='pont')return vig('pont',id,'');
  if(equipement(cat))return vig('equip',id,'');
+ if(cat==='modele')return vig('modele',id,'');
  if(cat==='fanion')return vig('fanion',id,h(v.fanionC));
  return`<s style="background:${h(id)}"></s>`}
 const euros=n=>Math.round(n).toLocaleString('fr-FR')+' €';
@@ -133,7 +142,7 @@ function menu(garder){
    return`<button type="button" class="t carte ${porte?'sel':''}" data-id="${id}"><i>${icone(cat,id,v)}</i><b>${n}</b><small>${mot}</small></button>`}).join('')+'</div>';
   boite.firstChild.scrollLeft=pos;
   if(!garder){const s=boite.querySelector('.sel');if(s)boite.firstChild.scrollLeft=Math.max(0,s.offsetLeft-boite.firstChild.offsetLeft-s.offsetWidth*2)}}
- const f=$('effet');f.hidden=!(essai&&equipement(essai.cat));if(!f.hidden)f.textContent=article(essai.cat,essai.id)[3];
+ const f=$('effet'),dit=note();f.hidden=!dit;f.textContent=dit;
  const b=$('acheter');b.hidden=!essai;
  if(essai){const p=article(essai.cat,essai.id)[2],assez=jeu.sous>=p;b.disabled=!uid||!assez;b.textContent=assez?'Acheter · '+euros(p):'Il te manque '+euros(p-jeu.sous);placer()}
 }
@@ -147,7 +156,7 @@ $('choix').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if
    if(c[l].includes(id)){c[l]=c[l].filter(x=>x!==id);essai=null;sauver();if(eff)annoncer('Démonté')}
    else if(possede(cat,id)){c[l]=c[l].concat(id);essai=null;sauver();if(eff)annoncer(eff)}
    else essai=essai&&essai.id===id?null:{cat,id}}
- else if(possede(cat,id)){essai=null;if(c[cat]!==id){c[cat]=id;sauver()}}
+ else if(possede(cat,id)){essai=null;if(c[cat]!==id){c[cat]=id;sauver();if(cat==='modele'&&article(cat,id)[3])annoncer(article(cat,id)[3])}}
  else essai={cat,id};
  barque();menu(true)});
 let dernier=0;

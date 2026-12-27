@@ -146,8 +146,8 @@ const HORS={
   F('M352 432C350 418 354 404 362 394L370 397C363 408 362 420 366 428L374 424C372 434 368 438 362 438L358 446C356 440 354 436 348 436Z',or);
   F('M362 394C362 384 366 376 371 371L379 375C377 383 374 390 370 397Z',or);O(377.500,366,6,'#f4d27a');F('M375 359C366 360 362 368 364 378C360 381 356 381 353 386C362 388 368 382 370 374C372 366 377 364 383 366C384 361 380 359 375 359Z','#c9922a');
   S('M375 378C382 381 386 377 390 372','#f4d27a',2.600);O(390.500,371,1.800,'#ffe9a8');for(const[x,y]of[[357,420],[360,410],[364,402]])S(`M${x-3} ${y}q3 3 6 0`,'rgba(110,75,15,.6)',.8)},
- guirlande(){const c=['#ff6a5a','#ffd45a','#6ad88a','#6ac4ff','#ff9ad0'];let n=0;
-  for(const[a,b]of[[[222,197],[33,386]],[[222,197],[357,357]]]){const p=[];for(let i=0;i<=30;i++){const t=i/30;p.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+Math.sin(t*3.1416)*22])}T(p,'#2c3440',.9);
+ guirlande(o,q){const[h,b1,b2]=q||[[222,197],[33,386],[357,357]],c=['#ff6a5a','#ffd45a','#6ad88a','#6ac4ff','#ff9ad0'];let n=0;
+  for(const[a,b]of[[h,b1],[h,b2]]){const p=[];for(let i=0;i<=30;i++){const t=i/30;p.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+Math.sin(t*3.1416)*22])}T(p,'#2c3440',.9);
    for(let i=1;i<12;i++){const[x,y]=p[Math.round(i*2.5)],k=c[n++%5];const d=g.createRadialGradient(x,y+4,0,x,y+4,9);d.addColorStop(0,k+'cc');d.addColorStop(1,k+'00');g.fillStyle=d;g.fillRect(x-9,y-5,18,18);E(x,y+4,2.600,3.600,k);O(x-.8,y+2.600,.8,'#fff')}}},
 };
 /* le dauphin : derrière la coque au chantier, il saute devant en mer */
@@ -223,12 +223,19 @@ window.Quai={
  peindre(k,ox){this.ox=ox;this.k=k;
   this.fond=toile(k,-ox,100,390+2*ox,530,()=>{const y0=456;sol(-ox,390+ox,y0);g.save();g.translate(-ox,0);if(ox>0)R(-4,y0-110,5,112,'#cdbb9e');hangar(y0+2);g.restore();g.save();g.translate(ox,0);potence(y0+8);g.restore();ber()});
   this.devant=toile(k,-ox,100,390+2*ox,530,()=>chantier())},
- bateau(o){this.barque=toile(this.k,-4,100,430,440,()=>{s=19;pointu(o)})},
- dessine(ctx,o,t){const w=390+2*this.ox,d=o.equip&&o.equip.includes('dauphin');ctx.drawImage(this.fond,-this.ox,100,w,530);g=ctx;if(d&&!o.mer)dauphin(t,false);ctx.drawImage(this.barque,-4,100,430,440);g=ctx;fanion(o,t);ctx.drawImage(this.devant,-this.ox,100,w,530);g=ctx;if(d&&o.mer)dauphin(t,true)},
+ bateau(o){const m=o.modele&&window.Bateaux&&Bateaux[o.modele];this.modele=m?o.modele:null;this.barque=toile(this.k,-4,100,430,440,()=>{s=19;if(!m)return pointu(o);
+  const eq=o.equip||[],P=Bateaux.PLACES[o.modele],pose=(k,f)=>{if(!eq.includes(k)||!P[k])return;g.save();g.translate(P[k][0],P[k][1]);f[k](o);g.restore()};
+  pose('portecannes',HORS);m(g,o,{embleme});
+  for(const k of['froide','appats','treuil','vivier','canon'])pose(k,EQ);
+  for(const k of['lamparo','sirene'])pose(k,HORS);
+  if(eq.includes('guirlande'))HORS.guirlande(o,Bateaux.GUIRLANDE[o.modele])})},
+ dessine(ctx,o,t){const w=390+2*this.ox,d=o.equip&&o.equip.includes('dauphin');ctx.drawImage(this.fond,-this.ox,100,w,530);g=ctx;if(d&&!o.mer)dauphin(t,false);ctx.drawImage(this.barque,-4,100,430,440);g=ctx;if(!this.modele)fanion(o,t);ctx.drawImage(this.devant,-this.ox,100,w,530);g=ctx;if(d&&o.mer)dauphin(t,true)},
  /* les vignettes du menu, peintes avec le même pinceau que le bateau */
  vignette(quoi,v,c,c2){const cv=document.createElement('canvas');cv.width=132;cv.height=108;const q=cv.getContext('2d'),a=g;g=q;
   if(quoi==='embleme'){if(v==='aucun'||v==='aucune')T([[52,54],[80,54]],'#a89878',5);else embleme(v,66,54,4.600,c)}
   if(quoi==='pont'){const B={lanterne:[52,354,36,72],casiers:[100,390,66,38],filet:[154,390,62,42],caisses:[254,384,62,42],rames:[228,352,46,78],bouees:[128,430,28,36]}[v],z=Math.min(124/B[2],100/B[3]);q.translate(66-(B[0]+B[2]/2)*z,54-(B[1]+B[3]/2)*z);q.scale(z,z);if(v==='bouees'){q.translate(-6,0);bouees_une()}else PONT[v]()}
+  if(quoi==='modele'){const z=124/430;q.translate(66-211*z,54-308*z);q.scale(z,z);const o={coque:'#f1ede2',bande:'#22385a',carene:'#a83a2c',dedans:'#2e7f9e',liston:'#d9a84a',frise:'aucune',dorure:'aucune',motif:'uni',toile:'#f2e8d0',teinte:'#2e7f9e',embleme:'aucun',marque:'aucune',marqueC:'#d9a84a',nom:'',nomC:'#22385a',pont:[],equip:[],fanion:'flamme',fanionC:'#a83a2c',ferlee:false,repare:false};
+   if(v==='pointu')pointu(o);else Bateaux[v](q,o)}
   if(quoi==='equip'){const B={portecannes:[4,262,82,146],appats:[180,394,32,30],lamparo:[328,304,62,100],vivier:[228,384,42,40],treuil:[204,392,40,30],froide:[146,382,42,42],moteur:[9,388,48,100],cabine:[74,320,82,92],guirlande:[60,230,180,130],sirene:[346,356,48,92],canon:[300,369,46,38],dauphin:[-44,-36,88,60]}[v],z=Math.min(124/B[2],100/B[3]);q.translate(66-(B[0]+B[2]/2)*z,54-(B[1]+B[3]/2)*z);q.scale(z,z);
    if(v==='dauphin'){g.translate(-18-92*.5,-352+56);dauphin(.95,false)}else(EQ[v]||HORS[v])({coque:'#22385a'})}
   if(quoi==='fanion'){q.translate(66-240*3,54-197*3);q.scale(3,3);longeron(222,216,222,188,2.400);if(v==='aucun')T([[232,197],[250,197]],'#a89878',2);else fanion({fanion:v,fanionC:c},0)}

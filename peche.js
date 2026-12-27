@@ -37,7 +37,9 @@ function sauver(vite){jeu.maj=Date.now();if(!uid)return;ecrire('bd_jeu_'+uid,jeu
 const L=r=>{const p=jeu.materiel&&jeu.materiel.p,i=p&&p[r];return Number.isInteger(i)?borne((i+1)/10,0,1):0};
 /* le gros équipement du chantier, monté à bord */
 const AB=id=>{const e=jeu.bateau&&jeu.bateau.c&&jeu.bateau.c.equip;return Array.isArray(e)&&e.includes(id)};
-const risque=n=>n<=4?0:Math.min(.6,(n-4)*.1)*(1-.6*L('moteurs'))*(AB('moteur')?.75:1)*(AB('cabine')?.6:1);
+/* les grands bateaux achetés au chantier */
+const MOD=()=>{const m=jeu.bateau&&jeu.bateau.c&&jeu.bateau.c.modele;return['chalutier','goelette','yacht'].includes(m)?m:null};
+const risque=n=>n<=4?0:Math.min(.6,(n-4)*.1)*(1-.6*L('moteurs'))*(AB('moteur')?.75:1)*(AB('cabine')?.6:1)*(MOD()==='chalutier'?.7:MOD()==='yacht'?.4:1);
 function commande(){const [id,n]=parmi(CAL?[[53,3],[59,3],[60,3],[54,2],[67,2],[61,2],[62,2],[63,1],[68,1],[69,1],[70,1],[6,1]]:[[0,3],[17,3],[18,2],[10,2],[22,2],[21,2],[19,2],[1,2],[11,2],[2,2],[3,2],[24,2],[31,1],[28,1],[4,1],[5,1],[6,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
 /* au port, les poissons partent à la criée ; l'argent des primes et des trésors va dans la bourse.
    Au-delà de trente lots, les plus anciens sont vendus au prix de base. */
@@ -47,14 +49,14 @@ function debarquer(s){const lots=(s.p||[]).map(p=>[p[0],p[1],p[2]]),poisson=lots
 function sortie(){let s=jeu.sortie;
  /* une sortie laissée ouverte sur l'autre lieu : sa glacière est débarquée */
  if(s&&(s.lieu||'rade')!==LIEU){debarquer(s);s=null}
- if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,lieu:LIEU,ap:APPATS+(AB('appats')?3:0),g:0,p:[],s:0,n:0,cmd:commande()}}return s}
+ if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,lieu:LIEU,ap:APPATS+(AB('appats')?3:0)+(MOD()==='chalutier'?5:0),g:0,p:[],s:0,n:0,cmd:commande()}}return s}
 
 /* ---------- le bateau : le même qu'au chantier ---------- */
 const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a',nacre:'#e6dcf2',carbone:'#2b2f36',orfin:'#e8b73c'};
 const TOILES={pirate:'#2a2a30',soie:'#b23a52',doree:'#e3b84e',ecrue:'#f2e8d0',blanche:'#fbfaf5',tannee:'#a0442e',nuit:'#2c3f62',ocre:'#d9a24a'};
 const BASE={coque:'ecume',bande:'marine',carene:'brique',dedans:'azur',liston:'or',frise:'aucune',dorure:'aucune',motif:'uni',toile:'ecrue',teinte:'azur',embleme:'aucun',marque:'aucune',marqueC:'or',nom:'LA MOUETTE',nomC:'marine',pont:[],fanion:'flamme',fanionC:'brique'};
 function rendu(){const v=Object.assign({},BASE,jeu.bateau&&jeu.bateau.c),h=k=>TEINTES[v[k]]||TEINTES[BASE[k]];
- return{coque:h('coque'),bande:h('bande'),carene:h('carene'),dedans:h('dedans'),liston:h('liston'),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:TOILES[v.toile]||TOILES.ecrue,equip:Array.isArray(v.equip)?v.equip:[],mer:true,teinte:h('teinte'),embleme:v.embleme,marque:v.marque,marqueC:h('marqueC'),nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:Array.isArray(v.pont)?v.pont.filter(i=>['lanterne','bouees','filet','caisses','casiers','rames'].includes(i)):[],fanion:v.fanion,fanionC:h('fanionC'),ferlee:!(v.motif!=='uni'||v.toile!=='ecrue'||v.embleme!=='aucun'),repare:false}}
+ return{coque:h('coque'),bande:h('bande'),carene:h('carene'),dedans:h('dedans'),liston:h('liston'),frise:v.frise,dorure:v.dorure,motif:v.motif,toile:TOILES[v.toile]||TOILES.ecrue,equip:Array.isArray(v.equip)?v.equip:[],mer:true,modele:MOD(),teinte:h('teinte'),embleme:v.embleme,marque:v.marque,marqueC:h('marqueC'),nom:String(v.nom||BASE.nom).toUpperCase().slice(0,14),nomC:h('nomC'),pont:Array.isArray(v.pont)?v.pont.filter(i=>['lanterne','bouees','filet','caisses','casiers','rames'].includes(i)):[],fanion:v.fanion,fanionC:h('fanionC'),ferlee:!(v.motif!=='uni'||v.toile!=='ecrue'||v.embleme!=='aucun'),repare:false}}
 const rien=document.createElement('canvas');rien.width=rien.height=1;
 const CARENE=new Path2D('M28 399C96 427 240 431 358 390C356 434 330 466 290 478C220 489 150 489 106 481C62 470 36 442 28 399Z');
 let coqueO=null;
@@ -190,7 +192,7 @@ function combattre(dt){const c=combat;c.t+=dt;c.duree+=dt;const P=c.f,calme=.12+
  const vise_=tire+(tient?.46-.09*L('cannes'):0);c.T+=(vise_-c.T)*Math.min(1,dt*(5-1.4*L('cannes')));c.T=borne(c.T,0,1.05);
  const or=c.T>=.5&&c.T<=.86;if(or)c.or+=dt;
  c.S=Math.max(0,c.S-dt*(or?.175-.095*P:.018)*(AB('dauphin')?1.25:1));
- const moul=(1+.6*L('moulinets'))*(AB('treuil')?1.3:1);
+ const moul=(1+.6*L('moulinets'))*(AB('treuil')?1.3:1)*(MOD()==='yacht'?1.2:1);
  if(c.ph==='fonce')c.D+=tient?-dt*.02*c.vie:dt*(.05+.09*P)*c.S;
  else if(tient&&c.ph!=='colle')c.D-=dt*(.13*moul)*(1.2-.75*c.S)*(1.75-P)*(c.ph==='geste'?.4:1);
  else c.D+=dt*.012*c.S;
@@ -235,7 +237,7 @@ function attraper(){const c=combat,p=c.p,e=c.e,s=sortie();combat=null;etat='fin'
  s.s=p.id===8?s.s:s.s+1;jeu.pris=(jeu.pris||0)+(p.id===8?0:1);
  const a=carnet[p.id],nouveau=!a||!a[0],record=!nouveau&&p.cm>a[1];carnet[p.id]=[(a?a[0]:0)+1,Math.max(p.cm,a?a[1]:0),a&&a[0]?a[2]||0:Date.now(),a&&a[3]||0];
  const serie=1+.2*Math.min(5,Math.max(0,s.s-1)),objets=(1+.4*L('couteaux'))*(1+.15*L('folies'));
- const v=Math.max(1,Math.round(e.prix*(.6+p.q*1.1)*(p.or?4:1)*(p.id===8?1:serie*qual*objets*(AB('vivier')?1.15:1))));
+ const v=Math.max(1,Math.round(e.prix*(.6+p.q*1.1)*(p.or?4:1)*(p.id===8?1:serie*qual*objets*(AB('vivier')?1.15:1)*(MOD()==='goelette'?1.25:MOD()==='yacht'?1.4:1))));
  s.g+=v;s.p.push([p.id,p.cm,v]);carnet[p.id][3]=Math.max(carnet[p.id][3],v);
  let livre=0;const k=s.cmd;if(k&&k.id===p.id&&k.fait<k.n){k.fait++;if(k.fait===k.n){livre=k.prime;s.g+=k.prime}}
  sauver(true);hud();bond();SON.gagne(p.or||nouveau||e.rare?2:qual>1?1:0);vibre([40,40,40,40,120]);
@@ -319,7 +321,7 @@ function bateau(){
  const k=bs*.25,px=PIED[0]*bs,py=PIED[1]*bs,pench=combat?-(combat.T-.3)*.13-(tient?.03:0):Math.sin(temps*1.4)*.008+(etat==='lancer'?.12:0);
  g.save();g.translate(px,py);g.rotate(pench);if(marinPret)Pecheur.poser(g,{repos:marin},0,0,k,null,1,0);g.restore();
  /* le côté du bateau passe devant ses jambes */
- g.save();g.scale(bs,bs);g.clip(CARENE);g.drawImage(Quai.barque,-4,100,430,440);g.restore();
+ g.save();g.scale(bs,bs);g.clip(coqueO.modele&&window.Bateaux?new Path2D(Bateaux.DEVANT[coqueO.modele]):CARENE);g.drawImage(Quai.barque,-4,100,430,440);g.restore();
  /* la canne, tenue à deux mains, qui plie avec la tension */
  const T=p=>{const c=Math.cos(pench),s=Math.sin(pench);return[px+(p[0]*c-p[1]*s)*k,py+(p[0]*s+p[1]*c)*k]};
  const n=T(mains[0]),f=T(mains[1]),dx=f[0]-n[0],dy=f[1]-n[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,at=d=>[n[0]+ux*d*bs,n[1]+uy*d*bs];
@@ -349,7 +351,7 @@ const vague=(x,amp)=>WL+Math.sin(x*.09+temps*2.3)*amp+Math.sin(x*.037-temps*1.6)
 function eau(){const amp=2.4+(tempete?9:0);g.save();g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+10;x+=10)g.lineTo(x,vague(x,amp));g.lineTo(W+10,H);g.clip();
  const h=WL-14;g.drawImage(decor.bas,0,h*D,W*D,(H-h)*D,0,h,W,H-h);
  /* le lamparo éclaire sous la surface */
- if(AB('lamparo')){const x=bx+372*bs,d=g.createLinearGradient(0,WL,0,WL+170*sc);d.addColorStop(0,'rgba(255,236,160,.5)');d.addColorStop(1,'rgba(255,236,160,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-10,WL-4);g.lineTo(x+10,WL-4);g.lineTo(x+70*sc,WL+170*sc);g.lineTo(x-70*sc,WL+170*sc);g.fill()}
+ if(AB('lamparo')){const x=bx+(372+({chalutier:10,goelette:6,yacht:16}[MOD()]||0))*bs,d=g.createLinearGradient(0,WL,0,WL+170*sc);d.addColorStop(0,'rgba(255,236,160,.5)');d.addColorStop(1,'rgba(255,236,160,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-10,WL-4);g.lineTo(x+10,WL-4);g.lineTo(x+70*sc,WL+170*sc);g.lineTo(x-70*sc,WL+170*sc);g.fill()}
  g.restore()}
 function surface(){const amp=2.4+(tempete?9:0);for(const[d,c,w,a]of[[0,'#effdff',2.4,.95],[5,'#bff0f8',1.2,.4]]){const p=[];for(let x=0;x<=W+10;x+=10)p.push([x,vague(x,amp)+d]);trait(p,c,w,a)}}
 function poissons(){const radar=L('electro');
