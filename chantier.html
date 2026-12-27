@@ -1,190 +1,68 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#2a76bb">
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b4f82">
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Battle Dock · Le chantier</title>
 <style>
 @font-face{font-family:Oswald;font-weight:300;src:url(assets/fonts/oswald-latin-300-normal.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Oswald;font-weight:700;src:url(assets/fonts/oswald-latin-700-normal.woff2) format('woff2');font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
 :root{--u:max(.75px,min(.2564vw,.1389vh))}
 @supports(height:1dvh){:root{--u:max(.75px,min(.2564vw,.1389dvh))}}
-html,body{height:100%;overflow:hidden;background:#a89a86;color:#14283a;font-family:Oswald,sans-serif;touch-action:manipulation}
-canvas{position:fixed;left:0;top:0;pointer-events:none}
-button{font-family:Oswald,sans-serif;color:inherit;background:none;border:0;cursor:pointer;transition:transform .14s,filter .14s}
-button:active{filter:brightness(1.08);transform:scale(.95)}
-b{font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.25}
-small{display:block;font:300 max(11px,calc(var(--u)*12)) Oswald,sans-serif;letter-spacing:.06em;opacity:.7}
-svg{display:block;flex:none;width:calc(var(--u)*24);height:calc(var(--u)*24);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-header{position:fixed;z-index:2;left:calc(env(safe-area-inset-left) + var(--u)*14);right:calc(env(safe-area-inset-right) + var(--u)*14);top:calc(env(safe-area-inset-top) + var(--u)*16);display:flex;align-items:center;gap:calc(var(--u)*12)}
-.rond{width:calc(var(--u)*42);height:calc(var(--u)*42);border-radius:50%;background:rgba(10,30,54,.84);border:1.5px solid #e7b968;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
-h1{flex:1;min-width:0;white-space:nowrap;font:700 calc(var(--u)*20) Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#fff;text-shadow:0 1px 6px #06223fcc}
-.argent{display:flex;align-items:center;gap:calc(var(--u)*9);height:calc(var(--u)*40);padding:0 calc(var(--u)*18) 0 4px;border-radius:99px;background:rgba(10,30,54,.84);border:1.5px solid #e7b968;color:#fff;font:700 calc(var(--u)*19) Oswald,sans-serif;white-space:nowrap}
-.argent i{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;background:#ffc845;border:2px solid #b97d1c;color:#8a5a0c;font-style:normal;display:flex;align-items:center;justify-content:center}
-#bas{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:0 auto;max-width:calc(var(--u)*460);padding:calc(var(--u)*16) calc(var(--u)*14) calc(env(safe-area-inset-bottom) + var(--u)*16);background:linear-gradient(#fffaf0,#f2e4c8);border-radius:calc(var(--u)*26) calc(var(--u)*26) 0 0;box-shadow:0 -10px 28px rgba(6,30,52,.3)}
-.l{display:flex;align-items:center;gap:calc(var(--u)*12);min-height:calc(var(--u)*66)}
-.ic{width:calc(var(--u)*46);height:calc(var(--u)*46);border-radius:50%;background:#14283a;color:#ffd48a;display:flex;align-items:center;justify-content:center;flex:none}
-#nom{display:block;font-size:calc(var(--u)*19)}
-.pips{display:flex;gap:4px;margin-top:5px}.pips i{width:calc(var(--u)*22);height:calc(var(--u)*6);border-radius:9px;background:#14283a22}.pips i.on{background:#e99a45}
-.teintes{display:flex;gap:calc(var(--u)*7)}
-.teintes button{width:calc(var(--u)*38);height:calc(var(--u)*38);border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px #0004,inset 0 -5px 8px #0004}
-.teintes button.on{box-shadow:0 0 0 3px #e99a45,inset 0 -5px 8px #0004}
-#cta{width:100%;height:max(46px,calc(var(--u)*56));margin-top:calc(var(--u)*12);border-radius:99px;background:linear-gradient(#ffd690,#e99a45);border:2px solid #fff0d0;box-shadow:0 8px 18px rgba(190,100,30,.4),inset 0 -4px 0 rgba(130,60,10,.3);color:#2a1606}
-#cta b{font-size:calc(var(--u)*19)}
-#cta:disabled{background:linear-gradient(#e3dccd,#cfc6b2);border-color:#f4eee0;box-shadow:inset 0 -4px 0 #0000001a;color:#6b6252;transform:none;filter:none}
-.pin{position:fixed;z-index:1;width:calc(var(--u)*34);height:calc(var(--u)*34);margin:calc(var(--u)*-17);border-radius:50%;background:rgba(10,30,54,.88);border:2px solid #e7b968;color:#ffd48a;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #06223f66}
-.pin::after{content:"";position:absolute;inset:-7px}
-.pin.on{background:linear-gradient(#ffe3a3,#e99a45);color:#14283a;border-color:#fff;box-shadow:0 0 0 5px #ffd48a66,0 4px 10px #06223f66}
-.pin svg{width:calc(var(--u)*19);height:calc(var(--u)*19)}
-.eclat{position:fixed;z-index:1;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;border:3px solid #ffe3a3;animation:eclat .8s ease-out forwards}
-@keyframes eclat{to{transform:scale(9);opacity:0}}
-#info{position:fixed;z-index:3;left:50%;top:calc(env(safe-area-inset-top) + var(--u)*70);transform:translate(-50%,8px);opacity:0;pointer-events:none;white-space:nowrap;padding:calc(var(--u)*7) calc(var(--u)*18);border-radius:99px;background:#14283a;border:1.5px solid #fff;color:#fff;font:300 max(12px,calc(var(--u)*14)) Oswald,sans-serif;letter-spacing:.06em;transition:opacity .2s,transform .2s}
+html,body{height:100%;overflow:hidden;background:#1b4f82;color:#14283a;font-family:Oswald,sans-serif;touch-action:manipulation}
+canvas#c{position:fixed;left:0;top:0;width:100%;touch-action:none}
+header{position:fixed;z-index:2;left:calc(env(safe-area-inset-left) + var(--u)*14);right:calc(env(safe-area-inset-right) + var(--u)*14);top:calc(env(safe-area-inset-top) + var(--u)*16);display:flex;align-items:center;gap:calc(var(--u)*12);pointer-events:none}
+header>*{pointer-events:auto}
+.rond{flex:none;width:calc(var(--u)*42);height:calc(var(--u)*42);border-radius:50%;background:rgba(10,30,54,.84);border:1.5px solid #e7b968;box-shadow:0 8px 18px rgba(6,34,63,.4);display:flex;align-items:center;justify-content:center;color:#fff}
+h1{flex:1;min-width:0;white-space:nowrap;font:700 calc(var(--u)*21)/1.3 Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 1px 4px rgba(6,34,63,.85),0 0 12px rgba(6,34,63,.65)}
+.argent{flex:none;display:flex;align-items:center;gap:calc(var(--u)*11);height:calc(var(--u)*40);padding:0 calc(var(--u)*19) 0 calc(var(--u)*4);border-radius:99px;background:rgba(10,30,54,.84);border:1.5px solid #e7b968;box-shadow:0 8px 18px rgba(6,34,63,.4);color:#fff;font:700 calc(var(--u)*19) Oswald,sans-serif;letter-spacing:.05em;white-space:nowrap}
+.argent svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
+.argent:has(#sous:empty){visibility:hidden}
+nav{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:calc(var(--u)*10) calc(var(--u)*11) calc(env(safe-area-inset-bottom) + var(--u)*12);background:repeating-linear-gradient(transparent 0 calc(var(--u)*27),rgba(40,24,12,.35) calc(var(--u)*27) calc(var(--u)*28)),linear-gradient(#9a744f,#4f392b);box-shadow:0 -1.5px 0 #f0d8ae,0 -5px 10px rgba(50,30,16,.28)}
+.carte{background:linear-gradient(#fffaf0,#f4e6cc);border:1px solid #fff;box-shadow:0 6px 14px rgba(30,18,8,.35),inset 0 -3px 0 rgba(150,100,50,.22);color:#14283a}
+.sel{color:#2a1606;background:linear-gradient(#ffd690,#e99a45);border:2px solid #fff0d0;box-shadow:0 8px 18px rgba(190,100,30,.45),inset 0 -4px 0 rgba(130,60,10,.32)}
+button{font-family:Oswald,sans-serif;cursor:pointer;transition:transform .14s,filter .14s}
+button:active,a:active{transform:scale(.95);filter:brightness(1.08)}
+svg.i{width:calc(var(--u)*22);height:calc(var(--u)*22);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.onglets{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(var(--u)*5)}
+.o{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);height:calc(var(--u)*52);border-radius:calc(var(--u)*13);font:700 max(8px,calc(var(--u)*9)) Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.sous{display:flex;justify-content:center;gap:calc(var(--u)*5);height:calc(var(--u)*30);margin-top:calc(var(--u)*8)}
+.sous button{flex:0 1 auto;min-width:0;padding:0 calc(var(--u)*12);border-radius:99px;border:1px solid rgba(255,240,214,.4);background:rgba(30,18,8,.3);color:#fff2d8;font:700 max(9px,calc(var(--u)*11))/1 Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.sous button.on{background:#14283a;border-color:#e7b968;color:#ffdc99}
+.rang{display:flex;gap:calc(var(--u)*7);height:calc(var(--u)*96);margin-top:calc(var(--u)*5);padding:calc(var(--u)*4) 1px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;scroll-behavior:auto}
+.rang::-webkit-scrollbar{display:none}
+.t{position:relative;flex:0 0 calc((100% - var(--u)*28)/5 - .5px);display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc(var(--u)*86);border-radius:calc(var(--u)*17);min-width:0}
+.rang.plus .t{flex-basis:calc((100% - var(--u)*35)/5.4)}
+.t i{display:flex;height:calc(var(--u)*40);width:100%;align-items:center;justify-content:center;font-style:normal}
+.t i img{width:calc(var(--u)*49);height:calc(var(--u)*40);object-fit:contain;pointer-events:none}
+.t i svg{width:calc(var(--u)*50);height:calc(var(--u)*40)}
+.t i s{width:calc(var(--u)*33);height:calc(var(--u)*33);border-radius:50%;box-shadow:inset 0 -5px 7px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.25)}
+.t b{margin-top:calc(var(--u)*3);max-width:100%;overflow:hidden;white-space:nowrap;font:700 max(9px,calc(var(--u)*11.5))/1.25 Oswald,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.t small{font:300 max(9px,calc(var(--u)*10.5))/1.2 Oswald,sans-serif;letter-spacing:.05em;opacity:.75;white-space:nowrap}
+.saisie{display:flex;align-items:center;gap:calc(var(--u)*8);height:calc(var(--u)*96);margin-top:calc(var(--u)*5)}
+.saisie label{flex:1;display:block;padding:calc(var(--u)*8) calc(var(--u)*16);border-radius:calc(var(--u)*18);text-align:left}
+.saisie span{display:block;font:300 max(9.5px,calc(var(--u)*11)) Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.saisie input{width:100%;border:0;background:none;color:#14283a;font:700 max(16px,calc(var(--u)*24))/1.4 Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;outline:0;user-select:text;-webkit-user-select:text}
+#acheter{position:fixed;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*8);height:calc(var(--u)*46);padding:0 calc(var(--u)*24);border-radius:99px;font:700 calc(var(--u)*17) Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#acheter:disabled{background:linear-gradient(#dfe6ea,#c7d2da);color:#4b5a6a;border-color:#fff;cursor:default}
+#info{position:fixed;z-index:3;left:50%;top:calc(env(safe-area-inset-top) + var(--u)*66);transform:translate(-50%,8px);opacity:0;pointer-events:none;white-space:nowrap;padding:calc(var(--u)*7) calc(var(--u)*18);border-radius:99px;background:#14283a;border:1.5px solid #fff;color:#fff;font:300 max(12px,calc(var(--u)*14)) Oswald,sans-serif;letter-spacing:.06em;transition:opacity .2s,transform .2s}
 #info.vu{opacity:1;transform:translate(-50%,0)}
-#voile{position:fixed;inset:0;z-index:4;background:#04070d;pointer-events:none;transition:opacity .4s}
-#voile.ouvert{opacity:0}
-/* téléphone couché : le bateau à gauche, la fiche à droite */
+/* téléphone couché : le menu passe à droite, le bateau garde la gauche */
 @media (orientation:landscape) and (max-height:600px){
 :root{--u:max(.6px,min(.118vw,.262vh))}
-header{right:auto;width:calc(100% - var(--u)*390 - var(--u)*28 - env(safe-area-inset-right))}
-#bas{left:auto;top:0;margin:0;width:calc(var(--u)*390);max-width:none;border-radius:calc(var(--u)*26) 0 0 calc(var(--u)*26);display:flex;flex-direction:column;justify-content:center;padding-right:calc(env(safe-area-inset-right) + var(--u)*14)}}
+nav{left:auto;top:0;width:calc(var(--u)*390 + env(safe-area-inset-right));padding-right:calc(env(safe-area-inset-right) + var(--u)*11);display:flex;flex-direction:column;justify-content:center;box-shadow:-1.5px 0 0 #f0d8ae,-5px 0 10px rgba(50,30,16,.28)}
+header{right:calc(var(--u)*404 + env(safe-area-inset-right))}}
+#voile{position:fixed;inset:0;z-index:4;background:#04070d;pointer-events:none;transition:opacity .4s}
+#voile.ouvert{opacity:0}
 </style></head><body>
-<canvas id="s"></canvas><canvas id="coque"></canvas><canvas id="moi"></canvas>
-<header><button type="button" class="rond" id="retour" aria-label="Retour"></button><h1>Le chantier</h1><div class="argent"><i>€</i><span id="sous">…</span></div></header>
-<div id="pins"></div>
-<div id="bas"><div class="l"><div class="ic" id="ico"></div><div style="flex:1;min-width:0"><b id="nom"></b><small id="desc"></small><div id="niv"></div></div></div><button type="button" id="cta" disabled><b>Un instant…</b></button></div>
+<canvas id="c"></canvas>
+<header><a class="rond" id="retour" href="hub.html" aria-label="Retour"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Le chantier</h1><div class="argent"><svg viewBox="0 0 40 40" aria-label="euros"><circle cx="20" cy="20" r="19" fill="#b97d1c"/><circle cx="20" cy="19" r="17" fill="#ffc845"/><circle cx="20" cy="19" r="12" fill="none" stroke="#d99a2b" stroke-width="2.4"/><path d="M25.500 13.500a7.500 7.500 0 1 0 0 11M11.500 17h10M11.500 21.500h9" fill="none" stroke="#8a5a0c" stroke-width="2.800" stroke-linecap="round"/><path d="M7 15a14 14 0 0 1 11-10" stroke="#fff2b8" stroke-width="3" fill="none" stroke-linecap="round"/></svg><span id="sous"></span></div></header>
+<button type="button" id="acheter" class="sel" hidden></button>
+<nav id="nav"><div class="onglets" id="onglets"></div><div class="sous" id="sousmenu"></div><div id="choix"></div></nav>
 <div id="info" role="status"></div>
 <div id="voile"></div>
-<script src="perso3.js?v=11"></script>
+<script>window.SCENE_MOMENT='jour'</script>
+<script src="chantier-decor.js?v=1"></script>
+<script src="chantier-quai.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const $=i=>document.getElementById(i);
-const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
-const I={moteur:'<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C9 8 9 3 12 3s3 5 0 6.8zM14 13.2c3-1.6 7.4 1 5.900 3.600s-5.900 0-5.900-3.6zM10 13.200c0 3.600-4.400 6.200-5.900 3.600S7 11.600 10 13.200z"/>',vivier:'<path d="M3 12c3-6 11-6 14 0-3 6-11 6-14 0zM17 12l4-4v8zM7 11h.1"/>',sondeur:'<path d="M12 19h.1M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9.500 9.500 0 0 1 13 0M3 8.500a13.500 13.500 0 0 1 18 0"/>',coque:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',peinture:'<path d="M4 4h13v6H4zM17 7h3v6h-8v3M10.500 16h3v5h-3z"/>',retour:'<path d="M15 5l-7 7 7 7"/>'};
-const ic=n=>`<svg viewBox="0 0 24 24">${I[n]}</svg>`;
-const PARTS=[['moteur','Moteur','Aller plus loin en mer',[250,600,1200]],['vivier','Vivier','Rapporter plus de poissons',[180,450,900]],['sondeur','Sondeur','Repérer les bancs',[400,800,1500]],['coque','Coque','Sortir par gros temps',[320,700,1400]],['peinture','Peinture','La couleur de ta coque']];
-const TEINTES={bleu:['Bleu','#1d5c94',0],rouge:['Rouge','#b8322c',60],vert:['Vert','#1f7a5c',60],nuit:['Nuit','#2b3350',90]};
-const DEF={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0};
-let jeu=Object.assign({},DEF),bateau,uid=null,sel=0,essai=null,J=null,envoi=Promise.resolve();
-const normer=b=>Object.assign({moteur:0,vivier:0,sondeur:0,coque:0,peinture:'bleu',couleurs:['bleu']},b);
-bateau=normer();
-const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const euros=n=>Math.round(n).toLocaleString('fr-FR')+' €';
-
-/* ---------- le décor ---------- */
-const cs=$('s'),x=cs.getContext('2d');let W=0,H=0;
-const G=(x0,y0,x1,y1,...c)=>{const g=x.createLinearGradient(x0,y0,x1,y1);c.forEach((v,i)=>g.addColorStop(i/(c.length-1),v));return g};
-const P=(d,f,s,w)=>{const p=new Path2D(d);if(f){x.fillStyle=f;x.fill(p)}if(s){x.strokeStyle=s;x.lineWidth=w||1;x.lineCap='round';x.lineJoin='round';x.stroke(p)}return p};
-const rond=(cx,cy,r,f)=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle=f;x.fill()};
-/* la cale sèche : ciel, phare, mur de pierre, dalle, et le bateau sur son ber */
-function scene(sol,k){
-  const mur=sol-190*k;
-  x.fillStyle=G(0,0,0,mur,'#2a76bb','#7cc0e8','#cfeaf4');x.fillRect(0,0,W,mur);
-  const s=x.createRadialGradient(W*.22,mur-150*k,4,W*.22,mur-150*k,90*k);s.addColorStop(0,'#fff6d6');s.addColorStop(.18,'#fff0c4');s.addColorStop(1,'#fff0c400');x.fillStyle=s;x.fillRect(0,0,W,mur);
-  const nu=(cx,cy,r)=>{x.fillStyle='#ffffffd8';x.beginPath();x.ellipse(cx,cy,r*1.9,r*.5,0,0,7);x.ellipse(cx-r*.5,cy-r*.35,r*.8,r*.6,0,0,7);x.ellipse(cx+r*.45,cy-r*.22,r*.6,r*.45,0,0,7);x.fill()};
-  nu(W*.62,mur-182*k,20*k);nu(W*.1,mur-95*k,13*k);
-  P(`M0 ${mur-48*k} L${W*.12} ${mur-78*k} L${W*.24} ${mur-55*k} L${W*.36} ${mur-66*k} L${W*.55} ${mur-30*k} L${W} ${mur-30*k} L${W} ${mur} L0 ${mur}Z`,G(0,mur-80*k,0,mur,'#8fb4cc','#b4d3e0'));
-  x.fillStyle=G(0,mur-30*k,0,mur,'#4aa3c4','#1f7398');x.fillRect(0,mur-30*k,W,30*k);
-  for(let i=0;i<34;i++){const a=(i*97)%W,b=mur-26*k+(i*13)%(20*k);x.fillStyle='#ffffff55';x.fillRect(a,b,8+i%3*4,1)}
-  const lx=W*.84,ly=mur-22*k;P(`M${lx-26*k} ${ly+8*k} q10 -14 26 -12 q18 -2 28 12z`,'#8d8578');
-  P(`M${lx-9*k} ${ly} L${lx-5.500*k} ${ly-74*k} L${lx+5.500*k} ${ly-74*k} L${lx+9*k} ${ly}Z`,'#f4f0e6');
-  for(const [a,b] of [[16,28],[46,58]])P(`M${lx-(9-a*.047)*k} ${ly-a*k} L${lx-(9-b*.047)*k} ${ly-b*k} L${lx+(9-b*.047)*k} ${ly-b*k} L${lx+(9-a*.047)*k} ${ly-a*k}Z`,'#d5473f');
-  P(`M${lx-7*k} ${ly-74*k}h${14*k}v${-9*k}h${-14*k}z`,'#27425e');P(`M${lx-8*k} ${ly-83*k}L${lx} ${ly-93*k}L${lx+8*k} ${ly-83*k}Z`,'#d5473f');
-  /* le mur du bassin */
-  x.fillStyle=G(0,mur,0,sol-30*k,'#cdb99a','#a8937a');x.fillRect(0,mur,W,sol-mur);
-  const hb=27*k,lb=64*k;for(let r=0,y=mur+9*k;y<sol-34*k;r++,y+=hb)for(let a=-(r%2)*lb/2,i=0;a<W;a+=lb,i++){const t=((r*7+i*13)%5);x.fillStyle=['#00000000','#ffffff14','#00000010','#ffffff0a','#00000018'][t];x.fillRect(a+1,y+1,lb-2,hb-2);x.fillStyle='#5a46301f';x.fillRect(a,y,1.2,hb);x.fillRect(a,y,lb,1.2)}
-  x.fillStyle=G(0,mur,0,mur+10*k,'#efe2c8','#bfa988');x.fillRect(0,mur,W,9*k);x.fillStyle='#5a46303a';x.fillRect(0,mur+9*k,W,3*k);
-  for(const bx of [W*.08,W*.66]){P(`M${bx-7*k} ${mur}l2 ${-13*k}h${10*k}l2 ${13*k}z`,'#2c3a48');P(`M${bx-9*k} ${mur-13*k}h${18*k}v${-5*k}h${-18*k}z`,'#3b4c5e')}
-  P(`M${W*.92} ${mur}V${sol-44*k}M${W*.92+18*k} ${mur}V${sol-44*k}`,null,'#4a5866',3*k);for(let y=mur+14*k;y<sol-46*k;y+=15*k)P(`M${W*.92} ${y}h${18*k}`,null,'#4a5866',2.5*k);
-  x.fillStyle=G(0,sol-34*k,0,H,'#8f8272','#b7aa96','#a89a86');x.fillRect(0,sol-34*k,W,H-sol+34*k);x.fillStyle='#3a2c1e33';x.fillRect(0,sol-34*k,W,5*k);
-  for(let i=-3;i<=4;i++)P(`M${W/2+i*78*k} ${sol-30*k}L${W/2+i*150*k} ${H}`,null,'#5a46302a',1);P(`M0 ${sol+30*k}H${W}`,null,'#5a46302a',1);
-}
-/* ---------- le bateau : une image de base et des morceaux posés par-dessus ---------- */
-const DOS='assets/chantier/',V='?v=1',cache={};
-function image(n){return cache[n]||(cache[n]=new Promise((oui,non)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);oui(g.getImageData(0,0,i.width,i.height))};i.onerror=()=>{delete cache[n];non(new Error(n))};i.src=DOS+n+'.webp'+V}))}
-let tour=0;
-async function peindre(){
-  if(!J)return;const moi_=++tour,cles=['moteur','vivier','sondeur','coque'].filter(p=>bateau[p]>0).map(p=>p+bateau[p]),teinte=essai||bateau.peinture;
-  const [b,m,...ps]=await Promise.all([image('base'),image('base_m'),...cles.map(image)]);if(moi_!==tour)return;
-  const out=new ImageData(new Uint8ClampedArray(b.data),J.w,J.h),d=out.data,mq=new Uint8Array(J.w*J.h);
-  for(let i=0;i<mq.length;i++)mq[i]=m.data[i*4];
-  ps.forEach((p,n)=>{const [x0,y0,w,h]=J.p[cles[n]],s=p.data,bas=w*h*4;
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=(j*w+i)*4;if(s[bas+a]<128)continue;const o=(y0+j)*J.w+x0+i;d[o*4]=s[a];d[o*4+1]=s[a+1];d[o*4+2]=s[a+2];d[o*4+3]=s[a+3];mq[o]=s[bas+a+1]}});
-  if(teinte!=='bleu'){const h=TEINTES[teinte][1],t=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
-    for(let i=0;i<mq.length;i++){const k=mq[i]/255;if(!k)continue;const o=i*4,l=(.3*d[o]+.59*d[o+1]+.11*d[o+2])/79.3;
-      for(let c=0;c<3;c++)d[o+c]=d[o+c]*(1-k)+Math.min(255,t[c]*l)*k}}
-  const cv=$('coque');cv.width=J.w;cv.height=J.h;cv.getContext('2d').putImageData(out,0,0);
-  $('voile').classList.add('ouvert');
-}
-/* ---------- le joueur ---------- */
-let perso=null,avatar=lire('bd_avatar'),place=null,fait='';
-function preparer(){const v=avatar&&avatar.v2;if(!v||JSON.stringify(v)===fait)return;fait=JSON.stringify(v);
-  Marin.pret().then(()=>{const c=Marin.etapes({type:'creer',choix:v,s:2,lum:'soir',seul:true})[0].faire(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
-    let a=c.width,b=0,t=c.height,f=0;for(let j=0;j<c.height;j+=2)for(let i=0;i<c.width;i+=2)if(d[(j*c.width+i)*4+3]>200){a=Math.min(a,i);b=Math.max(b,i);t=Math.min(t,j);f=Math.max(f,j)}
-    perso={c,a,t,w:b-a,h:f-t};poser()})}
-function poser(){
-  const cv=$('moi'),D=Math.min(3,devicePixelRatio||1);cv.width=Math.round(W*D);cv.height=Math.round(H*D);cv.style.width=W+'px';cv.style.height=H+'px';
-  if(!perso||!place)return;const g=cv.getContext('2d'),{px,sol,h}=place,w=perso.w*h/perso.h;g.scale(D,D);g.imageSmoothingQuality='high';
-  g.save();g.translate(px,sol);g.scale(1,.16);const o=g.createRadialGradient(0,0,2,0,0,w*.7);o.addColorStop(0,'#1c100877');o.addColorStop(1,'#1c100800');g.fillStyle=o;g.beginPath();g.arc(0,0,w*.7,0,7);g.fill();g.restore();
-  g.translate(px,sol-h);g.scale(-1,1);g.drawImage(perso.c,perso.a,perso.t,perso.w,perso.h,-w/2,0,w,h);
-}
-/* ---------- la mise en page : tout se mesure sur l'écran réel ---------- */
-const couche=matchMedia('(orientation:landscape) and (max-height:600px)');
-function disposer(){
-  if(!J)return;W=innerWidth;H=innerHeight;const D=Math.min(2,devicePixelRatio||1),bas=$('bas'),tete=document.querySelector('header');
-  const u=parseFloat(getComputedStyle(tete).left)/14||1,haut=tete.offsetTop+tete.offsetHeight;
-  const large=couche.matches?W-bas.offsetWidth:W,carte=couche.matches?H:bas.offsetTop;
-  const dispo=couche.matches?H-8:carte-haut;
-  const k=Math.max(.05,Math.min((large-8)/J.w,dispo/J.h)),bw=J.w*k,bh=J.h*k,bx=(large-bw)/2;
-  const bas_=couche.matches?H-Math.max(4,(H-bh)*.35):carte-Math.max(6,Math.min(60*u,(dispo-bh)*.35)),by=bas_-bh,ks=bw/373;
-  cs.width=Math.round(W*D);cs.height=Math.round(H*D);cs.style.width=W+'px';cs.style.height=H+'px';x.setTransform(D,0,0,D,0,0);
-  scene(by+815*k+34*ks,ks);
-  const cv=$('coque');Object.assign(cv.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'});
-  place={px:bx+bw*.915,sol:Math.min(by+bh+14*ks,(couche.matches?H:carte)-4),h:437*k,bx,by,k};
-  [...$('pins').children].forEach((p,i)=>{p.style.left=bx+J.pins[i][0]*k+'px';p.style.top=by+J.pins[i][1]*k+'px'});
-  poser();
-}
-/* ---------- la fiche ---------- */
-function fiche(){
-  const [cle,nom,desc,prix]=PARTS[sel],cta=$('cta');let texte,actif=false;
-  $('sous').textContent=Math.round(jeu.sous).toLocaleString('fr-FR');$('ico').innerHTML=ic(cle);$('nom').textContent=nom;$('desc').textContent=desc;
-  [...$('pins').children].forEach((p,i)=>p.classList.toggle('on',i===sel));
-  if(cle==='peinture'){const t=essai||bateau.peinture;$('desc').textContent='';
-    $('niv').innerHTML='<div class="teintes">'+Object.entries(TEINTES).map(([k,[n,c]])=>`<button type="button" data-t="${k}" class="${k===t?'on':''}" style="background:${c}" aria-label="${n}"></button>`).join('')+'</div>';
-    $('niv').querySelectorAll('button').forEach(b=>b.onclick=()=>{essai=b.dataset.t===bateau.peinture?null:b.dataset.t;fiche();peindre()});
-    const p=TEINTES[t][2];
-    if(t===bateau.peinture)texte='Couleur actuelle';else if(bateau.couleurs.includes(t)){texte='Choisir';actif=true}else if(jeu.sous<p)texte='Il te manque '+euros(p-jeu.sous);else{texte='Peindre · '+euros(p);actif=true}
-  }else{const n=bateau[cle];$('niv').innerHTML='<div class="pips">'+[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')+'</div>';
-    if(n>=3)texte='Au maximum';else if(jeu.sous<prix[n])texte='Il te manque '+euros(prix[n]-jeu.sous);else{texte=(!n&&(cle==='vivier'||cle==='sondeur')?'Installer':'Améliorer')+' · '+euros(prix[n]);actif=true}}
-  cta.innerHTML='<b>'+texte+'</b>';cta.disabled=!actif||!uid;
-}
-let efface=0;function annoncer(t){$('info').textContent=t;$('info').classList.add('vu');clearTimeout(efface);efface=setTimeout(()=>$('info').classList.remove('vu'),2000)}
-/* la partie la plus récente entre le téléphone et le compte */
-function reprendre(distant){const g=[distant,lire('bd_jeu_'+uid)].filter(Boolean).sort((a,b)=>(b.maj||0)-(a.maj||0))[0];jeu=Object.assign({},DEF,g);bateau=normer(jeu.bateau)}
-let dernier=0;
-$('cta').onclick=()=>{
-  if(!uid||Date.now()-dernier<600)return;dernier=Date.now();reprendre(jeu);
-  const [cle,nom,,prix]=PARTS[sel];let cout,msg;
-  if(cle==='peinture'){const t=essai;if(!t)return;cout=bateau.couleurs.includes(t)?0:TEINTES[t][2];if(jeu.sous<cout)return fiche();
-    bateau=Object.assign({},bateau,{peinture:t,couleurs:[...new Set([...bateau.couleurs,t])]});essai=null;msg='Coque peinte en '+TEINTES[t][0].toLowerCase()}
-  else{const n=bateau[cle];if(n>=3)return;cout=prix[n];if(jeu.sous<cout)return fiche();bateau=Object.assign({},bateau,{[cle]:n+1});msg=nom+' niveau '+(n+1)}
-  jeu.sous-=cout;jeu.bateau=bateau;jeu.maj=Date.now();
-  try{localStorage.setItem('bd_jeu_'+uid,JSON.stringify(jeu))}catch(e){}
-  const copie=JSON.parse(JSON.stringify(jeu));envoi=envoi.then(()=>sb.auth.updateUser({data:{jeu:copie}})).catch(()=>{});
-  fiche();peindre().then(()=>{const [a,b]=J.pins[sel],e=document.createElement('div');e.className='eclat';e.style.left=place.bx+a*place.k+'px';e.style.top=place.by+b*place.k+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),900)});
-  annoncer(msg);if(navigator.vibrate)navigator.vibrate(25);
-};
-$('retour').innerHTML=ic('retour');
-$('retour').onclick=()=>{$('voile').classList.remove('ouvert');Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>setTimeout(()=>location.href='hub.html',250))};
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-PARTS.forEach(([cle,nom],i)=>{const p=document.createElement('button');p.type='button';p.className='pin';p.innerHTML=ic(cle);p.setAttribute('aria-label',nom);p.onclick=()=>{sel=i;if(essai){essai=null;peindre()}fiche();disposer()};$('pins').appendChild(p)});
-let attente=0;addEventListener('resize',()=>{clearTimeout(attente);attente=setTimeout(disposer,120)});
-fetch(DOS+'bateau.json'+V).then(r=>r.json()).then(async j=>{J=j;fiche();disposer();preparer();
-  const s=(await sb.auth.getSession()).data.session;if(!s){location.replace('index.html');return}
-  uid=s.user.id;reprendre(s.user.user_metadata&&s.user.user_metadata.jeu);fiche();disposer();await peindre();
-  const u=(await sb.auth.getUser()).data.user;
-  if(u){const m=u.user_metadata;if(!(m.avatar&&m.avatar.v2)){location.replace('creation.html');return}
-    avatar=m.avatar;preparer();reprendre([m.jeu,jeu].filter(Boolean).sort((a,b)=>(b.maj||0)-(a.maj||0))[0]);fiche();peindre()}
-  /* les morceaux du niveau suivant, d'avance */
-  ['moteur','vivier','sondeur','coque'].forEach(p=>{if(bateau[p]<3)image(p+(bateau[p]+1)).catch(()=>{})});
-}).catch(()=>{$('voile').classList.add('ouvert');annoncer('Connexion trop lente, reviens au menu.')});
-document.fonts.load('700 14px Oswald').catch(()=>{});
-</script>
+<script src="chantier.js?v=1"></script>
 </body></html>
