@@ -28,7 +28,7 @@ $('son').onclick=()=>{muet=!muet;ecrire('bd_muet',muet);iconeSon();reveil();SON.
 
 /* ---------- la partie ---------- */
 let jeu=Object.assign({},DEF),carnet={},uid=null,attenteEnvoi=0,envoi=Promise.resolve();
-function fondre(b){if(!b||typeof b!=='object')return;for(const k in b){const n=b[k];if(!Array.isArray(n))continue;const a=carnet[k];carnet[k]=a?[Math.max(a[0],n[0]),Math.max(a[1],n[1])]:[n[0],n[1]]}}
+function fondre(b){if(!b||typeof b!=='object')return;for(const k in b){const n=b[k];if(!Array.isArray(n))continue;const a=carnet[k];carnet[k]=a?[Math.max(a[0],n[0]),Math.max(a[1],n[1]),a[2]&&n[2]?Math.min(a[2],n[2]):a[2]||n[2]||0,Math.max(a[3]||0,n[3]||0)]:n.slice(0,4)}}
 function pousser(){clearTimeout(attenteEnvoi);attenteEnvoi=0;if(!uid||!sb)return envoi;const d=JSON.parse(JSON.stringify({jeu,carnet}));envoi=envoi.then(()=>sb.auth.updateUser({data:d})).catch(()=>{});return envoi}
 function sauver(vite){jeu.maj=Date.now();if(!uid)return;ecrire('bd_jeu_'+uid,jeu);ecrire('bd_carnet_'+uid,carnet);clearTimeout(attenteEnvoi);if(vite)pousser();else attenteEnvoi=setTimeout(pousser,1500)}
 /* le matériel équipé : 0 (rien) à 1 (le meilleur) */
@@ -221,14 +221,13 @@ function attraper(){const c=combat,p=c.p,e=c.e,s=sortie();combat=null;etat='fin'
  if(e.hors){const v=Math.round(hasard(80,420)*(1+L('couteaux')));s.g+=v;sauver();hud();SON.gagne(2);SON.piece();bond();
    ficher(`<h2>Trésor !</h2><div class="vitrine or"><canvas data-p="16"></canvas></div><div class="prix">+${euros(v)}</div><p>${parmi(['Des pièces, un dentier en or, et une lettre d’amour.','La caisse noire de l’ancien syndicat.','Les économies de la tante Fanny. Chut.'])}</p><div class="boutons"><button type="button" class="gros sel" data-a="suite">Dans la poche</button></div>`);return}
  s.s=p.id===8?s.s:s.s+1;jeu.pris=(jeu.pris||0)+(p.id===8?0:1);
- const a=carnet[p.id],nouveau=!a||!a[0],record=!nouveau&&p.cm>a[1];carnet[p.id]=[(a?a[0]:0)+1,Math.max(p.cm,a?a[1]:0)];
+ const a=carnet[p.id],nouveau=!a||!a[0],record=!nouveau&&p.cm>a[1];carnet[p.id]=[(a?a[0]:0)+1,Math.max(p.cm,a?a[1]:0),a&&a[0]?a[2]||0:Date.now(),a&&a[3]||0];
  const serie=1+.2*Math.min(5,Math.max(0,s.s-1)),objets=(1+.4*L('couteaux'))*(1+.15*L('folies'));
  const v=Math.max(1,Math.round(e.prix*(.6+p.q*1.1)*(p.or?4:1)*(p.id===8?1:serie*qual*objets)));
- s.g+=v;s.p.push([p.id,p.cm,v]);
+ s.g+=v;s.p.push([p.id,p.cm,v]);carnet[p.id][3]=Math.max(carnet[p.id][3],v);
  let livre=0;const k=s.cmd;if(k&&k.id===p.id&&k.fait<k.n){k.fait++;if(k.fait===k.n){livre=k.prime;s.g+=k.prime}}
  sauver(true);hud();bond();SON.gagne(p.or||nouveau||e.rare?2:qual>1?1:0);vibre([40,40,40,40,120]);
- const forme=e.a.forme,poids=Math.pow(p.cm,3)*(p.id===27?.000002:forme==='anguille'||p.id===14?.000004:forme==='lune'?.000038:.000013);
- const pese=p.id===8?'0,8 kg':poids<1?Math.max(1,Math.round(poids*1000))+' g':(poids<10?poids.toFixed(1).replace('.',','):Math.round(poids))+' kg';
+ const pese=CarnetPeche.pese(p.id,p.cm);
  const tampons=[nouveau&&'Nouvelle espèce',record&&'Record battu',p.or&&'Doré ×4',qual===1.5?'Combat parfait ×1,5':qual>1?'Beau combat ×1,2':0,serie>1&&p.id!==8&&'Série ×'+serie.toFixed(1).replace('.',','),livre&&'Commande +'+livre+' €'].filter(Boolean).slice(0,4);
  ficher(`<h2>${e.n}${p.or?' doré':''}</h2><div class="rarete r${e.rar}">${p.id===8||p.id===6?'Surprise':RARETES[e.rar]}${nouveau&&p.id!==8&&p.id!==6?' · '+vues()+'/'+NB_ESPECES:''}</div><div class="vitrine ${p.or||e.legende?'or':''}"><canvas data-p="${p.id}"></canvas></div><div class="tampons">${tampons.map(t=>'<b>'+t+'</b>').join('')}</div>
  <div class="lignes"><div><b>${p.cm} cm</b><small>Taille</small></div><div><b>${pese}</b><small>Poids</small></div><div><b class="prix" style="font-size:calc(var(--u)*24)">+${euros(v)}</b><small>Dans la glacière</small></div></div>
@@ -250,7 +249,7 @@ function partir(){if(partir_)return;partir_=true;$('voile').textContent='Retour 
 
 /* ---------- les fiches ---------- */
 let ouverte=0,carnetOuvert=false;
-function ficher(html,grand){const f=$('fiche');f.innerHTML=`<div class="boite ${grand?'grand':''}">${html}</div>`;f.hidden=false;ouverte=performance.now();
+function ficher(html){const f=$('fiche');f.innerHTML=`<div class="boite">${html}</div>`;f.hidden=false;ouverte=performance.now();
  const l=[...f.querySelectorAll('canvas[data-p]')],tour=++serieV,suite=i=>{if(tour!==serieV)return;for(const t=performance.now();i<l.length&&performance.now()-t<24;i++)vignette(l[i]);if(i<l.length)setTimeout(()=>suite(i),16)};suite(0)}
 let serieV=0;
 const cadres=new Map();
@@ -261,14 +260,12 @@ function cadre(id){let r=cadres.get(id);if(r)return r;const im=Poissons.image(id
 function vignette(c){const id=+c.dataset.p,petit=c.dataset.petit,k=petit?1:2,im=Poissons.image(id,k,c.dataset.ombre?'ombre':false),[x0,y0,x1,y1]=cadre(id);
  c.width=petit?260:560;c.height=petit?150:270;const q=c.getContext('2d'),z=Math.min(c.width/(x1-x0),c.height/(y1-y0),c.width/180),w=(x1-x0)*z,h=(y1-y0)*z;
  q.drawImage(im,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(c.width-w)/2,(c.height-h)/2,w,h)}
-const caseCarnet=i=>{const a=carnet[i],vu=a&&a[0];return`<div class="case r${E[i].rar} ${vu?'':'non'}"><canvas data-p="${i}" data-petit="1" ${vu?'':'data-ombre="1"'} width="260" height="150"></canvas><b>${vu?E[i].n.split(',')[0]:'???'}</b><small>${vu?'Record '+a[1]+' cm · ×'+a[0]:{surf:'En surface',mi:'Entre deux eaux',fond:'Au fond'}[E[i].zone]}</small><i>${RARETES[E[i].rar]}</i></div>`};
-function montrerCarnet(){if(carnetOuvert||!['vise','quai'].includes(etat))return;carnetOuvert=true;
- const sur=SURPRISES.filter(i=>carnet[i]&&carnet[i][0]);
- ficher(`<h2>Mon carnet ${vues()}/${NB_ESPECES}</h2><div class="defile"><div class="grille">${ORDRE.map(caseCarnet).join('')}</div>${sur.length?'<h3>Les surprises</h3><div class="grille">'+sur.map(caseCarnet).join('')+'</div>':''}</div><div class="boutons"><button type="button" class="gros sel" data-a="ferme">Fermer</button></div>`,true)}
+function montrerCarnet(retourHub){if(carnetOuvert||!['vise','quai'].includes(etat))return;carnetOuvert=true;
+ CarnetPeche.ouvrir(carnet,()=>{if(retourHub){$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');location.replace('hub.html')}else{carnetOuvert=false;hud()}})}
 /* les images des poissons se préparent pendant qu'on vise, pour ne rien saccader au moment de jouer */
 let chauffe=0;setInterval(()=>{if(chauffe<ORDRE.length&&decor&&!carnetOuvert&&etat==='vise'&&!vise)Poissons.image(ORDRE[chauffe++],1.5)},420);
 $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||performance.now()-ouverte<450)return;reveil();const a=b.dataset.a;$('fiche').hidden=true;
- if(a==='suite')apres();else if(a==='encore'){sortie();for(let i=0;i<banc.length;i++)banc[i]=naitre(null,true);viser()}else if(a==='port')partir();else if(a==='ferme'){carnetOuvert=false;hud()}});
+ if(a==='suite')apres();else if(a==='encore'){sortie();for(let i=0;i<banc.length;i++)banc[i]=naitre(null,true);viser()}else if(a==='port')partir()});
 $('bcarnet').onclick=()=>{reveil();montrerCarnet()};
 $('rentrer').onclick=()=>{if(etat==='vise')rentrer()};
 /* quitter encaisse la glacière : rien n'est perdu */
@@ -434,6 +431,6 @@ window.Peche={etat:()=>({etat,temps,banc,touche,combat,ligne,jeu,carnet,tient,W,
  fondre(meta.carnet);fondre(lire('bd_carnet_'+uid));
  hud();disposer();viser();requestAnimationFrame(boucle);
  $('voile').classList.add('ouvert');
-if(location.hash==='#carnet'){montrerCarnet();history.replaceState(null,'',location.pathname+location.search)}
+if(location.hash==='#carnet'){history.replaceState(null,'',location.pathname+location.search);montrerCarnet(true)}
 })().catch(e=>{console.error(e);$('voile').textContent='Connexion trop lente, réessaie.';$('voile').onclick=()=>location.reload()});
 })();

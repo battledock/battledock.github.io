@@ -409,5 +409,6 @@ function nage(ctx,id,x,y,long,sens,angle,t,{ombre=false,alpha=1,vif=1,k=1.5}={})
  if(fixe){if(f==='cheval')ctx.rotate(Math.sin(t*1.7)*.12);ctx.drawImage(im,-w/2,-h/2,w,h)}
  else for(let i=0;i<N;i++){const q=1-i/(N-1),dy=Math.sin(t*9*vif+i*.5)*q*q*h*amp;ctx.drawImage(im,i*sw,0,sw,im.height,-w/2+i*dw,-h/2+dy,dw+.6,h)}
  ctx.restore()}
-window.Poissons={E,ORDRE,SURPRISES,RARETES,image,nage};
+const oublie=(id,k,ombre=false)=>cache.delete(id+'|'+k+'|'+ombre);
+window.Poissons={E,ORDRE,SURPRISES,RARETES,image,nage,oublie};
 })();
