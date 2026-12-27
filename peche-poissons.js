@@ -300,9 +300,9 @@ function raie(c,k,a){
  S('M-64 0C-90 -2 -110 2 -136 0',a.dos,5);
  const o=peindreCorps(c,k,a);g.drawImage(o.im,-140,-100,280,200);
  S('M108 0C70 -4 20 -3 -40 -2L-130 0',teinte(a.dos,-.35),2.6,.45);
- for(let i=0;i<17;i++){const x=66-i*11.4;F(`M${x+2} -2.6L${x-5} -7L${x-3} -1Z`,'#f4e4c0');F(`M${x+2} 0L${x-4} 2.6L${x-4} -1Z`,'#3a2408',.7)}
+ if(!a.aigle)for(let i=0;i<17;i++){const x=66-i*11.4;F(`M${x+2} -2.6L${x-5} -7L${x-3} -1Z`,'#f4e4c0');F(`M${x+2} 0L${x-4} 2.6L${x-4} -1Z`,'#3a2408',.7)}
  for(const y of[-13,13]){El(58,y,9,7,teinte(a.dos,.12),1);oeil(60,y,5.2,'#b8941c');El(44,y*1.1,4.4,2.6,'#1c0e04',.9,.3*Math.sign(y))}
- for(const y of[-1,1])for(const[x,oy]of[[10,44]]){O(x,y*oy,10,'#f0d890',.8);O(x,y*oy,6.5,'#2a1604',.9);O(x-2,y*oy-2,1.8,'#fff0c0')}
+ if(!a.aigle)for(const y of[-1,1])for(const[x,oy]of[[10,44]]){O(x,y*oy,10,'#f0d890',.8);O(x,y*oy,6.5,'#2a1604',.9);O(x-2,y*oy-2,1.8,'#fff0c0')}
  S('M100 -3C70 -18 40 -52 8 -72',  '#fff2c8',1.4,.35)}
 function anguille(c,k,a){
  /* la longue nageoire du dos et du ventre */
@@ -322,9 +322,10 @@ function requin(c,k,a){
  aile('M-30 -12C-38 -26 -46 -32 -56 -30C-52 -22 -52 -16 -56 -9Z');aile('M-60 -8C-66 -18 -72 -20 -80 -19C-76 -14 -76 -10 -80 -6Z');
  aile('M-6 12C-14 24 -24 28 -34 26C-28 20 -28 16 -30 11Z');aile('M-46 9C-52 17 -60 19 -68 17C-64 13 -64 11 -66 7Z');
  const o=peindreCorps(c,k,a);g.drawImage(o.im,-140,-100,280,200);
- const p=new Path2D('M42 6C34 22 18 34 -2 36C8 24 12 14 16 4Z');F(p,lg(20,0,4,38,[a.flanc,a.nag]));S(p,'#f0e0c0',.8,.6);dans(p,()=>{for(let i=0;i<26;i++){s=i*7+5;O(U(0,40),U(6,34),U(1,1.8),'#2c1a0c',.7)}});
+ const p=new Path2D('M42 6C34 22 18 34 -2 36C8 24 12 14 16 4Z');F(p,lg(20,0,4,38,[a.flanc,a.nag]));S(p,'#f0e0c0',.8,.6);dans(p,()=>{if(!a.bleu)for(let i=0;i<26;i++){s=i*7+5;O(U(0,40),U(6,34),U(1,1.8),'#2c1a0c',.7)}});
  for(let i=0;i<5;i++)S(`M${52-i*5.4} -5q-4 7 0 14`,'#4a2c14',1.5,.75);
  S('M90 10Q80 15 68 12',  '#3a1c14',1.8);S('M92 0q-4 1 -5 4',  '#3a1c14',1.4,.7);
+ if(a.bleu){oeil(72,-8,8.4,'#3a4a60');return}
  El(72,-8,8.6,5.4,'#14200c',1,-.12);El(72,-8,7,4.2,'#c8c048',1,-.12);El(72.5,-8,1.6,4,'#0c1008');O(75,-10,1.3,'#fff')}
 function baudroie(c,k,a){
  queue({...a,q:'d',qt:.86},{haut:()=>-8,bas:()=>8});

@@ -39,7 +39,7 @@ const nombre=n=>Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g,' ');
 const TRIS={
  sous:{val:j=>j.sous,dit:v=>nombre(v)+' €',sous:'N° 1 DU PORT'},
  gros:{val:j=>j.gros,dit:v=>v?nombre(v)+' cm':'—',sous:'LA PLUS GROSSE PRISE'},
- especes:{val:j=>j.especes,dit:v=>v+' / 50',sous:'LE CARNET LE PLUS REMPLI'}};
+ especes:{val:j=>j.especes,dit:v=>v+' / 70',sous:'LE CARNET LE PLUS REMPLI'}};
 let tri='sous',joueurs=null,rangs=[];
 function trier(){const t=TRIS[tri];rangs=joueurs?joueurs.slice().sort((a,b)=>t.val(b)-t.val(a)):[]}
 /* personne n'a encore rien fait : l'affiche attend son champion */

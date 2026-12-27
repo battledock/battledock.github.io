@@ -1,11 +1,12 @@
 /* Le carnet de la pêche : l'atlas par profondeur, puis la fiche de chaque poisson.
    Une prise : carnet[id] = [nombre, record en cm, 1re prise (ms), meilleur prix] — les deux derniers peuvent manquer. */
 (()=>{
-const {E,ORDRE,SURPRISES,RARETES,image,oublie}=Poissons;
+const {E,SURPRISES,RARETES,image,oublie}=Poissons;
+let ORDRE=Poissons.ORDRE,TITRE='Atlas de la rade';
 const LATIN={0:'Sardina pilchardus',17:'Engraulis encrasicolus',18:'Atherina boyeri',10:'Scomber scombrus',22:'Boops boops',1:'Coris julis',21:'Chromis chromis',19:'Gobius cobitis',24:'Oblada melanura',23:'Sarpa salpa',25:'Trachurus trachurus',26:'Mugil cephalus',11:'Diplodus sargus',31:'Lithognathus mormyrus',28:'Serranus scriba',29:'Symphodus tinca',32:'Pagellus erythrinus',20:'Parablennius gattorugine',2:'Mullus surmuletus',3:'Scorpaena porcus',27:'Belone belone',45:'Cheilopogon heterurus',47:'Sarda sarda',30:'Labrus merula',4:'Sparus aurata',33:'Pagrus pagrus',5:'Dicentrarchus labrax',12:'Zeus faber',40:'Trachinus draco',39:'Chelidonichthys lucerna',43:'Merluccius merluccius',36:'Solea solea',7:'Conger conger',51:'Scyliorhinus canicula',50:'Coryphaena hippurus',34:'Dentex dentex',49:'Sphyraena sphyraena',48:'Seriola dumerili',46:'Balistes capriscus',44:'Hippocampus guttulatus',35:'Sciaena umbra',38:'Raja clavata',37:'Scophthalmus maximus',41:'Lophius piscatorius',42:'Muraena helena',13:'Epinephelus marginatus',14:'Xiphias gladius',52:'Mola mola',15:'Thunnus thynnus',9:'Epinephelus gegeus',6:'Octopus vulgaris',8:'Caliga vetusta'};
 const ZONES=[['surf','En surface'],['mi','Entre deux eaux'],['fond','Au fond']];
 const nomZone=z=>ZONES.find(a=>a[0]===z)[1];
-function pese(id,cm){if(id===8)return'0,8 kg';const f=E[id].a.forme,p=Math.pow(cm,3)*(id===27?.000002:f==='anguille'||id===14?.000004:f==='lune'?.000038:.000013);
+function pese(id,cm){if(id===8)return'0,8 kg';const f=E[id].a.forme,p=Math.pow(cm,3)*(E[id].kg?E[id].kg:id===27?.000002:f==='anguille'||id===14?.000004:f==='lune'?.000038:.000013);
  return p<1?Math.max(1,Math.round(p*1000))+' g':(p<10?p.toFixed(1).replace('.',','):Math.round(p))+' kg'}
 const style=document.createElement('style');style.textContent=`
 @font-face{font-family:Garamond;font-weight:400;font-style:italic;src:url(assets/fonts/eb-garamond-latin-400-italic.woff2) format('woff2');font-display:swap}
@@ -77,7 +78,7 @@ function cadre(id){let r=cadres.get(id);if(r)return r;const d=image(id,1).getCon
 function peindre(c,id,W,H,k,petit){const[x0,y0,x1,y1]=cadre(id),z=Math.min(W/(x1-x0),H/(y1-y0),W/petit),w=(x1-x0)*z,h=(y1-y0)*z;
  c.width=W;c.height=H;const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(image(id,k),x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(W-w)/2,(H-h)/2,w,h)}
 
-let carnet={},fermeApres=null,niveau=0,atlas=null,planche=null,courant=0,liste=ORDRE,guet=null,file=[],enCours=false,grand=null;
+let carnet={},fermeApres=null,niveau=0,atlas=null,planche=null,courant=0,liste=[],guet=null,file=[],enCours=false,grand=null;
 const vu=i=>!!(carnet[i]&&carnet[i][0]>0);
 const vues=()=>ORDRE.filter(vu).length;
 const euros=n=>n.toLocaleString('fr-FR')+' €';
@@ -90,7 +91,7 @@ const RETOUR='<button type="button" class="rond" data-k="retour" aria-label="Ret
 const caseAtlas=i=>{const a=carnet[i],v=vu(i);return`<button type="button" class="kf r${E[i].rar} ${v?'':'non'}" data-k="voir" data-i="${i}"><canvas data-p="${i}" width="360" height="180"></canvas><b>${v?E[i].n.split(',')[0]:'Inconnu'}</b><small>${v?a[1]+' cm · ×'+a[0]:RARETES[E[i].rar]}</small><u></u></button>`};
 const bloc=(titre,ids,compte)=>`<div class="klib">${titre}<i></i><em>${compte}</em></div><div class="kg">${ids.map(caseAtlas).join('')}</div>`;
 function monterAtlas(){atlas=document.createElement('div');atlas.id='atlas';const sur=SURPRISES.filter(vu),n=vues();
- atlas.innerHTML=`<div class="ktete">${RETOUR}<h2>Atlas de la rade</h2><span class="comp">${n} / ${ORDRE.length}</span></div><div class="kjauge"><i style="width:${n/ORDRE.length*100}%"></i></div><div class="kfil"><div class="kmer">${ZONES.map(([z,t])=>{const ids=ORDRE.filter(i=>E[i].zone===z);return bloc(t,ids,ids.filter(vu).length+' / '+ids.length)}).join('')}${sur.length?bloc('Les surprises',sur,sur.length):''}</div></div>`;
+ atlas.innerHTML=`<div class="ktete">${RETOUR}<h2>${TITRE}</h2><span class="comp">${n} / ${ORDRE.length}</span></div><div class="kjauge"><i style="width:${n/ORDRE.length*100}%"></i></div><div class="kfil"><div class="kmer">${ZONES.map(([z,t])=>{const ids=ORDRE.filter(i=>E[i].zone===z);return bloc(t,ids,ids.filter(vu).length+' / '+ids.length)}).join('')}${sur.length?bloc('Les surprises',sur,sur.length):''}</div></div>`;
  document.body.appendChild(atlas);atlas.addEventListener('click',clic);guet=surveiller(atlas.querySelector('.kfil'),atlas.querySelectorAll('canvas'))}
 
 function monterPlanche(){planche=document.createElement('div');planche.id='planche';
@@ -106,7 +107,7 @@ function remplir(id){courant=id;const e=E[id],a=carnet[id],v=vu(id),j=liste.inde
  const taille=j<ORDRE.length?'N° '+(j+1)+' / '+ORDRE.length:'Surprise';
  planche.querySelector('.comp').textContent=vues()+' / '+ORDRE.length;planche.querySelector('h2').textContent=taille;
  corps.className='kcorps '+(v?'':'non');corps.scrollTop=0;
- corps.innerHTML=`<div class="knom"><h3>${v?e.n.split(',')[0]:'Inconnu'}</h3><div class="lat">${v?LATIN[id]||'':'Pas encore remonté'}</div><div class="krar r${e.rar}">${RARETES[e.rar]}</div></div>
+ corps.innerHTML=`<div class="knom"><h3>${v?e.n.split(',')[0]:'Inconnu'}</h3><div class="lat">${v?LATIN[id]||e.lat||'':'Pas encore remonté'}</div><div class="krar r${e.rar}">${RARETES[e.rar]}</div></div>
  <div class="kcadre"><div class="kvue"><canvas></canvas></div><div class="kcote">${v?a[1]+' cm · record':'? cm'}</div></div>
  <div class="kst"><div><b>${v?a[0]:'—'}</b><small>Prises</small></div><div><b>${v?pese(id,a[1]):'—'}</b><small>Poids record</small></div><div><b>${v&&a[3]?euros(a[3]):'—'}</b><small>Meilleur prix</small></div><div><b>${v&&a[2]?new Date(a[2]).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'—'}</b><small>1re prise</small></div></div>
  <p class="kmot">${v?e.mot:'Lance ta ligne '+({surf:'près de la surface',mi:'entre deux eaux',fond:'tout au fond'}[e.zone])+'.'}</p>
@@ -127,6 +128,6 @@ function clic(ev){const b=ev.target.closest('[data-k]');if(!b)return;const k=b.d
 function reculer(){if(niveau===2){niveau=1;planche.remove();planche=null}
  else if(niveau===1){niveau=0;guet.disconnect();file=[];atlas.remove();atlas=null;const f=fermeApres;fermeApres=null;if(f)f()}}
 addEventListener('popstate',()=>{const n=history.state&&history.state.kn||0;while(niveau>n)reculer()});
-function ouvrir(c,auFermer){if(niveau)return;carnet=c;fermeApres=auFermer;niveau=1;history.pushState({kn:1},'');monterAtlas()}
+function ouvrir(c,auFermer,lieu){if(niveau)return;const cal=lieu==='calanques';ORDRE=cal?Poissons.CALANQUES:Poissons.ORDRE;TITRE=cal?'Les calanques':'Atlas de la rade';carnet=c;fermeApres=auFermer;niveau=1;history.pushState({kn:1},'');monterAtlas()}
 window.CarnetPeche={ouvrir,pese,ouvert:()=>niveau};
 })();

@@ -1,7 +1,9 @@
 /* la pêche : viser, lancer, ferrer, se battre, puis rentrer avant le mistral. La partie (jeu) est celle du chantier et de la boutique. */
 (function(){
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
-const {E,ORDRE,SURPRISES,RARETES}=Poissons,NB_ESPECES=ORDRE.length;
+/* le lieu : la Rade, ou les Calanques (peche.html?lieu=calanques) */
+const LIEU=new URLSearchParams(location.search).get('lieu')==='calanques'?'calanques':'rade',CAL=LIEU==='calanques';
+const {E,SURPRISES,RARETES,CALANQUES}=Poissons,ORDRE=CAL?CALANQUES:Poissons.ORDRE,NB_ESPECES=ORDRE.length,LEGENDE=CAL?72:9,Fond=CAL?DecorCalanques:Decor;
 let sb=null;try{sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98')}catch(e){}
 const DEF={sous:0,sac:[],canne:0,moulinet:0,appat:0,taille:0,mission:0,fait:0,maj:0},APPATS=10;
 const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -34,8 +36,11 @@ function sauver(vite){jeu.maj=Date.now();if(!uid)return;ecrire('bd_jeu_'+uid,jeu
 /* le matériel équipé : 0 (rien) à 1 (le meilleur) */
 const L=r=>{const p=jeu.materiel&&jeu.materiel.p,i=p&&p[r];return Number.isInteger(i)?borne((i+1)/10,0,1):0};
 const risque=n=>n<=4?0:Math.min(.6,(n-4)*.1)*(1-.6*L('moteurs'));
-function commande(){const [id,n]=parmi([[0,3],[17,3],[18,2],[10,2],[22,2],[21,2],[19,2],[1,2],[11,2],[2,2],[3,2],[24,2],[31,1],[28,1],[4,1],[5,1],[6,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
-function sortie(){let s=jeu.sortie;if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,ap:APPATS,g:0,p:[],s:0,n:0,cmd:commande()}}return s}
+function commande(){const [id,n]=parmi(CAL?[[53,3],[59,3],[60,3],[54,2],[67,2],[61,2],[62,2],[63,1],[68,1],[69,1],[70,1],[6,1]]:[[0,3],[17,3],[18,2],[10,2],[22,2],[21,2],[19,2],[1,2],[11,2],[2,2],[3,2],[24,2],[31,1],[28,1],[4,1],[5,1],[6,1]]);return{id,n,fait:0,prime:Math.round(E[id].prix*n*2.2/10)*10+20}}
+function sortie(){let s=jeu.sortie;
+ /* une sortie laissée ouverte sur l'autre lieu : sa glacière est encaissée */
+ if(s&&(s.lieu||'rade')!==LIEU){jeu.sous=Math.round((jeu.sous||0)+(s.g||0));s=null}
+ if(!s||s.v!==1||!(s.ap>=0)){s=jeu.sortie={v:1,lieu:LIEU,ap:APPATS,g:0,p:[],s:0,n:0,cmd:commande()}}return s}
 
 /* ---------- le bateau : le même qu'au chantier ---------- */
 const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a'};
@@ -67,7 +72,7 @@ function disposer(){
  HZ=Math.round(WL-borne(WL*.36,44,140*Math.max(1,U)));
  SOL=Math.round(H-Math.max(couche?54:128*U,(H-WL)*.2));
  sc=borne(Math.min(W,H*.56)/397,.68,1.5)*(couche?.92:1);
- decor=Decor.peindre(W,H,D,HZ,WL,SOL);peindreBateau();peindreMarin();
+ decor=Fond.peindre(W,H,D,HZ,WL,SOL);peindreBateau();peindreMarin();
  const n=Math.round(borne(W*(SOL-WL)/17000,5,9));while(banc.length<n)banc.push(naitre(null,true));banc.length=n;
  for(const f of banc){f.y=borne(f.y,WL+28,SOL-8);f.x=borne(f.x,-80,W+80)}
 }
@@ -78,7 +83,7 @@ const ZONES={surf:[.06,.3],mi:[.32,.64],fond:[.7,.97]};
 const profondeur=z=>WL+24+(SOL-WL-24)*hasard(...ZONES[z]);
 const zoneDe=y=>{const q=(y-WL-24)/(SOL-WL-24);return q<.31?'surf':q<.68?'mi':'fond'};
 function tirer(zone,boost=1){
- const leg=jeu.pris>=8&&Math.random()<.012*boost*(zone==='fond'?2.5:0);if(leg)return 9;
+ const leg=jeu.pris>=8&&Math.random()<.012*boost*(zone==='fond'?2.5:0);if(leg)return LEGENDE;
  const l=ORDRE.concat(SURPRISES,16).filter(i=>E[i].w&&(!zone||E[i].zone===zone));
  const p=l.map(i=>E[i].w*(E[i].rare||i===13||i===16?boost*(1+2*L('leurres')):1));let n=Math.random()*p.reduce((a,b)=>a+b,0);
  for(let j=0;j<l.length;j++)if((n-=p[j])<0)return l[j];return l[0]}
@@ -156,7 +161,7 @@ function ferrer(){
  combat={p,e,f,parfait,T:.45,S:parfait?.75:1,D:borne(.5+.45*f,.5,1),brk:0,mou:0,or:0,duree:0,ph:'calme',t:0,fin:parfait?1.5:1.1,dir:0,loinX:borne(p.x,W*.42,W-p.long*.45),loinY:borne(p.y,WL+40,SOL-10),x:p.x,y:p.y,saut:0,vie:1,clic:0,rates:0};
  etat='combat';touche=null;tient=true;secoue=.2;SON.ferre();vibre(70);eclabousse(entree(),12);
  crier(parfait?'FERRAGE PARFAIT !':'FERRÉ !',parfait?'#ffe08a':'#fff',W/2,WL+(SOL-WL)*.2,parfait?30:26);
- if(e.legende)setTimeout(()=>crier('C’EST GÉGÉ !','#ffb040',W/2,WL+(SOL-WL)*.36,34,1.8),500);
+ if(e.legende)setTimeout(()=>crier(CAL?'C’EST MARIUS !':'C’EST GÉGÉ !','#ffb040',W/2,WL+(SOL-WL)*.36,34,1.8),500);
  dire('Maintiens pour mouliner · lâche quand ça tire');hud()}
 const GESTES={haut:[0,-1,'Il fonce dans les rochers !','Glisse vers le HAUT'],bas:[0,1,'Il saute !','Glisse vers le BAS'],gauche:[1,0,'Il file à gauche !','Glisse à DROITE'],droite:[-1,0,'Il file à droite !','Glisse à GAUCHE']};
 function phase(){const c=combat,m=c.e.g,x=Math.random();
@@ -190,7 +195,7 @@ function combattre(dt){const c=combat;c.t+=dt;c.duree+=dt;const P=c.f,calme=.12+
  if(c.mou>2.6+1.4*L('hamecons'))return perdre('Il s’est décroché !');
  /* le moulinet qui chante */
  if(tient){c.clic-=dt;if(c.clic<=0){SON.clic();c.clic=.11-.05*L('moulinets')}}
- if(c.D<=0){if(c.e.legende&&c.vie<3){c.vie++;c.S=1;c.D=.75;c.T=.5;c.ph='alerte';c.t=0;c.fin=.7;crier('GÉGÉ SE RÉVEILLE !','#ffb040',W/2,WL+(SOL-WL)*.25,32,1.6);SON.vent();vibre([120,60,120])}
+ if(c.D<=0){if(c.e.legende&&c.vie<3){c.vie++;c.S=1;c.D=.75;c.T=.5;c.ph='alerte';c.t=0;c.fin=.7;crier(CAL?'MARIUS SE RÉVEILLE !':'GÉGÉ SE RÉVEILLE !','#ffb040',W/2,WL+(SOL-WL)*.25,32,1.6);SON.vent();vibre([120,60,120])}
    else{etat='filet';c.t=0;c.T=.4;dire('Touche quand le cercle entoure le poisson')}}}
 function placerPrise(dt){const c=combat,p=c.p,sous=etat==='filet';
  const ax=borne(boutX()+26*sc,p.long*.4,W-p.long*.4),ay=WL+Math.max(22,p.long*.2);
@@ -215,7 +220,7 @@ function filet(){const c=combat,r=rayonFilet(),vise_=cercleFilet();
  if(Math.abs(r-vise_)<=13*sc+4)attraper();
  else{c.rates++;if(c.rates>2)return perdre('Il a sauté de l’épuisette !');SON.perdu();vibre(80);crier('Raté ! Il repart','#ffd0c0');etat='combat';c.D=.28;c.S=Math.min(1,c.S+.18);c.ph='alerte';c.t=0;c.fin=.45;eclabousse(c.x,14);dire('Maintiens pour mouliner · lâche quand ça tire')}}
 function perdre(txt,casse){const c=combat,s=sortie();combat=null;etat='fin';tient=false;(casse?SON.casse:SON.perdu)();vibre(casse?[200,60,80]:120);secoue=.35;s.s=0;sauver();dire('');hud();
- ficher(`<h2>${txt}</h2><div class="vitrine"><canvas data-p="${c.p.id}" data-ombre="1"></canvas></div><p>C’était ${c.e.hors?'un coffre':c.p.id===9?'GÉGÉ':'un poisson d’environ <b>'+c.p.cm+' cm</b>'}. ${c.D<.3?'Il était presque au bateau…':casse?'Lâche quand il tire.':'Garde la ligne tendue.'}</p><div class="boutons"><button type="button" class="gros sel" data-a="suite">Il me le faut !</button></div>`)}
+ ficher(`<h2>${txt}</h2><div class="vitrine"><canvas data-p="${c.p.id}" data-ombre="1"></canvas></div><p>C’était ${c.e.hors?'un coffre':c.p.id===LEGENDE?(CAL?'MARIUS':'GÉGÉ'):'un poisson d’environ <b>'+c.p.cm+' cm</b>'}. ${c.D<.3?'Il était presque au bateau…':casse?'Lâche quand il tire.':'Garde la ligne tendue.'}</p><div class="boutons"><button type="button" class="gros sel" data-a="suite">Il me le faut !</button></div>`)}
 function attraper(){const c=combat,p=c.p,e=c.e,s=sortie();combat=null;etat='fin';tient=false;eclabousse(c.x,24,1.3);SON.plouf();
  const perf=c.or/Math.max(.1,c.duree),qual=perf>.68?1.5:perf>.46?1.2:1;
  if(e.hors){const v=Math.round(hasard(80,420)*(1+L('couteaux')));s.g+=v;sauver();hud();SON.gagne(2);SON.piece();bond();
@@ -261,7 +266,7 @@ function vignette(c){const id=+c.dataset.p,petit=c.dataset.petit,k=petit?1:2,im=
  c.width=petit?260:560;c.height=petit?150:270;const q=c.getContext('2d'),z=Math.min(c.width/(x1-x0),c.height/(y1-y0),c.width/180),w=(x1-x0)*z,h=(y1-y0)*z;
  q.drawImage(im,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(c.width-w)/2,(c.height-h)/2,w,h)}
 function montrerCarnet(retourHub){if(carnetOuvert||!['vise','quai'].includes(etat))return;carnetOuvert=true;
- CarnetPeche.ouvrir(carnet,()=>{if(retourHub){$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');location.replace('hub.html')}else{carnetOuvert=false;hud()}})}
+ CarnetPeche.ouvrir(carnet,()=>{if(retourHub){$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');location.replace('hub.html')}else{carnetOuvert=false;hud()}},LIEU)}
 /* les images des poissons se préparent pendant qu'on vise, pour ne rien saccader au moment de jouer */
 let chauffe=0;setInterval(()=>{if(chauffe<ORDRE.length&&decor&&!carnetOuvert&&etat==='vise'&&!vise)Poissons.image(ORDRE[chauffe++],1.5)},420);
 $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||performance.now()-ouverte<450)return;reveil();const a=b.dataset.a;$('fiche').hidden=true;
@@ -358,9 +363,9 @@ function dessiner(){
   else if(etat==='lancer'){const q=Math.min(1,ligne.t/.45),x=mix(bout[0],ligne.cx,q),yy=mix(bout[1],WL,q)-Math.sin(q*Math.PI)*70*bs;if(q<1){trait([bout,[mix(bout[0],x,.5),mix(bout[1],yy,.5)-12],[x,yy]],'#fff',1,.9);hamecon(x,yy)}else trait([bout,[e,WL]],'#fff',1,.9)}
   else{const mou=combat?Math.max(0,.4-combat.T)*60:14;g.strokeStyle=combat&&combat.T>.9?'#ff9a80':'rgba(255,255,255,.95)';g.lineWidth=1.1;g.beginPath();g.moveTo(...bout);g.quadraticCurveTo((bout[0]+e)/2+mou,(bout[1]+WL)/2+mou,e,WL+2);g.stroke()}}
  eau();
- Decor.lumiere(g,decor.vivant,temps);
+ Fond.lumiere(g,decor.vivant,temps);
  poissons();
- Decor.vie(g,decor.vivant,temps);
+ Fond.vie(g,decor.vivant,temps);
  /* la ligne sous l'eau, l'hameçon */
  if(combat&&combat.y>=WL){const c=combat,u=c.p.long/214*90,m=[c.x+c.sens*Math.cos(c.ang)*u,c.y+Math.sin(c.ang)*u];trait([[e,WL+2],m],combat.T>.9?'#ff9a80':'#eafcff',1.2,.9)}
  else if(ligne&&!combat&&(etat==='attente'||etat==='lancer'&&ligne.t>.45)){const y=ligne.y+(ligne.coup||0)*9*sc;trait([[e,WL+2],[ligne.x,y-9]],'#eafcff',1,.85);if(!(touche&&touche.phase==='mord'))hamecon(ligne.x,y)}
@@ -396,7 +401,7 @@ function jauge(){const c=combat,w=Math.min(W-24,couche?360:420),h=hauteJauge(),x
  for(const[a,b,col]of[[0,.22,'#3a6a96'],[.22,.5,'#4a6276'],[.5,.86,'#e8b23a'],[.86,1,'#d0483a']]){g.fillStyle=col;g.fillRect(bx_+a*bw,by,(b-a)*bw-1.5,bh)}
  const p=bx_+borne(c.T,0,1)*bw+(c.T>.93?Math.sin(temps*60)*2:0);bloc(p-3.5,by-5*z,7,bh+10*z,3.5,'#fff');
  const l=(yy,nom,v,col,txt)=>{mot(nom,bx_,yy,11.5*z,'#cfe0f0',{a:'left',f:300,bord:false});const ax=bx_+74*z,aw=bw-74*z-48*z;bloc(ax,yy-4*z,aw,8*z,4*z,'rgba(255,255,255,.16)');if(v>0)bloc(ax,yy-4*z,Math.max(8*z,aw*v),8*z,4*z,col);mot(txt,x+w-14,yy,12*z,'#fff',{a:'right',bord:false})};
- l(y+61*z,c.e.legende?'GÉGÉ '+c.vie+'/3':'SA FORCE',c.S,'#e0603f',c.S<=.02?'à bout':Math.round(c.S*100)+' %');
+ l(y+61*z,c.e.legende?(CAL?'MARIUS ':'GÉGÉ ')+c.vie+'/3':'SA FORCE',c.S,'#e0603f',c.S<=.02?'à bout':Math.round(c.S*100)+' %');
  l(y+79*z,'DISTANCE',1-borne(c.D,0,1),'#5fd08a',Math.max(0,Math.round(c.D*24))+' m')}
 
 /* ---------- la boucle ---------- */
@@ -429,6 +434,9 @@ window.Peche={etat:()=>({etat,temps,banc,touche,combat,ligne,jeu,carnet,tient,W,
  avatar=meta.avatar.v2;ecrire('bd_avatar',meta.avatar);
  jeu=Object.assign({},DEF,[meta.jeu,lire('bd_jeu_'+uid)].filter(Boolean).sort((a,b)=>(b.maj||0)-(a.maj||0))[0]);
  fondre(meta.carnet);fondre(lire('bd_carnet_'+uid));
+ /* les Calanques se débloquent depuis la carte */
+ if(CAL&&!(jeu.lieux&&jeu.lieux.calanques)){location.replace('carte.html');return}
+ if(CAL)document.title='Battle Dock · Les Calanques';
  hud();disposer();viser();requestAnimationFrame(boucle);
  $('voile').classList.add('ouvert');
 if(location.hash==='#carnet'){history.replaceState(null,'',location.pathname+location.search);montrerCarnet(true)}
