@@ -173,8 +173,8 @@ function peindre(miroir){
  }finally{proto.fillText=ecrit}
  return{c,k}}
 /* un téléphone qui peine perd les détails de l'eau avant de saccader */
-let volume=null,toileBateau=null,lent=false,duree=16;
-function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu())}catch(e){console.error(e)}}
+let marqueIm=null,volume=null,toileBateau=null,lent=false,duree=16;
+function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu());{const o=rendu();if(o.marque!=='aucune'){const im=new Image();im.onload=()=>marqueIm=im;im.src=Quai.vignette('embleme',o.marque,o.marqueC)}}}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
 function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=o.vue||sprites[face<0?1:0],e=l/350,T=temps,z=o.z||0,ec=o.ecrase||0,
@@ -244,7 +244,7 @@ function mer(T){
   if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
   {const k=Math.min(K,lent?1.8:3),w=320,h=320;
    if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
-   if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/125,0,1),vire:b.vire||0,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
+   if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/125,0,1),vire:b.vire||0,marque:marqueIm,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
    g.drawImage(toileBateau,b.x-160,b.y+8-220,w,h)}
   const r={cime:[toileBateau.r.cime[0]+b.x-160,toileBateau.r.cime[1]+b.y+8-220]};
   const pose=borne((b.calme-2)/1.6,0,1),part=b.calme>0?0:1;G.mouette=mix(G.mouette||0,pose,1-Math.exp(-G.dt*(part?3:6)));
