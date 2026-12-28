@@ -91,6 +91,7 @@ function dessine(g,B,x,y,t,s){
  {const cote=M(0,1,0)[1]>0?1:-1,face=Math.abs(M(0,1,0)[1]);if(face>.45){let p=P(-L*.2,cote*st[8].w*.99,f.h*(nom==='pointu'?.3:.6)),q=P(L*.2,cote*st[20].w*.99,f.h*(nom==='pointu'?.3:.6));if(p[0]>q[0])[p,q]=[q,p];const dx=q[0]-p[0],dy=q[1]-p[1],lg=Math.hypot(dx,dy);
    if(lg>24){g.save();g.translate((p[0]+q[0])/2,(p[1]+q[1])/2);g.rotate(Math.atan2(dy,dx));g.font='700 9px Oswald';g.textAlign='center';g.textBaseline='middle';g.fillStyle=nom==='pointu'?o.nomC:(rgb(c.coque).reduce((a,v)=>a+v,0)<420?'#fff4dc':'#14283a');g.globalAlpha=lisse((face-.45)*3);g.fillText(o.nom,0,0,lg*.9);g.restore();g.textBaseline='alphabetic'}}}
  /* ---- ce qui est sur le pont, du plus loin au plus près ---- */
+ let devant=-1e9;
  const obj=[],met=(px,py,pz,fn)=>obj.push([prof(M(px,py,pz)),fn]);
  const boite=(x0,x1,demi,z0,z1,col,toit,vitres)=>{met((x0+x1)/2,0,(z0+z1)/2,()=>{
   const C=(a,b,d)=>M(a,b,d),faces=[[[x1,-demi],[x1,demi],[fx,fy]],[[x0,demi],[x0,-demi],[-fx,-fy]],[[x0,-demi],[x1,-demi],[-rx,-ry]],[[x1,demi],[x0,demi],[rx,ry]]];
@@ -109,6 +110,7 @@ function dessine(g,B,x,y,t,s){
   const tri=[];for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){tri.push([[i,j],[i+1,j],[i,j+1]]);if(i+j<n-1)tri.push([[i+1,j],[i+1,j+1],[i,j+1]])}
   const coins=[S(0,0),S(n,0),S(0,n)],fond=(prof(coins[0])+prof(coins[1])+prof(coins[2]))/3+prof(M(0,0,0))*0;
   const bords=[];for(let i=0;i<=n;i++)bords.push(E(S(i,0)));for(let i=1;i<=n;i++)bords.push(E(S(n-i,i)));for(let i=n-1;i>0;i--)bords.push(E(S(0,i)));
+  devant=Math.max(devant,fond+2,prof(M((A[0]+Bp[0])/2,(A[1]+Bp[1])/2,(A[2]+Bp[2])/2+1))+2);
   obj.push([fond,()=>{
    for(const tr of tri){const p=tr.map(([i,j])=>E(S(i,j))),s0=tr.map(([i,j])=>{const a=i/n,b=j/n,d0=1-a-b;return[(uv[0][0]*d0+uv[1][0]*a+uv[2][0]*b-4*a*b*30-CADRE[0])*2,(uv[0][1]*d0+uv[1][1]*a+uv[2][1]*b+4*b*d0*20-CADRE[1])*2]});
     const cx=(p[0][0]+p[1][0]+p[2][0])/3,cy=(p[0][1]+p[1][1]+p[2][1])/3,q=p.map(v=>{const dx=v[0]-cx,dy=v[1]-cy,l=Math.hypot(dx,dy)||1;return[v[0]+dx/l*1.1,v[1]+dy/l*1.1]});
@@ -123,7 +125,43 @@ function dessine(g,B,x,y,t,s){
  /* la voile prend le vent sur le côté : jamais à plat dans l'axe, pour qu'on la voie toujours */
  const la=Math.abs(Math.sin(s.a+.8)),lb=Math.abs(Math.sin(s.a-.8));if(B.cap===undefined)B.cap=B.bord=la>=lb?1:-1;if(la>lb+.25)B.cap=1;else if(lb>la+.25)B.cap=-1;B.bord+=(B.cap-B.bord)*.14;
  const br=.8*B.bord*(1-.85*Math.abs(Math.sin(s.a))),tourne=(px,py,pz,pivot)=>{const dx=px-pivot;return[pivot+dx*Math.cos(br),py+dx*Math.sin(br)*(dx<0?1:1),pz]};
- const marinEn=(px,py)=>{if(!s.marin)return;met(px,py,f.h+10,()=>{const p=P(px,py,f.h*.55);g.save();g.translate(p[0],p[1]);g.rotate((s.vire||0)*-.07+Math.sin(t*2.1)*.02);Pecheur.poser(g,{repos:s.marin.im},0,0,s.marin.k*.46,null,fx>=0?1:-1,0);g.restore()})};
+ /* le marin vit sur le pont : il tient la barre quand ça avance, se cramponne au mât quand ça force, et vaque quand le bateau dort.
+    Ses pieds sont au fond de la coque ; tout ce qui passe sous le plat-bord le plus proche est caché. */
+ const creux=()=>{const rim=[bord(1),bord(-1)],xs=rim[0].concat(rim[1]).map(p=>p[0]),a=Math.min(...xs),z=Math.max(...xs),bas=[];
+  for(let i=0;i<=36;i++){const X=a+(z-a)*(.004+.992*i/36);let m=-1e9;for(const l of rim)for(let k=1;k<l.length;k++){const p=l[k-1],q=l[k];if((X-p[0])*(X-q[0])<=0&&p[0]!==q[0])m=Math.max(m,p[1]+(q[1]-p[1])*(X-p[0])/(q[0]-p[0]))}if(m>-1e9)bas.push([X,m])}
+  if(bas.length<2)return;g.beginPath();g.moveTo(a-60,y-500);g.lineTo(a-60,bas[0][1]);for(const p of bas)g.lineTo(...p);g.lineTo(z+60,bas[bas.length-1][1]);g.lineTo(z+60,y-500);g.closePath();g.clip()};
+ const marinEn=(px,py)=>{const m=s.marin;if(!m)return;const vivant=nom==='pointu',dt=Math.max(0,Math.min(.1,t-(m.t===undefined?t:m.t)));m.t=t;
+  if(m.x===undefined){m.x=px;m.y=py;m.sens=1;m.face=1;m.quoi='debout';m.fin=t+2;m.but=[px,py];m.d=0;m.force=0}
+  /* ce qu'il a envie de faire */
+  const fort=s.v>.82||Math.abs(s.vire||0)>1.5,route=s.v>.1;if(fort)m.force=t+.7;
+  let but,pose,regard=1;
+  if(!vivant){but=[px,py];pose=route?'debout':'guet';regard=!route&&(t%9)>6?-1:1}
+  else if(t<m.force){but=[L*.09,(s.vire||0)>0?f.B*.3:-f.B*.3];pose='accroche'}
+  else if(route){but=[-L*.3,0];pose='barre'}
+  else{if(t>m.fin){const l=[['guet',L*.29,0,4.5],['assis',-L*.14,f.B*.2,6],['debout',L*.13,-f.B*.25,3],['guet',-L*.25,f.B*.2,4],['debout',L*.29,0,3]];m.n=((m.n||0)+1)%l.length;const c=l[m.n];m.quoi=c[0];m.but=[c[1],c[2]];m.fin=t+c[3]+2}
+   but=m.but;pose=m.quoi;regard=pose==='guet'&&(t%4.4)>2.4?-1:1}
+  const ex=but[0]-m.x,ey=but[1]-m.y,d=Math.hypot(ex,ey),marche=d>1.2;
+  if(marche){const pas=Math.min(d,(t<m.force?80:44)*dt);m.x+=ex/d*pas;m.y+=ey/d*pas;m.d+=pas;const ecran=ex/d*fx+ey/d*rx;if(Math.abs(ecran)>.2)m.sens=ecran>0?1:-1}
+  else if(Math.abs(fx)>.2)m.sens=(fx>0?1:-1)*regard;else if(regard<0&&dt)m.sens=(t%8.8)>4.4?1:-1;
+  m.face+=(m.sens-m.face)*Math.min(1,dt*11);
+  const assis=!marche&&(pose==='barre'||pose==='assis')&&m.corps&&m.bras,z0=assis?f.h*1.12:f.h*.74;
+  obj.push([Math.max(devant,prof(M(m.x,m.y,f.h+10))),()=>{const k=m.k*.54,p=P(m.x,m.y,z0),sx=Math.sign(m.face||1)*Math.max(.25,Math.abs(m.face));
+   g.save();creux();
+   if(!assis){g.fillStyle='rgba(6,22,34,.3)';g.beginPath();g.ellipse(p[0],p[1],11,4,0,0,TAU);g.fill()}
+   else{const x0=p[0]-12,y0=p[1]+1;g.fillStyle='#6e4a32';g.fillRect(x0,y0+3,24,2.5);g.fillStyle='#c29164';g.fillRect(x0,y0,24,3.5);for(const d of[3,19]){g.fillStyle='#6e4a32';g.fillRect(x0+d,y0+5,2.5,12)}}
+   g.translate(p[0],p[1]);
+   /* il compense la gîte, se penche dans le virage, plie les jambes quand ça force */
+   let pli=(s.g||0)*-.55+(s.vire||0)*-.05,tasse=1,haut=0;
+   if(marche){haut=-Math.abs(Math.sin(m.d/13*Math.PI))*1.6;pli+=.04*m.sens}
+   else if(pose==='accroche'){pli+=.17*(s.vire>0?1:-1)+Math.sin(t*9)*.025;tasse=.9}
+   else if(pose==='barre')pli+=Math.sin(t*2.6)*.035+(s.vire||0)*-.04;
+   else if(pose==='guet')pli+=.08*m.sens+Math.sin(t*1.3)*.02;
+   g.rotate(pli);g.translate(0,haut);g.scale(sx,tasse*(1+.012*Math.sin(t*2.3)));
+   if(assis){const dx=60*k,dy=270*k;g.translate(dx,dy);g.drawImage(m.corps,-150*k,-600*k,300*k,615*k);
+    g.translate(0,Math.sin(t*(pose==='barre'?3.2:1.4))*.7);g.drawImage(m.bras,-150*k,-600*k,300*k,615*k)}
+   else{let im=(t%3.7<.13&&m.cligne)||m.im;if(marche&&m.marche&&m.marche.filter(Boolean).length===8)im=m.marche[Math.floor(m.d/53*8)%8];
+    g.drawImage(im,-150*k,-600*k,300*k,615*k)}
+   g.restore()}])};
  const lanterne=(px,py)=>met(px,py,f.h+14,()=>{const p=P(px,py,f.h+13),a=P(px,py,f.h-2);trait([a,p],'#4a3424',1.6);const al=.25+s.soir*.6,r=12+s.soir*22,d=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);d.addColorStop(0,`rgba(255,214,120,${al})`);d.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=d;g.fillRect(p[0]-r,p[1]-r,r*2,r*2);g.fillStyle='#fff0b8';g.beginPath();g.arc(p[0],p[1],2.6,0,TAU);g.fill();g.fillStyle='#c9922a';g.fillRect(p[0]-3,p[1]-4.6,6,2)});
  let cime;
  const poteau=(px,z0,z1,pomme)=>{met(px,0,(z0+z1)/2,()=>{const a=P(px*.97,0,z0),b=P(px,0,z1);trait([a,b],'#5c3a26',6);trait([a,b],'#a9794c',3.8);trait([[a[0]-1,a[1]],[b[0]-1,b[1]]],'#e8bd86',1.2);

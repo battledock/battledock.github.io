@@ -174,6 +174,10 @@ function peindre(miroir){
  return{c,k}}
 /* un téléphone qui peine perd les détails de l'eau avant de saccader */
 let marqueIm=null,volume=null,toileBateau=null,lent=false,duree=16;
+/* les autres poses du marin (marche, clin d'œil, assis), peintes une à une pour ne pas figer l'écran */
+function animerMarin(){if(!marin)return;const d={type:'creer',choix:Pecheur.normal(monAvatar||{}),s:Math.max(.2,K*.62*.25),lum:'jour',seul:false};
+ const l=Pecheur.etapes(d).filter(e=>e.nom==='cligne'||(e.nom==='marche'&&e.i%4===0)).concat(Pecheur.etapes(Object.assign({},d,{type:'assis'})).filter(e=>e.nom!=='cligne'));
+ marin.marche=[];const suite=n=>{const e=l[n];if(!e)return;try{const im=e.faire();if(e.nom==='marche')marin.marche[e.i/4]=im;else marin[e.nom]=im}catch(err){console.error(err);return}setTimeout(()=>suite(n+1),50)};setTimeout(()=>suite(0),200)}
 function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu());{const o=rendu();if(o.marque!=='aucune'){const im=new Image();im.onload=()=>marqueIm=im;im.src=Quai.vignette('embleme',o.marque,o.marqueC)}}}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
@@ -462,5 +466,6 @@ const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
  monBateau=jeu&&jeu.bateau&&jeu.bateau.c||lire('bd_hub_bateau');
  preparerBateau();requestAnimationFrame(boucle);
  try{await Pecheur.pret();marin={k:.25,im:Pecheur.etapes({type:'creer',choix:Pecheur.normal(monAvatar||{}),s:Math.max(.2,K*.62*.25),lum:'jour',seul:true,vite:true})[0].faire()};
+ animerMarin();
   mains=[0,1].map(i=>{const{m,b}=Pecheur.MAIN[i];return[m[0]+Math.sin(b)*13,m[1]+Math.cos(b)*13]});preparerBateau()}catch(e){console.error(e)}
 })();
