@@ -110,7 +110,7 @@ function majMer(dt){
    const choc=-(b.vx*nx+b.vy*ny);
    if(choc>0){b.vx+=nx*choc;b.vy+=ny*choc} /* on longe la côte */
  }}
- if(b.v>25)G.sillage.push({x:b.x-b.vx/b.v*46,y:b.y-b.vy/b.v*34+5,a:b.a,t:0,f:borne(b.v/150,0,1),n:G.n=(G.n||0)+1});
+ if(b.v>25)G.sillage.push({x:b.x-b.vx/b.v*44,y:b.y-b.vy/b.v*22+8,a:b.a,t:0,f:borne(b.v/150,0,1),n:G.n=(G.n||0)+1});
  b.vire=mix(b.vire||0,borne(ecart(b.a-(b.ap===undefined?b.a:b.ap))/Math.max(dt,.001),-3,3),1-Math.exp(-dt*6));b.ap=b.a;b.calme=b.v<14?(b.calme||0)+dt:0;
  /* dauphins */
  if(!G.dauphins&&G.t>G.prochain){G.dauphins={t:11};dire('Des dauphins ! Ils te portent',3);[900,1200,1500].forEach((f,i)=>note(f,.25,'sine',.06,f*1.5,i*.12))}
@@ -161,8 +161,8 @@ function peindre(miroir){
   q.save();q.clip(o.modele&&window.Bateaux?new Path2D(Bateaux.DEVANT[o.modele]):CARENE);q.drawImage(Quai.barque,-4,100,430,440);q.restore();
  }finally{proto.fillText=ecrit}
  return{c,k}}
-let volume=null,toileBateau=null;
-function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu())}catch(e){console.error(e)}}
+let volume=null;
+function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=rendu().modele||'pointu'}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
 function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=sprites[face<0?1:0],e=l/350,T=temps,z=o.z||0,ec=o.ecrase||0;
@@ -173,7 +173,9 @@ function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=sprit
  g.fillStyle=`rgba(2,25,40,${.32/(1+z/60)})`;g.beginPath();g.ellipse(4*e,8*e+z*.12,178*e/(1+z/160),26*e/(1+z/160),0,0,TAU);g.fill();
  g.translate(0,-z);g.rotate(angle||0);
  g.scale(lx*(1+ec*.12),e*(1-ec*.18));
- g.save();g.beginPath();g.rect(-260,-480,520,z>4?530:488);g.clip();g.drawImage(sp.c,-209,Y0-470,W2,H2);g.restore();
+ const pont=-80,sh=(o.voile||0)*(face<0?-1:1)*(face<0?-1:1);
+ g.save();g.beginPath();g.rect(-260,pont,520,(z>4?530:488)-480-pont);g.clip();g.drawImage(sp.c,-209,Y0-470,W2,H2);g.restore();
+ g.save();g.transform(1,0,-sh,1,sh*pont,0);g.beginPath();g.rect(-300,-480,600,480+pont+1);g.clip();g.drawImage(sp.c,-209,Y0-470,W2,H2);g.restore();
  /* l'écume qui lèche la coque */
  if(z<4){g.lineCap='round';for(const[dy,ep,op,ph]of[[5,7,.85,0],[15,4,.4,2]]){g.strokeStyle=`rgba(240,253,255,${op})`;g.lineWidth=ep;g.beginPath();for(let i=0;i<=16;i++){const u=i/16,px=-172+u*350,py=dy+Math.sin(u*Math.PI)*9+Math.sin(T*7+i*1.1+ph)*3;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}}
  g.restore()}
@@ -224,15 +226,17 @@ function mer(T){
   /* tangage, roulis, gîte : la coque n'est jamais immobile */
  const sens=tour<0?-1:1,houle=Math.sin(T*2.3)*2.6+Math.sin(T*3.7+1)*1.4,
   ang=(b.vy||0)/250*.11*sens+Math.sin(T*1.9)*.028+Math.sin(T*13)*.006*(b.v/250)+(b.gite||0)*sens-(b.z>0?borne(b.vz/900,-.3,.3)*sens:(b.v/250)*.04*sens);
- if(volume){
+ if(sprites){
   /* à l'arrêt : des ronds dans l'eau, puis une mouette vient se poser en haut du mât */
   if(b.calme>.4)for(let i=0;i<3;i++){const k=(T*.45+i/3)%1;g.strokeStyle=`rgba(232,253,255,${.45*(1-k)*borne(b.calme-.4,0,1)})`;g.lineWidth=1.6;g.beginPath();g.ellipse(b.x,b.y+8,62+k*52,(62+k*52)*.6,0,0,TAU);g.stroke()}
-  /* le bateau est peint à part, une image sur deux, puis posé */
-  {const k=Math.min(K,2.4),w=300,h=300;if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
-   if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
-   if(!(toileBateau.n++&1)){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,150,200,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/180,0,1),vire:b.vire||0,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
-   g.drawImage(toileBateau,b.x-150,b.y+8-200,w,h)}
-  const r={cime:[toileBateau.r.cime[0]+b.x-150,toileBateau.r.cime[1]+b.y+8-200]};
+  /* ton bateau dessiné ; la voile ploie avec la vitesse et les virages */
+  const hy=b.y+10+houle,sens=tour<0?-1:1,vit=borne(b.v/180,0,1),soir=borne((G.t/G.duree-.4)*2.2,0,1),
+   voile=-.075*vit+Math.sin(T*(b.v<14?1.6:5))*(.008+.012*vit)-(b.vire||0)*.022*sens;
+  monPointu(b.x,hy,132,tour,ang,{voile});
+  const e=132/350,mat=({chalutier:[-55,-274],goelette:[45,-350],yacht:[-59,-251]})[volume]||[17,-280],
+   pointe=[b.x+mat[0]*e*sens,hy+mat[1]*e];
+  if(soir>0){const lx=b.x-150*e*sens,ly=hy-108*e,h=g.createRadialGradient(lx,ly,0,lx,ly,34);h.addColorStop(0,`rgba(255,214,120,${.85*soir})`);h.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=h;g.fillRect(lx-34,ly-34,68,68);g.fillStyle='#fff0b8';g.beginPath();g.arc(lx,ly,2.4,0,TAU);g.fill()}
+  const r={cime:pointe};
   const pose=borne((b.calme-2)/1.6,0,1),part=b.calme>0?0:1;G.mouette=mix(G.mouette||0,pose,1-Math.exp(-G.dt*(part?3:6)));
   if(G.mouette>.02){const k=G.mouette,mx=r.cime[0]+(1-k)*170,my=r.cime[1]-6-(1-k)*120;
    if(k>.95){g.save();g.translate(mx,my);g.fillStyle='#fff';g.beginPath();g.ellipse(0,0,7,4.5,-.15,0,TAU);g.fill();g.beginPath();g.arc(6,-4+Math.sin(T*.9)*.6,3.2,0,TAU);g.fill();g.fillStyle='#9aa8b4';g.beginPath();g.ellipse(-2,-.5,5.5,2.4,-.15,0,TAU);g.fill();g.fillStyle='#40505c';g.beginPath();g.moveTo(-6,0);g.lineTo(-12,2);g.lineTo(-6,2);g.fill();g.fillStyle='#e8a22a';g.beginPath();g.moveTo(8.5,-4.5);g.lineTo(13,-3.4);g.lineTo(8.5,-2.6);g.fill();g.restore()}
