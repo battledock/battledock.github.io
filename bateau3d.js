@@ -131,37 +131,45 @@ function dessine(g,B,x,y,t,s){
   for(let i=0;i<=36;i++){const X=a+(z-a)*(.004+.992*i/36);let m=-1e9;for(const l of rim)for(let k=1;k<l.length;k++){const p=l[k-1],q=l[k];if((X-p[0])*(X-q[0])<=0&&p[0]!==q[0])m=Math.max(m,p[1]+(q[1]-p[1])*(X-p[0])/(q[0]-p[0]))}if(m>-1e9)bas.push([X,m])}
   if(bas.length<2)return;g.beginPath();g.moveTo(a-60,y-500);g.lineTo(a-60,bas[0][1]);for(const p of bas)g.lineTo(...p);g.lineTo(z+60,bas[bas.length-1][1]);g.lineTo(z+60,y-500);g.closePath();g.clip()};
  const marinEn=(px,py)=>{const m=s.marin;if(!m)return;const vivant=nom==='pointu',dt=Math.max(0,Math.min(.1,t-(m.t===undefined?t:m.t)));m.t=t;
-  if(m.x===undefined){m.x=px;m.y=py;m.sens=1;m.face=1;m.quoi='debout';m.fin=t+2;m.but=[px,py];m.d=0;m.force=0}
+  const Q=m.poses||{},k=m.k*.6;
+  if(m.x===undefined){m.x=px;m.y=py;m.sens=1;m.face=1;m.quoi='guet';m.fin=t+3;m.but=[px,py];m.d=0;m.force=0;m.n=0;m.haut=0;m.assis=false;m.passe=0}
   /* ce qu'il a envie de faire */
-  const fort=s.v>.82||Math.abs(s.vire||0)>1.5,route=s.v>.1;if(fort)m.force=t+.7;
-  let but,pose,regard=1;
-  if(!vivant){but=[px,py];pose=route?'debout':'guet';regard=!route&&(t%9)>6?-1:1}
-  else if(t<m.force){but=[L*.09,(s.vire||0)>0?f.B*.3:-f.B*.3];pose='accroche'}
-  else if(route){but=[-L*.3,0];pose='barre'}
-  else{if(t>m.fin){const l=[['guet',L*.29,0,4.5],['assis',-L*.14,f.B*.2,6],['debout',L*.13,-f.B*.25,3],['guet',-L*.25,f.B*.2,4],['debout',L*.29,0,3]];m.n=((m.n||0)+1)%l.length;const c=l[m.n];m.quoi=c[0];m.but=[c[1],c[2]];m.fin=t+c[3]+2}
-   but=m.but;pose=m.quoi;regard=pose==='guet'&&(t%4.4)>2.4?-1:1}
-  const ex=but[0]-m.x,ey=but[1]-m.y,d=Math.hypot(ex,ey),marche=d>1.2;
-  if(marche){const pas=Math.min(d,(t<m.force?80:44)*dt);m.x+=ex/d*pas;m.y+=ey/d*pas;m.d+=pas;const ecran=ex/d*fx+ey/d*rx;if(Math.abs(ecran)>.2)m.sens=ecran>0?1:-1}
-  else if(Math.abs(fx)>.2)m.sens=(fx>0?1:-1)*regard;else if(regard<0&&dt)m.sens=(t%8.8)>4.4?1:-1;
-  m.face+=(m.sens-m.face)*Math.min(1,dt*11);
-  const assis=!marche&&(pose==='barre'||pose==='assis')&&m.corps&&m.bras,z0=assis?f.h*1.12:f.h*.74;
-  obj.push([Math.max(devant,prof(M(m.x,m.y,f.h+10))),()=>{const k=m.k*.54,p=P(m.x,m.y,z0),sx=Math.sign(m.face||1)*Math.max(.25,Math.abs(m.face));
+  const fort=s.v>.82||Math.abs(s.vire||0)>1.5,route=s.v>.1;if(fort)m.force=t+.9;
+  let but,envie,regard=1;
+  if(!vivant){but=[px,py];envie=!route&&(t%14)>10?'guet':'debout'}
+  else if(t<m.force){but=[L*.03-13,0];envie='mat'}
+  else if(route){but=[-L*.3,0];envie='barre'}
+  else{if(t>m.fin){const l=[['guet',L*.29,0,4],['assis',-L*.16,0,7],['etire',-L*.16,0,1.8],['debout',L*.15,-f.B*.2,3],['guet',-L*.28,0,3.5],['assis',L*.16,f.B*.2,5]];m.n=(m.n+1)%l.length;const c=l[m.n];m.quoi=c[0];m.but=[c[1],c[2]];m.fin=t+c[3]+2.5}
+   but=m.but;envie=m.quoi;regard=envie==='guet'&&(t%5.2)>3?-1:1}
+  const ex=but[0]-m.x,ey=but[1]-m.y,d=Math.hypot(ex,ey),loin=d>1.5,assisVoulu=envie==='barre'||envie==='assis';
+  /* on ne passe pas d'assis à debout d'un coup : un temps accroupi entre les deux */
+  if(m.assis&&(loin||!assisVoulu)){m.assis=false;m.passe=t+.22}
+  if(!m.assis&&!loin&&assisVoulu&&m.passe<t){if(!m.descend){m.descend=true;m.passe=t+.22}else{m.assis=true;m.descend=false}}
+  if(loin||!assisVoulu)m.descend=false;
+  const passage=m.passe>t,marche=loin&&!passage&&!m.assis;
+  if(marche){const pas=Math.min(d,(t<m.force?62:30)*dt);m.x+=ex/d*pas;m.y+=ey/d*pas;m.d+=pas;const ecran=ex/d*fx+ey/d*rx;if(Math.abs(ecran)>.25)m.sens=ecran>0?1:-1}
+  else if(Math.abs(fx)>.25)m.sens=(fx>0?1:-1)*regard;
+  m.face+=(m.sens-m.face)*Math.min(1,dt*14);
+  const assis=m.assis&&!passage,nomP=passage?'accroupi':marche?'pas'+Math.floor(m.d/(250*k)*8)%8:assis?(envie==='barre'?'barre':'assis'):envie==='barre'||envie==='assis'?'debout':envie;
+  const im=Q[nomP]||m.im,z0=assis?f.h*1.05:f.h*.7;
+  obj.push([Math.max(devant,prof(M(m.x,m.y,f.h+10))),()=>{const p=P(m.x,m.y,z0),sx=Math.sign(m.face||1)*Math.max(.3,Math.abs(m.face));
    g.save();creux();
-   if(!assis){g.fillStyle='rgba(6,22,34,.3)';g.beginPath();g.ellipse(p[0],p[1],11,4,0,0,TAU);g.fill()}
-   else{const x0=p[0]-12,y0=p[1]+1;g.fillStyle='#6e4a32';g.fillRect(x0,y0+3,24,2.5);g.fillStyle='#c29164';g.fillRect(x0,y0,24,3.5);for(const d of[3,19]){g.fillStyle='#6e4a32';g.fillRect(x0+d,y0+5,2.5,12)}}
-   g.translate(p[0],p[1]);
-   /* il compense la gîte, se penche dans le virage, plie les jambes quand ça force */
-   let pli=(s.g||0)*-.55+(s.vire||0)*-.05,tasse=1,haut=0;
-   if(marche){haut=-Math.abs(Math.sin(m.d/13*Math.PI))*1.6;pli+=.04*m.sens}
-   else if(pose==='accroche'){pli+=.17*(s.vire>0?1:-1)+Math.sin(t*9)*.025;tasse=.9}
-   else if(pose==='barre')pli+=Math.sin(t*2.6)*.035+(s.vire||0)*-.04;
-   else if(pose==='guet')pli+=.08*m.sens+Math.sin(t*1.3)*.02;
-   g.rotate(pli);g.translate(0,haut);g.scale(sx,tasse*(1+.012*Math.sin(t*2.3)));
-   if(assis){const dx=60*k,dy=270*k;g.translate(dx,dy);g.drawImage(m.corps,-150*k,-600*k,300*k,615*k);
-    g.translate(0,Math.sin(t*(pose==='barre'?3.2:1.4))*.7);g.drawImage(m.bras,-150*k,-600*k,300*k,615*k)}
-   else{let im=(t%3.7<.13&&m.cligne)||m.im;if(marche&&m.marche&&m.marche.filter(Boolean).length===8)im=m.marche[Math.floor(m.d/53*8)%8];
-    g.drawImage(im,-150*k,-600*k,300*k,615*k)}
-   g.restore()}])};
+   if(assis){const x0=p[0]-13,y0=p[1]+1.5;g.fillStyle='#6e4a32';g.fillRect(x0,y0+3,26,2.5);g.fillStyle='#c29164';g.fillRect(x0,y0,26,3.5);g.fillStyle='#6e4a32';g.fillRect(x0+3,y0+5,2.5,14);g.fillRect(x0+20,y0+5,2.5,14)}
+   else{g.fillStyle='rgba(6,22,34,.28)';g.beginPath();g.ellipse(p[0],p[1],11,3.6,0,0,TAU);g.fill()}
+   /* les pieds restent d'aplomb ; le buste accompagne la gîte, la houle et le virage */
+   const pli=assis?(s.g||0)*-.2:(s.g||0)*-.4+(s.vire||0)*(envie==='mat'?.05:-.03)+(marche?0:Math.sin(t*1.7)*.012);
+   const O=assis?[60*k,270*k]:[0,0];
+   let tx=p[0],ty=p[1];
+   /* au mât, il se place pour que ses mains se referment dessus */
+   if(envie==='mat'&&!marche&&!passage&&im.mains){const main=im.mains[1],mx=P(L*.03,0,f.h+26)[0];tx+=(mx-(tx+sx*main[0]*k)+sx*1.5)*Math.min(1,Math.abs(fx)*1.6)}
+   g.translate(tx,ty);g.rotate(pli);g.scale(sx,1+.008*Math.sin(t*2.2));g.translate(...O);
+   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,-150*k,-600*k,300*k,615*k);
+   g.restore();
+   /* à la barre : la main arrière tient vraiment le bois, qui part de la tête du gouvernail */
+   if(assis&&envie==='barre'&&im.mains){const main=im.mains[1],hx=main[0]*k+O[0],hy=main[1]*k+O[1],c=Math.cos(pli),sn=Math.sin(pli),main2=[tx+c*hx*sx-sn*hy,ty+sn*hx*sx+c*hy],pied=P(-L*.5,0,f.h+9);
+    trait([pied,main2],'#6e4a32',4);trait([pied,main2],'#b98658',2.4);
+    g.fillStyle='#d9996f';g.beginPath();g.arc(main2[0],main2[1],2.1,0,TAU);g.fill()}
+  }])};
  const lanterne=(px,py)=>met(px,py,f.h+14,()=>{const p=P(px,py,f.h+13),a=P(px,py,f.h-2);trait([a,p],'#4a3424',1.6);const al=.25+s.soir*.6,r=12+s.soir*22,d=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);d.addColorStop(0,`rgba(255,214,120,${al})`);d.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=d;g.fillRect(p[0]-r,p[1]-r,r*2,r*2);g.fillStyle='#fff0b8';g.beginPath();g.arc(p[0],p[1],2.6,0,TAU);g.fill();g.fillStyle='#c9922a';g.fillRect(p[0]-3,p[1]-4.6,6,2)});
  let cime;
  const poteau=(px,z0,z1,pomme)=>{met(px,0,(z0+z1)/2,()=>{const a=P(px*.97,0,z0),b=P(px,0,z1);trait([a,b],'#5c3a26',6);trait([a,b],'#a9794c',3.8);trait([[a[0]-1,a[1]],[b[0]-1,b[1]]],'#e8bd86',1.2);
@@ -178,7 +186,7 @@ function dessine(g,B,x,y,t,s){
   met(L*.52,0,h+20,()=>{const l=[[.5,h*.55],[.525,h+2],[.53,h+14],[.515,h+25]].map(([u,z])=>P(L*u,0,z));trait(l,'#6e4a32',5);trait(l,'#a9794c',3.4);trait(l.map(p=>[p[0]-1,p[1]]),'#e8bd86',1.2);const p=l[3];g.fillStyle='#a9794c';g.beginPath();g.ellipse(p[0],p[1]-4,3.4,4.8,0,0,TAU);g.fill();g.fillStyle='#e8c494';g.beginPath();g.ellipse(p[0]-1,p[1]-5.5,1.2,2.2,0,0,TAU);g.fill();trait([P(L*.524,0,h+18),P(L*.52,0,h+19)],o.fanionC,6.6);trait([P(L*.528,0,h+14),P(L*.527,0,h+15)],'#f4ecd8',6.2)});
   poteau(-L*.5,h*.8,h+12,false);met(-L*.5,0,h+14,()=>{const p=P(-L*.5,0,h+13);g.fillStyle='#a9794c';g.beginPath();g.arc(p[0],p[1],3.4,0,TAU);g.fill();g.fillStyle='#e8c494';g.beginPath();g.arc(p[0]-1,p[1]-1,1.2,0,TAU);g.fill()});
   /* le gouvernail et la barre */
-  met(-L*.54,0,8,()=>{const br2=(s.vire||0)*-3,pts=[P(-L*.47,0,h*.82),P(-L*.53,br2,h*.7),P(-L*.565,br2,h*.2),P(-L*.55,br2,0),P(-L*.47,0,0),P(-L*.45,0,h*.45)];poly(pts,o.carene);trait([pts[1],pts[2],pts[3]],teinte(o.carene,.4),1);for(const z of[h*.22,h*.55])trait([P(-L*.55,br2,z),P(-L*.47,0,z)],'#2c3440',1.8);trait([P(-L*.5,0,h*.8),P(-L*.5,0,h+9)],'#6a4730',3);trait([P(-L*.5,0,h+9),P(-L*.4,br2*2,h+11)],'#a9794c',2.6)});
+  met(-L*.54,0,8,()=>{const br2=(s.vire||0)*-3,pts=[P(-L*.47,0,h*.82),P(-L*.53,br2,h*.7),P(-L*.565,br2,h*.2),P(-L*.55,br2,0),P(-L*.47,0,0),P(-L*.45,0,h*.45)];poly(pts,o.carene);trait([pts[1],pts[2],pts[3]],teinte(o.carene,.4),1);for(const z of[h*.22,h*.55])trait([P(-L*.55,br2,z),P(-L*.47,0,z)],'#2c3440',1.8);trait([P(-L*.5,0,h*.8),P(-L*.5,0,h+9)],'#6a4730',3);if(!(s.marin&&s.marin.assis&&s.v>.1))trait([P(-L*.5,0,h+9),P(-L*.4,br2*2,h+11)],'#a9794c',2.6)});
   marinEn(L*.27,0);
   if(o.pont.includes('lanterne'))lanterne(-L*.38,0);
   const sur=(k,px,py,fn)=>{if(o.pont.includes(k))met(px,py,h+4,()=>fn(P(px,py,h*.8)))};

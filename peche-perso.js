@@ -134,7 +134,7 @@ function botte(f,F,plie,loin){
     g.save();g.clip(place(PT([[-24,10,1],[26,10,1],[26,25,1],[-24,25,1]]),Mb));pied_(semelle);g.restore();g.save();g.clip(place(PT([[24,10,1],[52,10,1],[52,25,1],[24,25,1]]),Mo));pied_(semelle,true);g.restore()}});
 }
 function jambe(t,x,hy,loin,bassin,repos){
-  const bat=ASSIS!==null?Math.sin((ASSIS+(loin?.45:0))*TAU):0,f={x:loin?-62:56,y:0,a:0},F=ASSIS!==null?[x+(loin?124:140)+9*bat,hy+(loin?118:123)-2*bat]:[x+f.x,SOL-22+f.y-Math.max(0,f.a)*15],h=[x+(loin?-4:3),hy],k=genou(h,F,ASSIS===null&&repos?124.8:130,ASSIS===null&&repos?124.2:126);
+  const bat=ASSIS!==null?Math.sin((ASSIS+(loin?.45:0))*TAU):0,f=POSE&&POSE.pieds?POSE.pieds[loin?0:1]:{x:loin?-62:56,y:0,a:0},F=ASSIS!==null?[x+(loin?124:140)+9*bat,hy+(loin?118:123)-2*bat]:[x+f.x,SOL-22+f.y-Math.max(0,f.a)*15],h=[x+(loin?-4:3),hy],k=genou(h,F,ASSIS===null&&repos?124.8:130,ASSIS===null&&repos?124.2:126);
   const ph=(t%1+1)%1,plie=repos?0:ph<DUTY?Math.max(0,f.a):.5*Math.max(0,1-(ph-DUTY)/(1-DUTY)*3);
   botte(f,F,plie,loin);
   /* le pantalon suit une seule courbe de la hanche à la cheville */
@@ -180,6 +180,7 @@ function jambe(t,x,hy,loin,bassin,repos){
 function bras(t,ep,loin,repos){
   let a=ASSIS!==null?(loin?.52:.34):repos?(loin?-.1:.09):-Math.cos(t*TAU)*.42+.03,b=ASSIS!==null?(loin?1.72:1.48):repos?a+(loin?.14:.24):a+.22+.34*Math.max(0,a)+.06*Math.sin(t*TAU);
   a=loin?.92:.30;b=loin?1.86:1.72;
+  if(POSE&&POSE.bras)[a,b]=POSE.bras[loin?0:1];
   let e=[ep[0]+Math.sin(a)*92,ep[1]+Math.cos(a)*92],m=[e[0]+Math.sin(b)*80,e[1]+Math.cos(b)*80];
   const poche=false,hx=ep[0]+8,hh=ep[1]+143;   /* la hanche, sous l'épaule */
   if(poche){a=-.52;e=[ep[0]+Math.sin(a)*88,ep[1]+Math.cos(a)*88];m=[hx+8,hh-17];b=Math.atan2(m[0]-e[0],m[1]-e[1])}
@@ -192,7 +193,7 @@ function bras(t,ep,loin,repos){
     for(let i=0;i<70;i++){const x=-13+al()*18,y=6+al()*62;trait(`M${x},${y} q${-.5-al()*.8},${.9+al()*.5} ${-1-al()},${1.6+al()}`,'#5a3224',.18,.4)}
     g.restore();
     if(!loin&&C.tatouage){g.save();g.translate((e[0]+m[0])/2,(e[1]+m[1])/2);g.rotate(-b);trait('M-2,-9 v16 M-7,3 q5,9 10,0 M-5,-6 h7','#2c3f57',1.5,.55);rond(-2,-12,2.3,2.3,'#2c3f5788');g.restore()}}});
-  MAIN[loin?1:0]={m,b};const main_=()=>{return;g.save();if(poche){const q=new Path2D();q.moveTo(hx-60,hh-200);q.lineTo(hx+90,hh-200);q.lineTo(hx+90,hh+20);q.lineTo(hx-60,hh-8);q.closePath();g.clip(q)}
+  if(POSE){if(POSE.mains)POSE.mains[loin?0:1]=m}else MAIN[loin?1:0]={m,b};const main_=()=>{if(!POSE)return;g.save();if(poche){const q=new Path2D();q.moveTo(hx-60,hh-200);q.lineTo(hx+90,hh-200);q.lineTo(hx+90,hh+20);q.lineTo(hx-60,hh-8);q.closePath();g.clip(q)}
     g.translate(...m);g.rotate(poche?-.3:-b+(ASSIS!==null?.62:.06));mainPeinte(loin);g.restore()};
   if(!poche)main_();
   const[an]=repere(ep,e),[bn]=repere(e,m);
@@ -515,8 +516,11 @@ function pipe(t){
   for(let i=0;i<4;i++){const u=(t+i/4)%1;rond(46+Math.sin(u*5+i)*3+u*6,11-u*30,2+u*5,2+u*4,`rgba(235,225,240,${.30*(1-u)})`)}
 }
 /* le corps. o.repos : à l'arrêt ; o.tetes : [yeux ouverts, fermés] */
+/* o.pose (facultatif, pour le marin à bord de la Grande Sortie) : bras [lointain, proche] en angles, pieds, buste, hanche baissée.
+   Sans lui, rien ne change. */
+let POSE=null;
 function docker(t,o){
-  ASSIS=o.assis?t:null;const x=o.assis?-60:0,repos=o.repos||!!o.assis,bob=0,hy=SOL-252+bob,lean=repos?-.13:.06+.012*Math.cos(t*2*TAU);
+  POSE=o.pose||null;ASSIS=o.assis?t:null;const x=o.assis?-60:0,repos=o.repos||!!o.assis,bob=0,hy=SOL-252+bob+(POSE&&POSE.bas||0),lean=POSE&&POSE.buste!==undefined?POSE.buste:repos?-.13:.06+.012*Math.cos(t*2*TAU);
   const pt=(px,py)=>[x+px*Math.cos(lean)-py*Math.sin(lean),hy+px*Math.sin(lean)+py*Math.cos(lean)];
   const epL=pt(-6,-146),epP=pt(-8,-143),base=pt(2,-176),tx=base[0]+6,ty=base[1]-38+(repos?0:Math.cos(t*2*TAU-.7)*.8);
   const R=new DOMMatrix().translate(x,hy).rotate(lean*180/Math.PI),repere_=f=>{g.save();g.translate(x,hy);g.rotate(lean);f();g.restore()};
@@ -527,14 +531,14 @@ function docker(t,o){
   bras(t+.5,epL,true,repos);jambe(t+.5,x,hy,true,null,repos);
   g.save();g.translate(tx,ty);poseTete(cou());g.restore();
   jambe(t,x,hy,false,place(bassin,R),repos);
-  const ang=.30,humerus=92,coude=[epP[0]+Math.sin(ang)*humerus,epP[1]+Math.cos(ang)*humerus];
+  const ang=POSE&&POSE.bras?POSE.bras[1][0]:.30,angR=Math.max(-.5,Math.min(.8,ang)),humerus=92,coude=[epP[0]+Math.sin(ang)*humerus,epP[1]+Math.cos(ang)*humerus];
   const manche=os(epP,coude,[[-.08,11,13],[.1,18,18],[.3,20,19],[.55,18.5,17.5],[.8,16,16],[.97,15,15]]);
   const lisse=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u)};
   const sansBras=new Path2D();sansBras.rect(-900,-1500,1800,1900);sansBras.addPath(manche);
   fusion([place(torse,R),manche],C.couleurBase,{o:22,l:9,lie:4,motif:()=>{
     repere_(()=>{
-      if(C.haut===0){const pente=Math.tan((ang-lean)*.7);g.strokeStyle=C.raie;g.lineWidth=6.5;g.lineJoin='round';
-        for(let y=-197;y<14;y+=15){const poids=lisse((y+143)/45),axe=-8+Math.tan(ang-lean)*(y+143);g.beginPath();
+      if(C.haut===0){const pente=Math.tan((angR-lean)*.7);g.strokeStyle=C.raie;g.lineWidth=6.5;g.lineJoin='round';
+        for(let y=-197;y<14;y+=15){const poids=lisse((y+143)/45),axe=-8+Math.tan(angR-lean)*(y+143);g.beginPath();
           for(let X=-110;X<=110;X+=3){const dx=X-axe,w=lisse((40-Math.abs(dx))/22),Y=y+1+((X+2)/50)**2*5-pente*Math.max(-22,Math.min(22,dx))*w*poids;X>-110?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}}
       if(C.haut===1)carreaux(-90,-210,180,230);
       if(C.haut===2){g.fillStyle='rgba(225,232,240,.8)';g.fillRect(-90,-78,180,7);g.fillStyle='rgba(40,20,40,.25)';g.fillRect(-90,-71,180,1.6);
@@ -610,6 +614,7 @@ function etapes(d){
   const c=normal(d.choix),lum=LUMIERES[d.lum]||LUMIERES.soir;let at,T;
   let am;const image=(t,o,m)=>()=>{choisir(c);const a=m&&d.sm<d.s?(am=am||atelier(d.sm)):(at=at||atelier(d.s));T=T||tetes();return peindre(a,t,Object.assign({tetes:T},o),lum)};
   const e=(nom,i,p,t,o)=>({nom,i,p,faire:image(t,o,nom==='marche')});
+  if(d.type==='poses')return d.poses.map((q,i)=>({nom:q.nom,i,p:0,faire:()=>{const mains=[null,null],im=image(0,{repos:true,assis:!!q.assis,pose:Object.assign({},q,{mains})})();im.mains=mains;return im}}));
   if(d.type==='assis'){const l=[e('corps',0,0,0,{assis:true,sansBras:true}),e('bras',0,0,0,{assis:true,seulBras:true}),e('cligne',0,2,0,{assis:true,sansBras:true,cligne:true})];
     return l}
   const l=[e('repos',0,d.seul&&!d.vite?1:0,.12,{repos:true})];

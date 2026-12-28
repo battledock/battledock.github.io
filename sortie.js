@@ -3,8 +3,8 @@
 'use strict';
 const TAU=Math.PI*2,cv=document.getElementById('c'),g=cv.getContext('2d');
 const al=Math.random,U=(a,b)=>a+al()*(b-a),borne=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ecart=a=>Math.atan2(Math.sin(a),Math.cos(a));
-let K=1,H=800;
-function taille(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=Math.min(cv.width/390,cv.height/600);H=cv.height/K}
+let K=1,H=800,lent=false;
+function taille(){const d=Math.min(lent?1.5:2,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=Math.min(cv.width/390,cv.height/600);H=cv.height/K}
 addEventListener('resize',taille);taille();
 const LX=()=>(cv.width/K-390)/2; /* marge si écran large */
 const F=Poissons.E;
@@ -173,11 +173,23 @@ function peindre(miroir){
  }finally{proto.fillText=ecrit}
  return{c,k}}
 /* un téléphone qui peine perd les détails de l'eau avant de saccader */
-let marqueIm=null,volume=null,toileBateau=null,lent=false,duree=16;
-/* les autres poses du marin (marche, clin d'œil, assis), peintes une à une pour ne pas figer l'écran */
-function animerMarin(){if(!marin)return;const d={type:'creer',choix:Pecheur.normal(monAvatar||{}),s:Math.max(.2,K*.62*.25),lum:'jour',seul:false};
- const l=Pecheur.etapes(d).filter(e=>e.nom==='cligne'||(e.nom==='marche'&&e.i%4===0)).concat(Pecheur.etapes(Object.assign({},d,{type:'assis'})).filter(e=>e.nom!=='cligne'));
- marin.marche=[];const suite=n=>{const e=l[n];if(!e)return;try{const im=e.faire();if(e.nom==='marche')marin.marche[e.i/4]=im;else marin[e.nom]=im}catch(err){console.error(err);return}setTimeout(()=>suite(n+1),50)};setTimeout(()=>suite(0),200)}
+let marqueIm=null,volume=null,toileBateau=null,duree=16;
+/* les poses du marin à bord, peintes une à une pour ne pas figer l'écran. bras : [lointain, proche], angles depuis le bas, positif vers l'avant */
+function posesMarin(){const debout={pieds:[{x:-34,y:0,a:0},{x:30,y:0,a:0}],buste:.03,bas:4},l=[
+ {nom:'debout',...debout,bras:[[-.1,.12],[.1,.3]]},
+ {nom:'guet',...debout,bras:[[-.45,.75],[1.9,3.85]],buste:.09},
+ {nom:'etire',...debout,bras:[[2.75,3.0],[2.95,3.3]],buste:-.1,bas:0},
+ {nom:'mat',pieds:[{x:-70,y:0,a:0},{x:44,y:0,a:0}],buste:.17,bas:24,bras:[[1.0,1.85],[1.3,2.15]]},
+ {nom:'barre',assis:true,buste:-.04,bras:[[.3,1.25],[-.8,-.3]]},
+ {nom:'assis',assis:true,buste:.12,bras:[[.3,1.3],[.2,1.15]]},
+ {nom:'accroupi',pieds:[{x:-34,y:0,a:0},{x:34,y:0,a:0}],buste:.34,bas:74,bras:[[.45,1.2],[.6,1.35]]}];
+ /* la marche : huit temps, les pieds restent au sol quand ils portent, les bras balancent à l'opposé */
+ const S=150,DUTY=.6,pied=p=>{p=(p%1+1)%1;if(p<DUTY)return{x:S/2-S*p/DUTY,y:0,a:p<.08?-.28*(1-p/.08):p>.44?(p-.44)*3.1:0};const u=(p-DUTY)/(1-DUTY),e=u*u*(3-2*u);return{x:-S/2+S*e,y:-34*Math.sin(Math.PI*u),a:.5*(1-u)**2-.28*u*u}};
+ for(let i=0;i<8;i++){const p=i/8,c=Math.cos(p*TAU),a=c*.45;l.push({nom:'pas'+i,pieds:[pied(p+.5),pied(p)],buste:.06,bas:6-5*Math.abs(Math.sin(p*TAU)),bras:[[a,a+.35+.2*Math.max(0,a)],[-a,-a+.35+.2*Math.max(0,-a)]]})}
+ return l}
+function animerMarin(){if(!marin)return;marin.poses={};
+ const l=Pecheur.etapes({type:'poses',choix:Pecheur.normal(monAvatar||{}),s:Math.max(.6,Math.min(.9,K*.36)),lum:'jour',poses:posesMarin()});
+ const suite=n=>{const e=l[n];if(!e)return;try{marin.poses[e.nom]=e.faire()}catch(err){console.error(err);return}setTimeout(()=>suite(n+1),40)};setTimeout(()=>suite(0),150)}
 function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu());{const o=rendu();if(o.marque!=='aucune'){const im=new Image();im.onload=()=>marqueIm=im;im.src=Quai.vignette('embleme',o.marque,o.marqueC)}}}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
@@ -246,7 +258,7 @@ function mer(T){
   if(b.calme>.4)for(let i=0;i<3;i++){const k=(T*.45+i/3)%1;g.strokeStyle=`rgba(232,253,255,${.45*(1-k)*borne(b.calme-.4,0,1)})`;g.lineWidth=1.6;g.beginPath();g.ellipse(b.x,b.y+8,62+k*52,(62+k*52)*.6,0,0,TAU);g.stroke()}
   /* le bateau est peint à part, puis posé ; sur un téléphone qui peine, une image sur deux */
   if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
-  {const k=Math.min(K,lent?1.8:3),w=320,h=320;
+  {const k=Math.min(K,3),w=320,h=320;
    if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
    if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/125,0,1),vire:b.vire||0,marque:marqueIm,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
    g.drawImage(toileBateau,b.x-160,b.y+8-220,w,h)}
@@ -439,7 +451,7 @@ function ecranBilan(T,dt){
 let avant=0,temps=0;
 function boucle(ms){
  const dt=Math.min(.05,(ms-avant)/1000||.016);avant=ms;temps+=dt;boutons=[];
- duree=duree*.95+dt*1000*.05;if(!lent&&duree>24&&temps>3)lent=true;
+ duree=duree*.95+dt*1000*.05;if(!lent&&duree>24&&temps>3){lent=true;taille()}
  g.setTransform(K,0,0,K,LX()*K,0);
  if(ecran==='titre')titre(temps);
  else if(ecran==='mer'){majMer(dt);if(ecran==='mer'){G.msgT-=dt;G.secousse=Math.max(0,G.secousse-dt);for(const s of G.sillage)s.t+=dt;G.sillage=G.sillage.filter(s=>s.t<VIE);for(const p of G.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.t<p.d);for(const t of G.textes)t.v+=dt;G.textes=G.textes.filter(t=>t.v<2);mer(temps);hud(temps)}}
