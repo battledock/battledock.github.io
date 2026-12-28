@@ -4,7 +4,7 @@
 const TAU=Math.PI*2,cv=document.getElementById('c'),g=cv.getContext('2d');
 const al=Math.random,U=(a,b)=>a+al()*(b-a),borne=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ecart=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let K=1,H=800;
-function taille(){const d=Math.min(1.75,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=Math.min(cv.width/390,cv.height/600);H=cv.height/K}
+function taille(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);K=Math.min(cv.width/390,cv.height/600);H=cv.height/K}
 addEventListener('resize',taille);taille();
 const LX=()=>(cv.width/K-390)/2; /* marge si écran large */
 const F=Poissons.E;
@@ -107,9 +107,18 @@ const bancProche=()=>G.bancs.find(o=>o.n>0&&Math.hypot(o.x-G.b.x,o.y-G.b.y)<80);
 
 /* ---------- le dessin de la mer ---------- */
 function nappe(img,t,ox,oy){if(!img.complete||!img.naturalWidth)return;const x0=-(((ox%t)+t)%t),y0=-(((oy%t)+t)%t);for(let x=x0;x<cv.width/K;x+=t)for(let y=y0;y<H;y+=t)g.drawImage(img,x-LX(),y,t+1,t+1)}
-function eau(cx,cy,T){g.fillStyle='#14798f';g.fillRect(-LX(),0,cv.width/K,H);nappe(fondImg,420,cx,cy);
- const d=borne((1800-cy)/1700,0,1);g.fillStyle=`rgba(6,30,92,${d*.45})`;g.fillRect(-LX(),0,cv.width/K,H);
- g.globalCompositeOperation='screen';g.globalAlpha=.35;nappe(refImg,330,cx-T*9,cy-T*5);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+/* l'eau est peinte une fois en carreaux à la taille de l'écran, puis seulement recopiée : bien plus léger pour le téléphone */
+let carreaux=null;
+function preparerEau(){const n=Math.round(420*K),m=Math.round(330*K);
+ const fond=toile(n,n,q=>{q.drawImage(fondImg,0,0,n,n);q.globalCompositeOperation='screen';q.globalAlpha=.2;q.drawImage(refImg,0,0,n,n)});
+ const ref=toile(m,m,q=>q.drawImage(refImg,0,0,m,m));carreaux={n,m,fond,ref,K}}
+function paver(t,n,ox,oy){let x0=Math.round(-(((ox*K)%n+n)%n)),y0=Math.round(-(((oy*K)%n+n)%n));for(let x=x0;x<cv.width;x+=n)for(let y=y0;y<cv.height;y+=n)g.drawImage(t,x,y)}
+function eau(cx,cy,T){
+ if(!fondImg.naturalWidth||!refImg.naturalWidth){g.fillStyle='#14798f';g.fillRect(-LX(),0,cv.width/K,H);return}
+ if(!carreaux||carreaux.K!==K)preparerEau();
+ g.save();g.setTransform(1,0,0,1,0,0);const bord=LX()*K;
+ paver(carreaux.fond,carreaux.n,cx-bord/K,cy);g.globalAlpha=.2;paver(carreaux.ref,carreaux.m,cx-bord/K-T*9,cy-T*5);g.restore();
+ const d=borne((1800-cy)/1700,0,1);if(d>.02){g.fillStyle=`rgba(6,30,92,${d*.45})`;g.fillRect(-LX(),0,cv.width/K,H)}}
 /* ---------- ton bateau : celui du chantier, avec ton marin à bord ---------- */
 const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a',nacre:'#e6dcf2',carbone:'#2b2f36',orfin:'#e8b73c'};
 const TOILES={pirate:'#2a2a30',soie:'#b23a52',doree:'#e3b84e',ecrue:'#f2e8d0',blanche:'#fbfaf5',tannee:'#a0442e',nuit:'#2c3f62',ocre:'#d9a24a'};
@@ -190,7 +199,7 @@ function mer(T){
  /* la lumière du jour qui tourne */
  const k=G.t/G.duree;let c=null;if(k>.45)c=`rgba(255,140,50,${borne((k-.45)*.7,0,.2)})`;if(c){g.fillStyle=c;g.fillRect(-LX(),0,cv.width/K,H)}
  if(G.mistral){g.fillStyle=`rgba(24,22,60,${borne((60-(G.duree-G.t))/60,0,1)*.45})`;g.fillRect(-LX(),0,cv.width/K,H)}
- const v=g.createRadialGradient(195,H/2,H*.3,195,H/2,H*.75);v.addColorStop(0,'rgba(0,10,25,0)');v.addColorStop(1,'rgba(0,10,25,.5)');g.fillStyle=v;g.fillRect(-LX(),0,cv.width/K,H);
+
 }
 function texte(t,x,y,f,c,al_,ombre){g.font=f;g.textAlign=al_||'center';if(ombre){g.fillStyle='rgba(5,18,34,.65)';g.fillText(t,x+1,y+2)}g.fillStyle=c;g.fillText(t,x,y)}
 function plaque(x,y,w,h,r,fond){g.fillStyle=fond||'rgba(9,27,46,.82)';g.beginPath();g.roundRect(x,y,w,h,r);g.fill();g.strokeStyle='#d9b978';g.lineWidth=1.2;g.beginPath();g.roundRect(x+2,y+2,w-4,h-4,Math.max(2,r-2));g.stroke()}
