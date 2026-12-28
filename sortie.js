@@ -185,6 +185,14 @@ function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=sprit
  /* l'écume qui lèche la coque */
  if(z<4){g.lineCap='round';for(const[dy,ep,op,ph]of[[5,7,.85,0],[15,4,.4,2]]){g.strokeStyle=`rgba(240,253,255,${op})`;g.lineWidth=ep;g.beginPath();for(let i=0;i<=16;i++){const u=i/16,px=-172+u*350,py=dy+Math.sin(u*Math.PI)*9+Math.sin(T*7+i*1.1+ph)*3;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}}
  g.restore()}
+/* la vague, peinte une fois en six moments d'écume */
+const vaguesPeintes=[];
+function imageVague(n){if(vaguesPeintes[n])return vaguesPeintes[n];const c=document.createElement('canvas'),k=2;c.width=140*k;c.height=70*k;const x=c.getContext('2d');x.scale(k,k);x.translate(70,30);
+ const m=60,w=120,Y=(u,h,dy)=>dy+14-h*4*u*(1-u)+Math.sin(u*11+n*TAU/6)*2;
+ const croissant=(h1,h2,dy,col)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<=16;i++){const u=i/16;i?x.lineTo(-m+u*w,Y(u,h1,dy)):x.moveTo(-m,Y(0,h1,dy))}for(let i=16;i>=0;i--){const u=i/16;x.lineTo(-m+u*w,Y(u,h2,dy))}x.fill()};
+ croissant(30,2,10,'rgba(3,48,70,.28)');croissant(34,8,0,'rgba(95,214,214,.5)');croissant(36,24,0,'rgba(245,255,255,.92)');
+ for(let i=0;i<22;i++){const u=.08+.84*((i*.618)%1),r=(n/6+i*.37)%1;x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(-m+u*w+Math.sin(i*3+n)*2,Y(u,32,0)+4+r*16,(1-r)*(1.2+(i%4)*.8),0,TAU);x.fill()}
+ return vaguesPeintes[n]=c}
 function oiseau(x,y,a,e,bat){g.save();g.translate(x,y);g.rotate(a);g.scale(e,e);const w=Math.sin(bat)*5;
  g.fillStyle='#fff';g.beginPath();g.moveTo(0,-4);g.quadraticCurveTo(9,-7-w*.3,18,w);g.quadraticCurveTo(8,0,0,3);g.quadraticCurveTo(-8,0,-18,w);g.quadraticCurveTo(-9,-7-w*.3,0,-4);g.fill();
  g.fillStyle='#40505c';g.beginPath();g.arc(17,w,1.8,0,TAU);g.arc(-17,w,1.8,0,TAU);g.fill();g.fillStyle='#e8a22a';g.fillRect(-1,-9,2,4);g.restore()}
@@ -204,14 +212,7 @@ function mer(T){
   for(const c of[-1,1]){const l=s=>[s.x+Math.cos(s.a)*c*(7+s.t*34),s.y+Math.sin(s.a)*c*(7+s.t*34)],A=l(p),B=l(q);g.strokeStyle=`rgba(235,253,255,${(1-k)*.6*q.f})`;g.lineWidth=3.5*(1-k)+.5;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
   g.strokeStyle=`rgba(220,250,255,${(1-k)*.18*q.f})`;g.lineWidth=14*(1-k)+2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}
  /* la houle */
- for(const o of G.vagues){if(!vu(o.x,o.y,130))continue;const k=borne(Math.min(o.t,o.d-o.t),0,1),m=o.w/2,ph=o.d*7;g.save();g.translate(o.x,o.y);g.rotate(o.dir);
-  const Y=(u,h,dy)=>dy+14-h*4*u*(1-u)+Math.sin(u*11+T*3+ph)*2.5;
-  /* un croissant plein, effilé aux pointes */
-  const croissant=(h1,h2,dy,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<=14;i++){const u=i/14;i?g.lineTo(-m+u*o.w,Y(u,h1,dy)):g.moveTo(-m,Y(0,h1,dy))}for(let i=14;i>=0;i--){const u=i/14;g.lineTo(-m+u*o.w,Y(u,h2,dy))}g.fill()};
-  croissant(30,2,10,`rgba(3,48,70,${.28*k})`);croissant(34,8,0,`rgba(95,214,214,${.5*k})`);croissant(36,24,0,`rgba(245,255,255,${.92*k})`);
-  /* l'écume qui roule et traîne derrière */
-  g.fillStyle=`rgba(255,255,255,${.7*k})`;for(let i=0;i<22;i++){const u=.08+.84*((i*.618)%1),r=(T*1.4+i*.37)%1;g.beginPath();g.arc(-m+u*o.w+Math.sin(i*3+T*2)*3,Y(u,32,0)+4+r*16,(1-r)*(1.2+(i%4)*.8),0,TAU);g.fill()}
-  g.restore()}
+ for(const o of G.vagues){if(!vu(o.x,o.y,130))continue;const k=borne(Math.min(o.t,o.d-o.t),0,1),im=imageVague((T*7+o.d*7|0)%6),e=o.w/120,r=1+Math.sin(T*3+o.d*7)*.06;g.save();g.translate(o.x,o.y);g.rotate(o.dir);g.globalAlpha=k;g.drawImage(im,-70*e,-30*r,140*e,70*r);g.restore()}
  for(const r of G.ronds){g.strokeStyle=`rgba(240,253,255,${1-r.t/.9})`;g.lineWidth=4*(1-r.t/.9)+1;g.beginPath();g.ellipse(r.x,r.y,40+r.t*130,14+r.t*46,0,0,TAU);g.stroke()}
  /* bancs */
  for(const o of G.bancs){if(o.n<=0||!vu(o.x,o.y,120))continue;
