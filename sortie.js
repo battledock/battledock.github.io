@@ -43,6 +43,7 @@ function ile(r,pins){const m=Math.ceil(r*1.75);return{m,t:toile(m*2,m*2,x=>{
   for(const[k,z,o]of[['#244a30',1,0],['#3f7040',.72,-2],['#76a352',.36,-4]]){x.fillStyle=k;blob(x,px+o,py+o,s*z*1.1,9,.5);x.fill()}}
 })}}
 const ZONES=[{nom:'La Rade',l:[0,17,18,22,10,21,19,24]},{nom:'Les Calanques',l:[11,28,1,2,31,26,4,29,5,3]},{nom:'Le Grand Large',l:[47,50,12,34,48,15,14,13]}];
+const VIE=1.6;
 function nouvelleSortie(){
  G={ronds:[],b:{surf:0,z:0,vz:0,x:PORT.x,y:PORT.y-130,a:0,v:0,dash:0,rech:0,coque:3,invul:0},iles:[],bancs:[],objets:[],sillage:[],parts:[],textes:[],cale:[],t:0,duree:330,or:0,serie:0,mistral:false,dauphins:null,prochain:28,secousse:0,msg:'Suis les mouettes pour trouver le poisson',msgT:6};
  const I=[[330,2130,150,30],[1620,2000,190,45],[760,1650,95,14],[210,1250,210,55],[1380,1310,130,22],[1760,760,170,35],[620,720,120,18],[1100,430,75,6],[150,250,140,25]];
@@ -109,7 +110,8 @@ function majMer(dt){
    const choc=-(b.vx*nx+b.vy*ny);
    if(choc>0){b.vx+=nx*choc;b.vy+=ny*choc} /* on longe la côte */
  }}
- if(b.v>30)G.sillage.push({x:b.x-b.vx/b.v*26,y:b.y-b.vy/b.v*16+6,a:b.a,t:0,f:borne(b.v/220,0,1)});
+ if(b.v>25)G.sillage.push({x:b.x-b.vx/b.v*46,y:b.y-b.vy/b.v*34+5,a:b.a,t:0,f:borne(b.v/150,0,1),n:G.n=(G.n||0)+1});
+ b.vire=mix(b.vire||0,borne(ecart(b.a-(b.ap===undefined?b.a:b.ap))/Math.max(dt,.001),-3,3),1-Math.exp(-dt*6));b.ap=b.a;b.calme=b.v<14?(b.calme||0)+dt:0;
  /* dauphins */
  if(!G.dauphins&&G.t>G.prochain){G.dauphins={t:11};dire('Des dauphins ! Ils te portent',3);[900,1200,1500].forEach((f,i)=>note(f,.25,'sine',.06,f*1.5,i*.12))}
  if(G.dauphins){G.dauphins.t-=dt;if(G.dauphins.t<=0){G.dauphins=null;G.prochain=G.t+U(35,55)}}
@@ -159,7 +161,8 @@ function peindre(miroir){
   q.save();q.clip(o.modele&&window.Bateaux?new Path2D(Bateaux.DEVANT[o.modele]):CARENE);q.drawImage(Quai.barque,-4,100,430,440);q.restore();
  }finally{proto.fillText=ecrit}
  return{c,k}}
-function preparerBateau(){try{sprites=[peindre(false),peindre(true)]}catch(e){console.error(e)}}
+let volume=null,toileBateau=null;
+function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu())}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
 function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=sprites[face<0?1:0],e=l/350,T=temps,z=o.z||0,ec=o.ecrase||0;
@@ -188,11 +191,14 @@ function mer(T){
  g.save();if(G.secousse>0)g.translate(U(-7,7)*G.secousse,U(-7,7)*G.secousse);
  const X=G.cx,Y=G.cy;eau(X,Y,T);g.translate(-X,-Y);
  const vu=(x,y,m)=>x>X-m-LX()&&x<X+390+m+LX()&&y>Y-m&&y<Y+H+m;
- /* sillage */
- g.lineCap='round';
- for(let i=1;i<G.sillage.length;i++){const p=G.sillage[i-1],q=G.sillage[i];if(q.t>1.1||Math.hypot(p.x-q.x,p.y-q.y)>60)continue;const k=q.t/1.1;
-  for(const c of[-1,1]){const l=s=>[s.x+Math.cos(s.a)*c*(7+s.t*34),s.y+Math.sin(s.a)*c*(7+s.t*34)],A=l(p),B=l(q);g.strokeStyle=`rgba(235,253,255,${(1-k)*.6*q.f})`;g.lineWidth=3.5*(1-k)+.5;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
-  g.strokeStyle=`rgba(220,250,255,${(1-k)*.18*q.f})`;g.lineWidth=14*(1-k)+2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}
+ /* le sillage : deux moustaches d'écume qui s'ouvrent en V, et le bouillon au milieu */
+ g.lineCap='round';g.lineJoin='round';
+ {const S=G.sillage,cote=(p,c,ec)=>[p.x+Math.cos(p.a)*c*ec,p.y+Math.sin(p.a)*c*ec*.8];
+  for(let i=1;i<S.length;i++){const p=S[i-1],q=S[i];if(Math.hypot(p.x-q.x,p.y-q.y)>60)continue;const k=Math.min(1,q.t/VIE),f=(1-k)*(1-k)*q.f,e=s=>9+s.t*40;
+   g.fillStyle=`rgba(190,240,245,${.2*f})`;g.beginPath();g.moveTo(...cote(p,-1,e(p)));g.lineTo(...cote(q,-1,e(q)));g.lineTo(...cote(q,1,e(q)));g.lineTo(...cote(p,1,e(p)));g.fill();
+   for(const c of[-1,1]){g.strokeStyle=`rgba(246,255,255,${.7*f})`;g.lineWidth=4*(1-k)+.6;g.beginPath();g.moveTo(...cote(p,c,e(p)));g.lineTo(...cote(q,c,e(q)));g.stroke();
+    g.strokeStyle=`rgba(225,252,255,${.4*f})`;g.lineWidth=2.5*(1-k)+.5;g.beginPath();g.moveTo(...cote(p,c,e(p)*.62));g.lineTo(...cote(q,c,e(q)*.62));g.stroke()}
+   if(q.t<1){g.fillStyle=`rgba(255,255,255,${.75*(1-q.t)*q.f})`;for(let n=0;n<3;n++){const h=((q.n*7+n*13)%17)/17-.5;g.beginPath();g.arc(q.x+Math.cos(q.a)*h*(12+q.t*34),q.y+Math.sin(q.a)*h*(12+q.t*34),(1-q.t)*(2.6+n),0,TAU);g.fill()}}}}
  for(const r of G.ronds){g.strokeStyle=`rgba(240,253,255,${1-r.t/.9})`;g.lineWidth=4*(1-r.t/.9)+1;g.beginPath();g.ellipse(r.x,r.y,40+r.t*130,14+r.t*46,0,0,TAU);g.stroke()}
  /* bancs */
  for(const o of G.bancs){if(o.n<=0||!vu(o.x,o.y,120))continue;
@@ -218,7 +224,20 @@ function mer(T){
   /* tangage, roulis, gîte : la coque n'est jamais immobile */
  const sens=tour<0?-1:1,houle=Math.sin(T*2.3)*2.6+Math.sin(T*3.7+1)*1.4,
   ang=(b.vy||0)/250*.11*sens+Math.sin(T*1.9)*.028+Math.sin(T*13)*.006*(b.v/250)+(b.gite||0)*sens-(b.z>0?borne(b.vz/900,-.3,.3)*sens:(b.v/250)*.04*sens);
- if(b.invul<=0||(T*12|0)%2)monPointu(b.x,b.y+10+houle,126,tour,ang,{z:b.z,ecrase:b.ecrase});
+ if(volume){
+  /* à l'arrêt : des ronds dans l'eau, puis une mouette vient se poser en haut du mât */
+  if(b.calme>.4)for(let i=0;i<3;i++){const k=(T*.45+i/3)%1;g.strokeStyle=`rgba(232,253,255,${.45*(1-k)*borne(b.calme-.4,0,1)})`;g.lineWidth=1.6;g.beginPath();g.ellipse(b.x,b.y+8,62+k*52,(62+k*52)*.6,0,0,TAU);g.stroke()}
+  /* le bateau est peint à part, une image sur deux, puis posé */
+  {const k=Math.min(K,2.4),w=300,h=300;if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
+   if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
+   if(!(toileBateau.n++&1)){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,150,200,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/180,0,1),vire:b.vire||0,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
+   g.drawImage(toileBateau,b.x-150,b.y+8-200,w,h)}
+  const r={cime:[toileBateau.r.cime[0]+b.x-150,toileBateau.r.cime[1]+b.y+8-200]};
+  const pose=borne((b.calme-2)/1.6,0,1),part=b.calme>0?0:1;G.mouette=mix(G.mouette||0,pose,1-Math.exp(-G.dt*(part?3:6)));
+  if(G.mouette>.02){const k=G.mouette,mx=r.cime[0]+(1-k)*170,my=r.cime[1]-6-(1-k)*120;
+   if(k>.95){g.save();g.translate(mx,my);g.fillStyle='#fff';g.beginPath();g.ellipse(0,0,7,4.5,-.15,0,TAU);g.fill();g.beginPath();g.arc(6,-4+Math.sin(T*.9)*.6,3.2,0,TAU);g.fill();g.fillStyle='#9aa8b4';g.beginPath();g.ellipse(-2,-.5,5.5,2.4,-.15,0,TAU);g.fill();g.fillStyle='#40505c';g.beginPath();g.moveTo(-6,0);g.lineTo(-12,2);g.lineTo(-6,2);g.fill();g.fillStyle='#e8a22a';g.beginPath();g.moveTo(8.5,-4.5);g.lineTo(13,-3.4);g.lineTo(8.5,-2.6);g.fill();g.restore()}
+   else{g.globalAlpha=borne(k*2,0,1);oiseau(mx,my,-1.2,.8,T*14);g.globalAlpha=1}}
+ }
  if((b.charge||0)>.15){g.strokeStyle=b.charge>.9?'#ff8a4a':b.charge>.45?'#ffd45e':'rgba(235,252,255,.8)';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(b.x,b.y+28,26,Math.PI*.5-b.charge*1.15,Math.PI*.5+b.charge*1.15);g.stroke()}
  if(b.dash>0&&b.v>200){const ux=b.vx/b.v,uy=b.vy/b.v;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;for(let i=0;i<6;i++){const k=(T*3+i/6)%1,dec=(i-2.5)*22,px=b.x-ux*(40+k*130)-uy*dec,py=b.y-30-uy*(40+k*130)+ux*dec;g.globalAlpha=1-k;g.beginPath();g.moveTo(px,py);g.lineTo(px-ux*34,py-uy*34);g.stroke()}g.globalAlpha=1}
  for(const p of G.parts){const k=1-p.t/p.d;g.globalAlpha=k*(p.vent?.5:1);if(p.vent){g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-34,p.y+7);g.stroke()}else{g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r*k,0,TAU);g.fill()}}g.globalAlpha=1;
@@ -404,7 +423,7 @@ function boucle(ms){
  const dt=Math.min(.05,(ms-avant)/1000||.016);avant=ms;temps+=dt;boutons=[];
  g.setTransform(K,0,0,K,LX()*K,0);
  if(ecran==='titre')titre(temps);
- else if(ecran==='mer'){majMer(dt);if(ecran==='mer'){G.msgT-=dt;G.secousse=Math.max(0,G.secousse-dt);for(const s of G.sillage)s.t+=dt;G.sillage=G.sillage.filter(s=>s.t<1.1);for(const p of G.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.t<p.d);for(const t of G.textes)t.v+=dt;G.textes=G.textes.filter(t=>t.v<2);mer(temps);hud(temps)}}
+ else if(ecran==='mer'){majMer(dt);if(ecran==='mer'){G.msgT-=dt;G.secousse=Math.max(0,G.secousse-dt);for(const s of G.sillage)s.t+=dt;G.sillage=G.sillage.filter(s=>s.t<VIE);for(const p of G.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.t<p.d);for(const t of G.textes)t.v+=dt;G.textes=G.textes.filter(t=>t.v<2);mer(temps);hud(temps)}}
  else if(ecran==='peche'){majPeche(dt);if(ecran==='peche'){peche();hudPeche()}}
  else ecranBilan(temps,dt);
  if(houle)houle.gain.value=muet?0:(ecran==='peche'?.12:G&&G.mistral?.7:.28)*(1+Math.sin(temps*.7)*.3);
