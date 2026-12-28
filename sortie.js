@@ -8,7 +8,7 @@ function taille(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(
 addEventListener('resize',taille);taille();
 const LX=()=>(cv.width/K-390)/2; /* marge si écran large */
 const F=Poissons.E;
-const fondImg=new Image(),refImg=new Image();fondImg.src='assets/mer/fond.jpg';refImg.src='assets/mer/reflets.webp';
+const fondImg=new Image(),refImg=new Image();fondImg.src='assets/mer/profondeur.jpg';refImg.src='assets/mer/caustiques.webp';
 
 /* ---------- son ---------- */
 let AC=null,houle=null,muet=false;
@@ -127,16 +127,27 @@ const bancProche=()=>G.bancs.find(o=>o.n>0&&Math.hypot(o.x-G.b.x,o.y-G.b.y)<80);
 function nappe(img,t,ox,oy){if(!img.complete||!img.naturalWidth)return;const x0=-(((ox%t)+t)%t),y0=-(((oy%t)+t)%t);for(let x=x0;x<cv.width/K;x+=t)for(let y=y0;y<H;y+=t)g.drawImage(img,x-LX(),y,t+1,t+1)}
 /* l'eau est peinte une fois en carreaux à la taille de l'écran, puis seulement recopiée : bien plus léger pour le téléphone */
 let carreaux=null;
-function preparerEau(){const n=Math.round(420*K),m=Math.round(330*K);
- const fond=toile(n,n,q=>{q.drawImage(fondImg,0,0,n,n);q.globalCompositeOperation='screen';q.globalAlpha=.2;q.drawImage(refImg,0,0,n,n)});
- const ref=toile(m,m,q=>q.drawImage(refImg,0,0,m,m));carreaux={n,m,fond,ref,K}}
+function preparerEau(){const n=Math.round(520*K),m=Math.round(400*K);
+ carreaux={n,m,K,fond:toile(n,n,q=>q.drawImage(fondImg,0,0,n,n)),ref:toile(m,m,q=>q.drawImage(refImg,0,0,m,m)),
+  nuage:toile(256,256,q=>{const d=q.createRadialGradient(128,128,10,128,128,126);d.addColorStop(0,'rgba(3,30,62,.34)');d.addColorStop(1,'rgba(3,30,62,0)');q.fillStyle=d;q.fillRect(0,0,256,256)})}}
 function paver(t,n,ox,oy){let x0=Math.round(-(((ox*K)%n+n)%n)),y0=Math.round(-(((oy*K)%n+n)%n));for(let x=x0;x<cv.width;x+=n)for(let y=y0;y<cv.height;y+=n)g.drawImage(t,x,y)}
 function eau(cx,cy,T){
  if(!fondImg.naturalWidth||!refImg.naturalWidth){g.fillStyle='#14798f';g.fillRect(-LX(),0,cv.width/K,H);return}
  if(!carreaux||carreaux.K!==K)preparerEau();
- g.save();g.setTransform(1,0,0,1,0,0);const bord=LX()*K;
- paver(carreaux.fond,carreaux.n,cx-bord/K,cy);g.globalAlpha=.2;paver(carreaux.ref,carreaux.m,cx-bord/K-T*9,cy-T*5);g.restore();
- const d=borne((1800-cy)/1700,0,1);if(d>.02){g.fillStyle=`rgba(6,30,92,${d*.45})`;g.fillRect(-LX(),0,cv.width/K,H)}}
+ g.save();g.setTransform(1,0,0,1,0,0);const bord=LX()*K,x=cx-bord/K;
+ paver(carreaux.fond,carreaux.n,x,cy);
+ /* deux réseaux de lumière qui glissent l'un sur l'autre */
+ g.globalAlpha=.34;paver(carreaux.ref,carreaux.m,x+T*7+Math.sin(T*.7)*6,cy+T*4);
+ if(!lent){g.globalAlpha=.2;paver(carreaux.ref,carreaux.m,x-T*5+170,cy-T*6+90+Math.cos(T*.6)*6)}g.restore();
+ const W=cv.width/K,g0=-LX(),mod=(v,p)=>((v%p)+p)%p;
+ /* l'ombre des nuages */
+ if(!lent)for(let i=0;i<3;i++){const r=190+i*45;g.drawImage(carreaux.nuage,g0+mod(i*397-cx*.9+T*9,W+r*2)-r*2,mod(i*523-cy*.9+T*5,H+r*2)-r*2,r*2,r*1.5)}
+ /* le soleil qui scintille sur l'eau */
+ const C=88;g.fillStyle='#fffdf0';
+ for(let i=Math.floor((cx+g0)/C);i<=(cx+g0+W)/C;i++)for(let j=Math.floor(cy/C);j<=(cy+H)/C;j++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=(h*97)%1,v=Math.sin(T*(1.2+h2*1.8)+h*40);if(h<.35||v<.55)continue;
+  const k=(v-.55)/.45,px=i*C+h2*C-cx,py=j*C+((h*13)%1)*C-cy,r=1.5+4.5*k*h;g.globalAlpha=.9*k;g.beginPath();g.moveTo(px-r,py);g.quadraticCurveTo(px,py,px,py-r*.7);g.quadraticCurveTo(px,py,px+r,py);g.quadraticCurveTo(px,py,px,py+r*.7);g.quadraticCurveTo(px,py,px-r,py);g.fill()}
+ g.globalAlpha=1;
+ const d=borne((3400-cy)/3000,0,1);if(d>.02){g.fillStyle=`rgba(6,30,92,${d*.4})`;g.fillRect(-LX(),0,W,H)}}
 /* ---------- ton bateau : celui du chantier, avec ton marin à bord ---------- */
 const TEINTES={ecume:'#f1ede2',marine:'#22385a',brique:'#a83a2c',pinede:'#3c7a55',safran:'#e0b040',azur:'#2e7f9e',corail:'#d9694c',lavande:'#7a6a9a',encre:'#23242c',or:'#d9a84a',nacre:'#e6dcf2',carbone:'#2b2f36',orfin:'#e8b73c'};
 const TOILES={pirate:'#2a2a30',soie:'#b23a52',doree:'#e3b84e',ecrue:'#f2e8d0',blanche:'#fbfaf5',tannee:'#a0442e',nuit:'#2c3f62',ocre:'#d9a24a'};
@@ -161,20 +172,9 @@ function peindre(miroir){
   q.save();q.clip(o.modele&&window.Bateaux?new Path2D(Bateaux.DEVANT[o.modele]):CARENE);q.drawImage(Quai.barque,-4,100,430,440);q.restore();
  }finally{proto.fillText=ecrit}
  return{c,k}}
-let volume=null,angles=null,cap=0;
-const VUES8=['dos','troisDos',null,'troisFace','face','troisFace',null,'troisDos'];
-function peindreVue(nom,miroir,o,emb){
- const k=Math.min(2.2,Math.max(.7,K*.62)),c=toile(Math.ceil(440*k),Math.ceil(HT*k),()=>{}),q=c.getContext('2d');
- q.setTransform(k,0,0,k,4*k,-Y0*k);
- if(miroir){q.translate(400,0);q.scale(-1,1)}
- const proto=CanvasRenderingContext2D.prototype,ecrit=proto.fillText;
- if(miroir)proto.fillText=function(t,x,y,m){this.save();this.translate(x,0);this.scale(-1,1);ecrit.call(this,t,0,y,m);this.restore()};
- try{PointuAngles.peindre(q,nom,o,emb,(g2,x,y,e)=>{if(marin)Pecheur.poser(g2,{repos:marin.im},x,y,marin.k*e,null,1,0)})}finally{proto.fillText=ecrit}
- return{c,k,nom,miroir}}
-function preparerAngles(){angles=null;const o=rendu();if(o.modele)return;
- const faire=emb=>{angles=VUES8.map((n,i)=>n?peindreVue(n,i>4,o,emb):null)};faire(null);
- if(o.embleme&&o.embleme!=='aucun'){const im=new Image();im.onload=()=>faire(im);im.src=Quai.vignette('embleme',o.embleme,o.teinte)}}
-function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=rendu().modele||'pointu';preparerAngles()}catch(e){console.error(e)}}
+/* un téléphone qui peine perd les détails de l'eau avant de saccader */
+let volume=null,toileBateau=null,lent=false,duree=16;
+function preparerBateau(){try{sprites=[peindre(false),peindre(true)];volume=Bateau3D.creer(rendu())}catch(e){console.error(e)}}
 /* x,y : le milieu de la coque à la ligne d'eau ; l : sa largeur ; face : 1 vers la droite, -1 vers la gauche.
    z : hauteur du saut ; ecrase : l'affaissement à la retombée. L'ombre et le reflet restent sur l'eau. */
 function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=o.vue||sprites[face<0?1:0],e=l/350,T=temps,z=o.z||0,ec=o.ecrase||0,
@@ -189,8 +189,6 @@ function monPointu(x,y,l,face,angle,o){if(!sprites)return;o=o||{};const sp=o.vue
  const pont=-80,sh=(o.voile||0)*(face<0?-1:1)*(face<0?-1:1);
  g.save();g.beginPath();g.rect(-260,pont,520,(z>4?530:488)-480-pont);g.clip();g.drawImage(sp.c,-209,Y0-470,W2,H2);g.restore();
  g.save();g.transform(1,0,-sh,1,sh*pont,0);g.beginPath();g.rect(-300,-480,600,480+pont+1);g.clip();g.drawImage(sp.c,-209,Y0-470,W2,H2);g.restore();
- /* l'écume qui lèche la coque */
- if(z<4){g.lineCap='round';for(const[dy,ep,op,ph]of[[5,7,.85,0],[15,4,.4,2]]){g.strokeStyle=`rgba(240,253,255,${op})`;g.lineWidth=ep;g.beginPath();for(let i=0;i<=16;i++){const u=i/16,px=(-172+u*350)*large,py=dy+Math.sin(u*Math.PI)*9+Math.sin(T*7+i*1.1+ph)*3;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}}
  g.restore()}
 
 function oiseau(x,y,a,e,bat){g.save();g.translate(x,y);g.rotate(a);g.scale(e,e);const w=Math.sin(bat)*5;
@@ -233,26 +231,22 @@ function mer(T){
   else{g.rotate(-.6);g.globalAlpha=.75;g.fillStyle='#3b2c20';g.beginPath();g.ellipse(0,0,26,62,0,0,TAU);g.fill();g.strokeStyle='#8a6a48';g.lineWidth=3;for(let i=-40;i<=40;i+=13){g.beginPath();g.moveTo(-23,i);g.lineTo(23,i+4);g.stroke()}g.fillStyle='#24180f';g.fillRect(-4,-52,8,100);g.globalAlpha=1;g.fillStyle='#ffd45e';for(let i=0;i<5;i++){const k=(T*.8+i*.2)%1;g.globalAlpha=1-k;g.beginPath();g.arc(Math.sin(i*4)*18,Math.cos(i*9)*30-k*14,2,0,TAU);g.fill()}}
   g.restore()}
  if(G.dauphins){const t=G.dauphins.t,s=Math.sin(b.a),c=Math.cos(b.a);[[-88,6],[86,-14],[-46,72]].forEach(([l,r],i)=>{const sa=Math.max(0,Math.sin(T*2.6+i*2.1)),ap=borne(Math.min(t,11-t),0,1);if(ap>.1)dauphin(b.x+c*l-s*r*ap,b.y+s*l+c*r*ap,b.a,sa)})}
- for(const o of G.iles){if(!vu(o.x,o.y,o.m))continue;g.strokeStyle='rgba(240,253,255,.6)';g.lineWidth=3;g.setLineDash([14,9,4,9]);g.lineDashOffset=T*9;g.beginPath();g.ellipse(o.x,o.y,o.r*1.07+Math.sin(T*2+o.x)*3,o.r*.9+Math.sin(T*2+o.x)*3,0,0,TAU);g.stroke();g.setLineDash([]);g.drawImage(o.t,o.x-o.m,o.y-o.m)}
+ for(const o of G.iles){if(!vu(o.x,o.y,o.m))continue;{const p=Math.sin(T*1.6+o.x)*4;for(const[e,ep,al_]of[[1.1,9,.16],[1.04,4,.38]]){g.strokeStyle=`rgba(232,253,250,${al_})`;g.lineWidth=ep;g.beginPath();g.ellipse(o.x,o.y,o.r*e+p,o.r*e*.84+p,0,0,TAU);g.stroke()}}g.drawImage(o.t,o.x-o.m,o.y-o.m)}
  const tour=b.tour===undefined?1:b.tour;
  if(joy&&b.v>40){const ux=b.vx/b.v,uy=b.vy/b.v;g.save();g.translate(b.x+ux*86,b.y-18+uy*70);g.rotate(Math.atan2(uy,ux));g.strokeStyle='rgba(255,236,180,.85)';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(-6,-10);g.lineTo(6,0);g.lineTo(-6,10);g.stroke();g.restore()}
   /* tangage, roulis, gîte : la coque n'est jamais immobile */
  const sens=tour<0?-1:1,houle=Math.sin(T*2.3)*2.6+Math.sin(T*3.7+1)*1.4,
   ang=(b.vy||0)/250*.11*sens+Math.sin(T*1.9)*.028+Math.sin(T*13)*.006*(b.v/250)+(b.gite||0)*sens-(b.z>0?borne(b.vz/900,-.3,.3)*sens:(b.v/250)*.04*sens);
- if(sprites){
+ if(volume){
   /* à l'arrêt : des ronds dans l'eau, puis une mouette vient se poser en haut du mât */
   if(b.calme>.4)for(let i=0;i<3;i++){const k=(T*.45+i/3)%1;g.strokeStyle=`rgba(232,253,255,${.45*(1-k)*borne(b.calme-.4,0,1)})`;g.lineWidth=1.6;g.beginPath();g.ellipse(b.x,b.y+8,62+k*52,(62+k*52)*.6,0,0,TAU);g.stroke()}
-  /* ton bateau dessiné ; la voile ploie avec la vitesse et les virages */
-  const hy=b.y+10+houle,sens=tour<0?-1:1,vit=borne(b.v/125,0,1),soir=borne((G.t/G.duree-.4)*2.2,0,1),
-   voile=-.075*vit+Math.sin(T*(b.v<14?1.6:5))*(.008+.012*vit)-(b.vire||0)*.022*sens;
-  {const a8=(b.a/(Math.PI/4)%8+8)%8;let d=a8-cap;d-=Math.round(d/8)*8;if(Math.abs(d)>.62)cap=(Math.round(a8)%8+8)%8}
-  const vue=angles&&angles[cap],cote=!angles?sens:cap===2?1:cap===6?-1:0;
-  if(cote||!vue)monPointu(b.x,hy,132,cote||sens,cote>0?ang:cote<0?ang:ang*.3,{voile});else monPointu(b.x,hy,132,1,Math.sin(T*1.7)*.022-(b.vire||0)*.025,{voile:voile*.4*(cap<4?1:-1),vue});
-  const e=132/350,mat=({chalutier:[-55,-274],goelette:[45,-350],yacht:[-59,-251]})[volume]||[17,-280];
-  let pointe=[b.x+mat[0]*e*sens,hy+mat[1]*e],feu=[b.x-150*e*sens,hy-108*e];
-  if(vue){const v=PointuAngles.VUES[vue.nom],s=vue.miroir?-1:1;pointe=[b.x+(v.mat[0]-200)*e*s,hy+(v.mat[2]-472)*e];feu=[b.x+(v.lanterne[0]-200)*e*s,hy+(v.lanterne[1]-470)*e]}
-  if(soir>0){const[lx,ly]=feu,h=g.createRadialGradient(lx,ly,0,lx,ly,34);h.addColorStop(0,`rgba(255,214,120,${.85*soir})`);h.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=h;g.fillRect(lx-34,ly-34,68,68);g.fillStyle='#fff0b8';g.beginPath();g.arc(lx,ly,2.4,0,TAU);g.fill()}
-  const r={cime:pointe};
+  /* le bateau est peint à part, puis posé ; sur un téléphone qui peine, une image sur deux */
+  if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
+  {const k=Math.min(K,lent?1.8:3),w=320,h=320;
+   if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
+   if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.035,v:borne(b.v/125,0,1),vire:b.vire||0,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
+   g.drawImage(toileBateau,b.x-160,b.y+8-220,w,h)}
+  const r={cime:[toileBateau.r.cime[0]+b.x-160,toileBateau.r.cime[1]+b.y+8-220]};
   const pose=borne((b.calme-2)/1.6,0,1),part=b.calme>0?0:1;G.mouette=mix(G.mouette||0,pose,1-Math.exp(-G.dt*(part?3:6)));
   if(G.mouette>.02){const k=G.mouette,mx=r.cime[0]+(1-k)*170,my=r.cime[1]-6-(1-k)*120;
    if(k>.95){g.save();g.translate(mx,my);g.fillStyle='#fff';g.beginPath();g.ellipse(0,0,7,4.5,-.15,0,TAU);g.fill();g.beginPath();g.arc(6,-4+Math.sin(T*.9)*.6,3.2,0,TAU);g.fill();g.fillStyle='#9aa8b4';g.beginPath();g.ellipse(-2,-.5,5.5,2.4,-.15,0,TAU);g.fill();g.fillStyle='#40505c';g.beginPath();g.moveTo(-6,0);g.lineTo(-12,2);g.lineTo(-6,2);g.fill();g.fillStyle='#e8a22a';g.beginPath();g.moveTo(8.5,-4.5);g.lineTo(13,-3.4);g.lineTo(8.5,-2.6);g.fill();g.restore()}
@@ -441,6 +435,7 @@ function ecranBilan(T,dt){
 let avant=0,temps=0;
 function boucle(ms){
  const dt=Math.min(.05,(ms-avant)/1000||.016);avant=ms;temps+=dt;boutons=[];
+ duree=duree*.95+dt*1000*.05;if(!lent&&duree>24&&temps>3)lent=true;
  g.setTransform(K,0,0,K,LX()*K,0);
  if(ecran==='titre')titre(temps);
  else if(ecran==='mer'){majMer(dt);if(ecran==='mer'){G.msgT-=dt;G.secousse=Math.max(0,G.secousse-dt);for(const s of G.sillage)s.t+=dt;G.sillage=G.sillage.filter(s=>s.t<VIE);for(const p of G.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.t<p.d);for(const t of G.textes)t.v+=dt;G.textes=G.textes.filter(t=>t.v<2);mer(temps);hud(temps)}}
