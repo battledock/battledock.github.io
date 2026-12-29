@@ -76,7 +76,7 @@ function suite(){const j=M.boules[0];
  const k=B.aQui(M.boules,M.reste,M.debut);tableau();
  if(k<0)return finMene();
  M.joueur=k;tableau();M.actif=null;
- if(k===0){etat='viser';commandes(true);const p=B.points(M.boules);aide(!M.boules.some(b=>b.c>=0)?'Glisse le doigt vers le haut pour lancer':p.camp===1?'Il a le point. À toi.':'À toi de jouer')}
+ if(k===0){etat='viser';commandes(true);const p=B.points(M.boules);aide(!M.boules.some(b=>b.c>=0)?'Glisse le doigt vers le haut pour lancer':p.camp===1?M.adv.nom+' a le point. À toi.':'À toi de jouer')}
  else{etat='ia';commandes(false);aide(M.adv.nom+' joue…');apres(1.1,()=>{const s=M.boules.map(b=>Object.assign({},b));const c=B.penser(s,1,M.adv,M.terrain);jeter(1,c.mode,c.d,c.a,0)})}}
 function jeter(k,m,d,cap,effet){const b=B.lancer(k,m,d,cap,effet,M.terrain);b.teinte=k?(M.adv.id==='ange'?[.55,.42,.22]:[.55,.24,.16]):BOULES.find(x=>x[0]===P().boule)[4];
  M.avant=B.points(M.boules);M.boules.push(b);M.actif=b;M.reste[k]--;M.coup={k,m,carreau:false};etat='roule';haut=false;aide('');commandes(false);tableau();vibre(15);son(160,.12,.08)}
