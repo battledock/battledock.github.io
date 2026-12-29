@@ -33,6 +33,20 @@ float relief(vec2 p){
   b=.5+.5*cos(dot(p,vec2(.0601,.0362))-T*2.2+w*1.7+2.),
   g=bruit(p/115.+vec2(-T*.22,T*.09)),k=bruit(p/70.+vec2(-T*.35,T*.14)+31.);
  return a*a*a*(.45+.55*g)*.74+b*b*k*.17+bruit(p/52.+vec2(-T*.5,T*.2)+9.)*.09;}
+/* un ciel à grande dynamique, calculé : azur, horizon laiteux, cumulus, et un soleil bien plus fort que le blanc.
+   On ne le voit que dans l'eau, qui le reflète. */
+vec3 ciel(vec3 r){
+ float z=clamp(r.z,0.,1.);
+ vec3 azur=mix(vec3(.07,.25,.68),vec3(.2,.19,.52),soir),horizon=mix(vec3(.74,.88,1.),vec3(1.55,.78,.42),soir);
+ vec3 c=mix(horizon,azur,pow(z,mix(.6,1.5,soir)));
+ c+=vec3(.3,.08,.16)*soir*exp(-pow((z-.45)*4.,2.));
+ vec2 q=r.xy/(z+.3)*2.1+cam/1500.+vec2(T*.018,-T*.006);
+ float n=fbm(q),nu=smoothstep(.46,.76,n);
+ vec3 blanc=mix(mix(vec3(.72,.79,.92),vec3(1.25,1.22,1.16),smoothstep(.55,.8,n)),mix(vec3(.55,.3,.5),vec3(1.7,1.,.58),smoothstep(.5,.78,n)),soir);
+ c=mix(c,blanc,nu*(.9-.3*vent));
+ float s=max(dot(r,normalize(mix(vec3(-.3,-.56,.77),vec3(-.34,-.78,.52),soir))),0.);
+ c+=mix(vec3(1.,.93,.76),vec3(1.,.52,.16),soir)*(pow(s,900.)*14.+pow(s,60.)*.7+pow(s,8.)*.12)*(1.-nu*.7);
+ return c;}
 void main(){
  vec2 p=cam+vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/taille*vue;
  /* distance à la côte la plus proche */
@@ -67,9 +81,12 @@ void main(){
  col*=mix(1.,.3+1.45*clamp(jour,0.,1.),.92);
  col*=1.+(H-.32)*.9*clair;
  col+=vec3(.0,.2,.2)*smoothstep(.52,.95,H)*clair*(.5+.5*clamp(Hy,0.,1.));
- col=mix(col,vec3(.42,.72,.86),pow(clamp(1.-n.z,0.,1.),1.3)*clamp(-n.y,0.,1.)*.9);
- float eclat=pow(max(dot(n,normalize(vec3(-.3,-.42,.86))),0.),45.);
- col+=mix(vec3(1.,.96,.82),vec3(1.,.66,.3),soir)*eclat*smoothstep(.45,.85,bruit(p/11.+T*1.7))*(.65+.5*soir);
+ /* le miroir : chaque facette renvoie le morceau de ciel qu'elle regarde, davantage en rasant */
+ const vec3 V=vec3(0.,.648,.762);
+ vec3 nm=normalize(vec3(n.xy*1.15,n.z)),R=reflect(-V,nm);
+ R.z=abs(R.z);
+ float F=clamp(.09+.95*pow(1.-clamp(dot(nm,V),0.,1.),3.),0.,.72)*(1.-haut*.7);
+ col=mix(col,ciel(R),F);
  /* la crête qui blanchit et la traînée d'écume qu'elle laisse */
  float mousse=smoothstep(.5-.1*vent,.76-.1*vent,H)*smoothstep(.5,.76,fbm(p/8.-vec2(T*1.1,-T*.45)))*clair;
  col=mix(col,mix(vec3(.9,.97,.97),vec3(.98,.82,.66),soir),mousse*(.8+.2*vent)*(1.-.35*soir));
@@ -85,8 +102,10 @@ void main(){
   col=mix(col,vec3(.95,.99,.97),clamp(frange+ligne*.75,0.,1.));}
  /* l'ombre des nuages */
  col*=1.-.17*smoothstep(.52,.76,fbm(p/430.-vec2(T*.035,T*.012)+19.));
- /* le couchant : les creux virent au bleu nuit, les crêtes prennent l'orange du ciel */
- col=mix(col,col*vec3(.78,.62,.9)+vec3(.6,.3,.08)*smoothstep(.35,.75,H)*(1.-haut*.6)+vec3(.05,.0,.03),soir*.85);
+ /* le couchant assombrit l'eau elle-même ; l'orange vient du ciel reflété */
+ col=mix(col,col*vec3(.74,.72,.98),soir);
+ /* les très fortes lumières s'arrondissent au lieu de brûler, comme sur une photo */
+ vec3 fortes=max(col-.75,0.);col=min(col,vec3(.75))+fortes/(1.+fortes*3.2)*(1.+fortes*.5);
  gl_FragColor=vec4(col,1.);}`;
 const fr=v=>v-Math.floor(v),md=v=>v-Math.floor(v/289)*289;
 function h21(x,y){x=md(x);y=md(y);let a=fr(x*.1031),b=fr(y*.1031),c=fr(x*.1031);const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;return fr((a+b)*c)}
