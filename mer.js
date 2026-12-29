@@ -47,12 +47,15 @@ vec3 ciel(vec3 r){
  float s=max(dot(r,normalize(mix(vec3(-.3,-.56,.77),vec3(-.34,-.78,.52),soir))),0.);
  c+=mix(vec3(1.,.93,.76),vec3(1.,.52,.16),soir)*(pow(s,900.)*14.+pow(s,60.)*.7+pow(s,8.)*.12)*(1.-nu*.7);
  return c;}
-void main(){
- vec2 p=cam+vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/taille*vue;
- /* distance à la côte la plus proche */
+/* distance à la côte la plus proche */
+float rive(vec2 p){
  float cote=1e4;
  for(int i=0;i<${ILES};i++){vec4 o=iles[i];if(o.z<=0.)continue;vec2 r=vec2(p.x-o.x,(p.y-o.y)/.84);float l=length(r);if(l>o.z*2.3)continue;
   float k=texture2D(cotes,vec2(atan(r.y,r.x)/6.28318+.5/64.,(o.w+.5)/64.)).r*.6+.7;cote=min(cote,l-o.z*k);}
+ return cote;}
+void main(){
+ vec2 p=cam+vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/taille*vue;
+ float cote=rive(p);
  float bord=cote+(fbm(p/38.)-.5)*34.;
  /* on lance un regard vers la mer et on s'arrête à la première vague : les crêtes cachent les creux */
  float amp=34.*(1.+.45*vent)*mix(.12,1.,smoothstep(8.,150.,cote)),H=0.;
@@ -87,6 +90,13 @@ void main(){
  R.z=abs(R.z);
  float F=clamp(.09+.95*pow(1.-clamp(dot(nm,V),0.,1.),3.),0.,.72)*(1.-haut*.7);
  col=mix(col,ciel(R),F);
+ /* les îles : leur reflet tremblé côté spectateur, leur ombre fondue à l'opposé du soleil */
+ if(cote>-4.&&cote<140.){
+  float rf=rive(p-vec2(0.,30.)+n.xy*vec2(22.,12.));
+  float mir=(1.-smoothstep(-10.,16.,rf))*smoothstep(0.,10.,cote);
+  col=mix(col,mix(vec3(.5,.4,.28),vec3(.1,.24,.12),smoothstep(-30.,-55.,rf))*mix(vec3(1.),vec3(1.1,.75,.6),soir),mir*.68);
+  float om=1.-smoothstep(-16.,30.,rive(p-vec2(34.,20.)*(1.+soir*.9)));
+  col*=1.-om*.55*smoothstep(0.,12.,cote);}
  /* la crête qui blanchit et la traînée d'écume qu'elle laisse */
  float mousse=smoothstep(.5-.1*vent,.76-.1*vent,H)*smoothstep(.5,.76,fbm(p/8.-vec2(T*1.1,-T*.45)))*clair;
  col=mix(col,mix(vec3(.9,.97,.97),vec3(.98,.82,.66),soir),mousse*(.8+.2*vent)*(1.-.35*soir));

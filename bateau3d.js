@@ -72,9 +72,6 @@ function dessine(g,B,x,y,t,s){
  const N=44,st=[];for(let i=0;i<=N;i++){const u=i/N,w=f.larg(u)*f.B,h=f.h+f.tont(u),px=(u-.5)*L;st.push({px,w,h,u})}
  const pt=(i,cote,k)=>{const q=st[i],[hz,wl]=FIN[k],rec=(q.u-.5)*-L*.24*Math.pow(1-hz,1.8);return M(q.px+rec,cote*q.w*wl,q.h*hz)};
  const TON={carene:c.carene,blanc:'#f4ecd8',coque:c.coque,liston:c.liston,bande:c.bande||c.coque,bois:'#b98658'},bandes=PFIN.map(k=>TON[k]),V=FIN.length-1;
- /* ombre et reflet */
- g.fillStyle='rgba(2,28,44,.28)';g.beginPath();st.forEach((q,i)=>{const p=M(q.px,q.w*1.05,0);i?g.lineTo(x+p[0]+7,y+p[1]*KY+9):g.moveTo(x+p[0]+7,y+p[1]*KY+9)});for(let i=N;i>=0;i--){const p=M(st[i].px,-st[i].w*1.05,0);g.lineTo(x+p[0]+7,y+p[1]*KY+9)}g.fill();
- g.save();g.globalAlpha=.11*(1-s.v*.6);for(const cote of[-1,1])for(const k of[2,10,16]){const pts=[];for(let i=0;i<=N;i+=2){const p=pt(i,cote,k);pts.push([x+p[0]+Math.sin(t*3+i)*1.6,y+p[1]*KY+p[2]*.7*KZ+3])}for(let i=N;i>=0;i-=2){const p=pt(i,cote,k+4);pts.push([x+p[0]+Math.sin(t*3+i+1)*1.6,y+p[1]*KY+p[2]*.7*KZ+3])}poly(pts,bandes[Math.min(k,V-1)],0)}g.restore();
  /* le pont, puis les flancs qui nous font face */
  const bord=cote=>st.map((q,i)=>E(pt(i,cote,V)));
  const contour=[...bord(1),...bord(-1).reverse()];
@@ -236,6 +233,7 @@ function dessine(g,B,x,y,t,s){
   mat(-L*.16,h+29,h+52,3,'#f4f8fa');fanion(-L*.16,h+54);marinEn(L*.27,0);lanterne(-L*.45,0);
   for(const cote of[-1,1])met(L*.3,cote*f.B*.7,h+8,()=>{const l=[];for(let i=17;i<=N;i+=2){const q=st[i];l.push(P(q.px,cote*q.w*.94,q.h+9));trait([P(q.px,cote*q.w*.94,q.h),l[l.length-1]],'#c8d4e0',1)}trait(l,'#f4f8fa',1.6)})}
  obj.sort((a,b)=>a[0]-b[0]);for(const q of obj)q[1]();
- g.restore();const p=P(...cime);return{cime:[x+(p[0]-x)*1.1,y+(p[1]-y)*1.1]}}
+ const gros=p=>[x+(p[0]-x)*1.1,y+(p[1]-y)*1.1];
+ g.restore();return{cime:gros(P(...cime)),flot:[-1,1].flatMap(cote=>st.map((q,i)=>gros(E(pt(i,cote,0)))))}}
 window.Bateau3D={creer,dessine};
 })();
