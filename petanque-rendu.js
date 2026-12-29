@@ -62,7 +62,7 @@ float boite(vec3 ro,vec3 rd,vec3 a,vec3 b,out vec3 n){vec3 m=1./rd,t1=(a-ro)*m,t
 /* le bois des bordures : veines, nœuds, arêtes usées */
 vec3 bois(vec3 p,vec3 n,float h){
  /* le Mondial : bordures laquées bleu nuit et liseré d'or */
- if(nuit>.5){float e=smoothstep(.03,.018,h-p.y);vec3 b=mix(vec3(.02,.04,.2),vec3(.95,.62,.14),e);float r=pow(max(dot(n,normalize(vec3(0.,1.,.3))),0.),8.);return b*(.75+.5*max(dot(n,normalize(SOL_)),0.))+vec3(.12,.14,.25)*r;}
+ if(nuit>.5){float e=smoothstep(.03,.018,h-p.y);vec3 b=mix(vec3(.014,.008,.012),vec3(.95,.62,.14),e);float r=pow(max(dot(n,normalize(vec3(0.,1.,.3))),0.),8.);return b*(.75+.5*max(dot(n,normalize(SOL_)),0.))+vec3(.3,.18,.08)*r;}
  float l=abs(n.x)>.5?p.z:p.x+p.z,w=p.y+p.x*(1.-abs(n.x));
  float v=fbm(vec2(l*1.6,w*55.+fbm(vec2(l*3.,w*9.))*5.));
  vec3 c=mix(vec3(.09,.035,.012),vec3(.36,.17,.06),smoothstep(.25,.75,v));
@@ -145,7 +145,7 @@ return function(cv){
  const U={};for(const n of['taille','oeil','av','dr','ht','foc','lieu','temps','px','nuit','bo','te','pano','sol','fond','afond'])U[n]=gl.getUniformLocation(pr,n);
  gl.uniform1i(U.pano,0);gl.uniform1i(U.sol,1);gl.uniform1i(U.fond,2);
  const fonds={};
- function fondDe(lieu){let f=fonds[lieu];if(!f){f=fonds[lieu]={t:null};const im=new Image();im.onload=()=>{f.t=texture(2,false,()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im))};im.src='assets/petanque/fond-'+lieu+'.webp?v=2'}return f.t}
+ function fondDe(lieu){let f=fonds[lieu];if(!f){f=fonds[lieu]={t:null};const im=new Image();im.onload=()=>{f.t=texture(2,false,()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im))};im.src='assets/petanque/fond-'+lieu+'.webp?v=3'}return f.t}
  const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),aniso=gl.getExtension('EXT_texture_filter_anisotropic');
  const texture=(unite,repete,remplir)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unite);gl.bindTexture(gl.TEXTURE_2D,t);remplir();gl.generateMipmap(gl.TEXTURE_2D);
   const w=repete?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);

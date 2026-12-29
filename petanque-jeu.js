@@ -30,15 +30,32 @@ const visage=a=>`assets/petanque/${a.id}.svg?v=1`;
 function visageSur(c,a){const im=new Image();im.onload=()=>{const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height)};im.src=visage(a)}
 const portrait=(c,choix)=>{try{window.Marin&&Marin.portrait(c,choix||{},true)}catch(e){}};
 
+/* ---------- le Mondial : la qualification et le tableau ---------- */
+const FIGURANTS=['Gégé de l’Estaque','Fanny du Vallon','Les frères Sauveur','Dédé la Canne'];
+const qualifie=p=>(p.coupes.port||0)>0;
+const carteMondial=(p,c)=>{const q=qualifie(p);return`<div class="mcarte"><small>QUARTS · DEMIES · FINALE</small><b>MONDIAL<br>DE LA RADE</b>${p.coupes.rade?`<small>CHAMPION × ${p.coupes.rade}</small>`:''}<p>${q?'Tu es qualifié. À gagner : '+euros(c.prix)+'.':'Sur qualification : gagne d’abord le Trophée du Port.'}</p><button data-tableau ${q?'':'disabled'}>${q?'VOIR LE TABLEAU':'VERROUILLÉ'}</button></div>`};
+/* tour : 0 quart, 1 demie, 2 finale, 3 champion */
+function tableauMondial(t){const c=CONCOURS[2],[mi,to,an]=GENS.map(a=>a.nom),[a,b,d,e]=FIGURANTS,n=moi.nom;etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);document.body.classList.add('mondial');
+ const q=[[n,mi],[a,to],[b,d],[e,an]],gq=[n,to,b,an],s=[[gq[0],gq[1]],[gq[2],gq[3]]],f=[n,an];
+ const match=(m,g,actif)=>`<div class="match${actif?' actif':''}">${m.map(x=>`<span class="${x===n?'moi':''}${g&&x!==g?' out':''}">${x}</span>`).join('')}</div>`;
+ const bloc=(titre,h)=>`<h2>${titre}</h2><div class="tour">${h}</div>`;
+ const ec=$('accueil');ec.hidden=false;ec.scrollTop=0;
+ ec.innerHTML=`<div class="tableau" data-tour="${t}"><div class="entete"><button class="pilule rond" data-sortir aria-label="Retour">‹</button><div class="pilule" style="padding:8px 18px">${euros(jeu.sous)}</div></div>
+ <h1>MONDIAL<br>DE LA RADE</h1>
+ ${bloc('QUARTS',q.map((m,i)=>match(m,t>0?gq[i]:null,t===0&&i===0)).join(''))}
+ ${bloc('DEMI-FINALES',t>0?s.map((m,i)=>match(m,t>1?f[i]:null,t===1&&i===0)).join(''):match(['?','?'])+match(['?','?']))}
+ ${bloc('FINALE',t>1?match(f,t>2?n:null,t===2):match(['?','?']))}
+ ${t<3?`<button class="entrer" data-lance="${t}" ${t===0&&jeu.sous<c.entree?'disabled':''}>${t===0?'INSCRIPTION · '+c.entree+' €':t===1?'JOUER LA DEMIE':'JOUER LA FINALE'}</button>`:''}</div>`}
+
 /* ---------- l'accueil ---------- */
 let onglet='defi';
 const bille=t=>`background:radial-gradient(circle at 35% 28%,#fff,rgb(${t.map(v=>Math.min(255,v*200)|0)}) 34%,rgb(${t.map(v=>v*60|0)}) 92%)`;
-function accueil(){const p=P();etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
+function accueil(){const p=P();document.body.classList.remove('mondial');etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
  const rang=p.points>=60?'Légende du quartier':p.points>=30?'Terreur des platanes':p.points>=12?'Pointeur reconnu':'Touriste';
  let l='';
  if(onglet==='defi')l=GENS.map((a,i)=>{const ouvert=i===0||p.battus.includes(GENS[i-1].id),paie=jeu.sous>=a.mise;return`<div class="carte"><img class="visage" src="${visage(a)}" alt=""><div class="t"><b>${a.nom}${p.battus.includes(a.id)?' ✓':''}</b><em>${a.niveau}</em><small>${ouvert?a.titre:'Bats '+GENS[i-1].nom+' d’abord.'}</small></div>
   <div style="display:flex;flex-direction:column;gap:6px"><button class="pilule" data-jouer="${a.id}" data-mise="0" ${ouvert?'':'disabled'}>Amical</button><button class="pilule or" data-jouer="${a.id}" data-mise="${a.mise}" ${ouvert&&paie?'':'disabled'}>Miser ${a.mise} €</button></div></div>`}).join('');
- if(onglet==='concours')l=CONCOURS.map(c=>`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
+ if(onglet==='concours')l=CONCOURS.map(c=>c.id==='rade'?carteMondial(p,c):`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
  const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':euros(x.prix)}</button></div>`}).join('');
  if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<div class="bille" style="${bille(x.t)}"></div><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  if(onglet==='terrains')l=magasin(TERRAINS,'terrains','terrain',x=>`<div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
@@ -47,6 +64,9 @@ function accueil(){const p=P();etat='menu';M=null;['haut','bas','bulle','fin'].f
  <div class="onglets">${[['defi','Défis'],['concours','Concours'],['boules','Boules'],['terrains','Terrains']].map(([k,n])=>`<button class="pilule ${k===onglet?'pris':''}" data-onglet="${k}">${n}</button>`).join('')}</div>${l}</div>`;}
 $('accueil').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,p=P();vibre(12);
  if(b.id==='retour'){location.href='hub.html';return}
+ if('tableau' in d)return tableauMondial(0);
+ if('sortir' in d){if(+$('accueil').querySelector('.tableau').dataset.tour>0&&!confirm('Quitter ? La mise est perdue.'))return;return accueil()}
+ if(d.lance){const c=CONCOURS[2],i=+d.lance;if(!qualifie(p))return;if(!i){if(jeu.sous<c.entree)return;jeu.sous-=c.entree;sauver()}return tour({c,i})}
  if(d.onglet){onglet=d.onglet;return accueil()}
  if(d.jouer){const a=GENS.find(x=>x.id===d.jouer),mise=+d.mise;if(jeu.sous<mise)return;jeu.sous-=mise;if(mise)sauver();return partie(a,{mise,terrain:p.terrain,but:7})}
  if(d.concours){const c=CONCOURS.find(x=>x.id===d.concours);if(jeu.sous<c.entree)return;jeu.sous-=c.entree;sauver();return tour({c,i:0})}
@@ -60,7 +80,7 @@ const T3={lieu:0};
 let vue3d=null,etat='menu',M=null,haut=false,doigt=null,mode='pointe',attente=[],cumul=0,mesure=false;
 const apres=(s,f)=>attente.push({s,f});
 function parler(quoi){if(!M)return;$('bulle').hidden=false;$('bulle').firstElementChild.textContent=M.adv.dit[quoi]||quoi;M.bulle=3.2}
-function partie(adv,o){$('accueil').hidden=true;$('fin').hidden=true;['haut','bas'].forEach(i=>$(i).hidden=false);
+function partie(adv,o){document.body.classList.toggle('mondial',!!o.concours&&o.concours.c.id==='rade');$('accueil').hidden=true;$('fin').hidden=true;['haut','bas'].forEach(i=>$(i).hidden=false);
  const terrain=TERRAINS.find(t=>t.id===o.terrain);T3.lieu=terrain.lieu;attente=[];
  Fete.stop();M={adv,o,terrain,fete:o.concours?o.concours.c.id:null,score:[0,0],mene:0,debut:Math.random()<.5?0:1,boules:[],reste:[3,3],joueur:-1,bulle:0,actif:null};
  for(const[k,n]of[[0,moi.nom],[1,adv.nom]])$('c'+k).querySelector('b').textContent=n;
@@ -96,14 +116,14 @@ function finPartie(gagne){const p=P(),o=M.o,adv=M.adv;etat='fin';['haut','bas','
  let ligne='',bouton='';
  if(gagne){p.v++;p.points+=1+GENS.indexOf(adv);if(!p.battus.includes(adv.id))p.battus.push(adv.id);
   if(o.mise){jeu.sous+=o.mise*2;ligne='+'+euros(o.mise)}
-  if(o.concours){const k=o.concours;if(k.i<k.c.qui.length-1){ligne='Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">TOUR SUIVANT</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
+  if(o.concours){const k=o.concours;if(k.i<k.c.qui.length-1){const mondial=k.c.id==='rade';ligne=mondial?['Quart gagné','Demie gagnée'][k.i]:'Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">'+(mondial?'VOIR LE TABLEAU':'TOUR SUIVANT')+'</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
  else{p.d++;if(o.mise)ligne='−'+euros(o.mise);if(o.concours)ligne='Éliminé du concours'}
  sauver();const e=$('fin');e.hidden=false;
  /* le bouquet : une gerbe pour une victoire, un grand spectacle pour la coupe */
  const coupe=gagne&&o.concours&&!bouton;e.classList.toggle('nuit',gagne);
  if(gagne){Fete.feux(coupe?14:o.concours?6:3.5);Fete.confettis(innerWidth,innerHeight,coupe?220:90);vibre([60,60,60,60,120]);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>son(f,.35,.12),i*130))}
- e.innerHTML=`<div class="fin">${coupe?COUPE:''}<h1>${coupe?'Champion !':gagne?'Gagné !':'Perdu'}</h1><p>${M.score[0]} – ${M.score[1]}${ligne?' · '+ligne:''}<br><i>« ${adv.dit[gagne?'perd':'gagne']} »</i></p>${bouton}<button class="pilule" id="ok">CONTINUER</button></div>`;
- $('ok').onclick=()=>{Fete.stop();accueil()};if(bouton)$('suivant').onclick=()=>tour(M.suivant)}
+ e.innerHTML=`<div class="fin">${coupe?COUPE:''}<h1>${coupe&&o.concours.c.id==='rade'?'Champion<br>du monde':coupe?'Champion !':gagne?'Gagné !':'Perdu'}</h1><p>${M.score[0]} – ${M.score[1]}${ligne?' · '+ligne:''}<br><i>« ${adv.dit[gagne?'perd':'gagne']} »</i></p>${bouton}<button class="pilule" id="ok">CONTINUER</button></div>`;
+ $('ok').onclick=()=>{Fete.stop();accueil()};if(bouton)$('suivant').onclick=()=>{Fete.stop();if(M.suivant.c.id==='rade'){$('fin').hidden=true;tableauMondial(M.suivant.i)}else tour(M.suivant)}}
 $('quitter').onclick=()=>{if(M&&(M.o.mise||M.o.concours)&&!confirm('Quitter ? La mise est perdue.'))return;if(M){if(M.o.mise){P().d++;sauver()}}attente=[];accueil()};
 $('vue').onclick=()=>{haut=!haut;vibre(10)};
 $('choix').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;commandes(true);vibre(10)};

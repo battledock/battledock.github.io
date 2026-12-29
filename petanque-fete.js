@@ -17,13 +17,13 @@ function decor(g,projeter,theme,t){if(!theme)return;
  rangs.forEach((z,k)=>{const N=26,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=-4.6+9.2*u,y=(theme==='rade'?5.7:4.3)+k*.25-Math.sin(u*3.1416)*.55+Math.sin(t*1.6+u*5+k*2)*.035,p=projeter(x,y,z);if(p)pts.push([...p,i])}
   if(pts.length<2)return;g.strokeStyle='rgba(30,20,40,.75)';g.lineWidth=1.2;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
   const a=projeter(0,0,z),b=projeter(1,0,z);if(!a||!b)return;const m=Math.abs(b[0]-a[0]);
-  for(const[x,y,i]of pts){const c=TEINTES[(i+k)%5];
+  for(const[x,y,i]of pts){const c=theme==='rade'?['#ffcf5a','#fff0c4','#ff5a6a'][(i+k)%3]:TEINTES[(i+k)%5];
    if(theme==='quartier'||(theme==='port'&&k===1)){const h=m*.24,l=m*.085,bat=Math.sin(t*4+i*1.3+k)*l*.5;g.fillStyle=c;g.beginPath();g.moveTo(x-l,y);g.lineTo(x+l,y);g.lineTo(x+bat,y+h);g.fill()}
    else{const s=.7+.3*Math.sin(t*3+i*2.1+k),r=m*.042;g.globalCompositeOperation='lighter';const d=g.createRadialGradient(x,y+r,0,x,y+r,r*5);d.addColorStop(0,theme==='port'?`rgba(255,196,110,${.55*s})`:`rgba(255,235,190,${.6*s})`);d.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=d;g.fillRect(x-r*5,y-r*4,r*10,r*10);g.globalCompositeOperation='source-over';
     g.fillStyle=theme==='rade'&&i%2?c:'#fff0c4';g.beginPath();g.arc(x,y+r,r,0,7);g.fill()}}});
  /* les lanternes qui montent, et les projecteurs du Mondial */
  if(theme==='port'){g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const u=(t*.035+i*.143)%1,p=projeter(-5+i*1.7+Math.sin(t*.4+i)*.5,1+u*5,17);if(!p)continue;const d=g.createRadialGradient(p[0],p[1],0,p[0],p[1],16);d.addColorStop(0,'rgba(255,200,100,.95)');d.addColorStop(.3,'rgba(255,130,50,.55)');d.addColorStop(1,'rgba(255,90,30,0)');g.fillStyle=d;g.fillRect(p[0]-16,p[1]-16,32,32)}g.globalCompositeOperation='source-over'}
- if(theme==='rade'){g.globalCompositeOperation='lighter';for(const[s,ph]of[[-1,0],[1,2]]){const a=projeter(s*4.6,0,14);if(!a)continue;const x=a[0],y=a[1],v=Math.sin(t*.7+ph)*.45-s*.15;const d=g.createLinearGradient(x,y,x+Math.sin(v)*300,y-300);d.addColorStop(0,'rgba(190,215,255,.16)');d.addColorStop(1,'rgba(190,215,255,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-3,y);g.lineTo(x+Math.sin(v-.1)*420,y-420);g.lineTo(x+Math.sin(v+.1)*420,y-420);g.lineTo(x+3,y);g.fill()}g.globalCompositeOperation='source-over'}}
+ if(theme==='rade'){g.globalCompositeOperation='lighter';for(const[s,ph]of[[-1,0],[1,2]]){const a=projeter(s*4.6,0,14);if(!a)continue;const x=a[0],y=a[1],v=Math.sin(t*.7+ph)*.45-s*.15;const d=g.createLinearGradient(x,y,x+Math.sin(v)*300,y-300);d.addColorStop(0,'rgba(255,214,140,.17)');d.addColorStop(1,'rgba(255,214,140,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-3,y);g.lineTo(x+Math.sin(v-.1)*420,y-420);g.lineTo(x+Math.sin(v+.1)*420,y-420);g.lineTo(x+3,y);g.fill()}g.globalCompositeOperation='source-over'}}
 /* les particules : fusées, gerbes, confettis */
 function dessiner(g,dt,W,H){
  if(reste>0){reste-=dt;prochain-=dt;if(prochain<=0){prochain=hasard(.22,.6);fusees.push({x:hasard(W*.12,W*.88),y:H*.75,cible:hasard(H*.1,H*.38),vx:hasard(-25,25)})}}
