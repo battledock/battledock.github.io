@@ -305,28 +305,7 @@ function texte(t,x,y,f,c,al_,ombre){g.font=f;g.textAlign=al_||'center';if(ombre)
 function plaque(x,y,w,h,r,fond){g.fillStyle=fond||'rgba(9,27,46,.82)';g.beginPath();g.roundRect(x,y,w,h,r);g.fill();g.strokeStyle='#d9b978';g.lineWidth=1.2;g.beginPath();g.roundRect(x+2,y+2,w-4,h-4,Math.max(2,r-2));g.stroke()}
 function bouton(t,x,y,w,h,f,or){plaque(x,y,w,h,h/2,or?'#e9c878':'rgba(9,27,46,.88)');texte(t,x+w/2,y+h/2+6,'600 17px EBG',or?'#1a2c42':'#fff5dc');boutons.push({x,y,w,h,f})}
 const valeur=()=>G.or+G.cale.reduce((s,f)=>s+f.prix,0);
-function hud(T){
- const b=G.b;
- plaque(10,10,118,44,12);texte(valeur()+' €',69,31,'600 19px EBG','#ffe4a0');texte('cale '+G.cale.length+'/8',69,47,'italic 400 13px EBG','#cfe0ee');
- plaque(137,10,116,26,13,'#c4401d');texte('BÊTA EN COURS',195,28,'600 12px EBG','#fff');
- bouton('Quitter',10,62,82,32,()=>{ecran='titre';joy=null});
- /* la petite carte */
- const mx=318,my=64,mw=62,mh=mw*MH/MW;plaque(mx-3,my-3,mw+6,mh+6,8,'rgba(9,40,62,.7)');const e=mw/MW;
- for(const o of G.iles){if(o.roc)continue;g.fillStyle='#d8c8a4';g.beginPath();g.arc(mx+o.x*e,my+o.y*e,Math.max(1.5,o.r*e),0,TAU);g.fill()}
- for(const o of G.bancs)if(o.n>0){g.fillStyle=['#8fe8ff','#7dffb0','#ff9ad2'][o.z];g.fillRect(mx+o.x*e-1.5,my+o.y*e-1.5,3,3)}
- g.fillStyle='#ffd45e';g.fillRect(mx+PORT.x*e-4,my+PORT.y*e-2,8,4);g.fillStyle='#fff';g.beginPath();g.arc(mx+b.x*e,my+b.y*e,2.8,0,TAU);g.fill();
- /* flèche vers le port ou le banc le plus proche */
- const plein=G.cale.length>=8;let c=plein?PORT:null;if(!c){let d=1e9;for(const o of G.bancs)if(o.n>0){const q=Math.hypot(o.x-b.x,o.y-b.y);if(q<d){d=q;c=o}}}
- if(c){const sx=c.x-G.cx,sy=c.y-G.cy;if(sx<-20||sx>410||sy<0||sy>H){const a=Math.atan2(sy-H/2,sx-195),x=borne(195+Math.cos(a)*400,34,356),y=borne(H/2+Math.sin(a)*600,200,H-245);
-   g.save();g.translate(x,y);plaque(-19,-19,38,38,19);g.rotate(a);g.fillStyle=c===PORT?'#ffd45e':'#bfefff';g.beginPath();g.moveTo(12,0);g.lineTo(-6,-8);g.lineTo(-2,0);g.lineTo(-6,8);g.fill();g.restore();texte(c===PORT?'Port':Math.round(Math.hypot(c.x-b.x,c.y-b.y)/10)+' m',x,y+35,'600 13px EBG','#fff','center',1)}}
- if(G.msgT>0){g.globalAlpha=borne(G.msgT,0,1);g.font='italic 400 16px EBG';const w=Math.min(290,g.measureText(G.msg).width+28);plaque(195-w/2,H-194,w,34,17);texte(G.msg,195,H-172,'italic 400 16px EBG','#fff5dc');g.globalAlpha=1}
- const o=bancProche();if(o){if(G.cale.length>=8)texte('Cale pleine : rentre vendre',195,H-100,'600 17px EBG','#ffe4a0','center',1);else bouton('Mouiller et pêcher · '+ZONES[o.z].nom,40,H-146,310,54,()=>commencerPeche(o),1)}
- /* coup de voile */
- const x=342,y=H-52;g.globalAlpha=b.rech>0?.45:1;plaque(x-30,y-30,60,60,30,b.dash>0?'#e9c878':undefined);texte('VOILE',x,y+5,'600 13px EBG',b.dash>0?'#1a2c42':'#fff5dc');g.globalAlpha=1;
- if(b.rech>0){g.strokeStyle='#e9c878';g.lineWidth=3;g.beginPath();g.arc(x,y,31,-Math.PI/2,-Math.PI/2+TAU*(1-b.rech/6));g.stroke()}
- boutons.push({x:x-34,y:y-34,w:68,h:68,f:()=>{if(b.rech<=0){b.dash=1.6;b.rech=6;const v=Math.max(b.v,330);b.vx=Math.sin(b.a)*v;b.vy=-Math.cos(b.a)*v;vibre(30);gerbe(b.x,b.y,20);plouf(.25)}}});
- if(joy){g.fillStyle='rgba(255,255,255,.12)';g.strokeStyle='rgba(255,245,220,.6)';g.lineWidth=1.5;g.beginPath();g.arc(joy.x0,joy.y0,54,0,TAU);g.fill();g.stroke();g.fillStyle='rgba(233,200,120,.9)';g.beginPath();g.arc(joy.x,joy.y,22,0,TAU);g.fill()}
-}
+function hud(T){UIMer.mer(T)}
 
 /* ---------- la pêche, sous l'eau ---------- */
 let P=null;
@@ -419,10 +398,8 @@ function peche(){
 }
 function hudPeche(){
  const S=SURF(),f=P.f;
- plaque(10,10,118,40,12);texte(valeur()+' €',69,36,'600 18px EBG','#ffe4a0');
- plaque(262,10,118,40,12);texte('cale '+G.cale.length+'/8',321,36,'600 17px EBG','#fff5dc');
- if(G.serie>1)texte('Série ×'+G.serie,195,36,'600 18px EBG','#ffe4a0','center',1);
- if(P.etat==='leurre'){bouton('Lever l’ancre',125,H-58,140,42,quitterPeche);
+ UIMer.haut();
+ if(P.etat==='leurre'){UIMer.lever(quitterPeche);
    if(P.t<9){texte('Glisse ton doigt : le leurre le suit',195,S+30,'italic 400 17px EBG','#fff','center',1);texte('Remue-le doucement devant un poisson',195,S+52,'italic 400 17px EBG','#fff','center',1)}}
  if(P.etat==='touche'){const k=1+Math.sin(P.t*30)*.08;g.save();g.translate(195,H*.5);g.scale(k,k);plaque(-92,-36,184,72,36,'#e9573f');texte('FERRE !',0,12,'600 36px EBG','#fff');g.restore();texte('Touche l’écran',195,H*.5+62,'italic 400 16px EBG','#fff','center',1)}
  if(P.etat==='combat'){
@@ -482,7 +459,7 @@ document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspe
 function rentrerRade(){location.href='hub.html'}
 const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 (async()=>{
- await Promise.all(['600 20px EBG','italic 400 20px EBG','700 14px Oswald'].map(f=>document.fonts.load(f))).catch(()=>{});
+ await Promise.all(['20px PF','600 20px EBG','italic 400 20px EBG','700 14px Oswald'].map(f=>document.fonts.load(f))).catch(()=>{});
  let meta=null,uid=null;
  if(window.supabase){
   const sb=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
