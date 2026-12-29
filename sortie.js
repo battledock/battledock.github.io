@@ -21,7 +21,7 @@ const gagne=r=>[523,659,784,1047,1319].slice(0,3+Math.min(2,r)).forEach((f,i)=>n
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
 
 /* ---------- le monde ---------- */
-const MW=3800,MH=5400,PORT={x:1900,y:5220};
+const MW=3800,MH=5400,PORT={x:1900,y:5010};
 let G=null,record=0;try{record=+localStorage.getItem('bd_sortie_record')||0}catch(e){}
 function toile(w,h,f){const t=document.createElement('canvas');t.width=w;t.height=h;f(t.getContext('2d'));return t}
 function blob(x,cx,cy,r,n,q){x.beginPath();const pts=[];for(let i=0;i<n;i++){const a=i/n*TAU,d=r*(1-q/2+al()*q);pts.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d*.82])}
@@ -106,7 +106,7 @@ function majMer(dt){
  if(G.parts.length>150)G.parts.splice(0,G.parts.length-150);
  let vx=b.vx,vy=b.vy;
  if(G.mistral){const r=Math.sin(G.t*.9)*.5+.8;vx+=34*r;vy-=12*r;if(al()<dt*30)G.parts.push({x:b.x+U(-300,200),y:b.y+U(-450,450),vx:420,vy:-90,t:0,d:.5,r:1,vent:1})}
- b.x=borne(b.x+vx*dt,50,MW-50);b.y=borne(b.y+vy*dt,50,MH-60);
+ b.x=borne(b.x+vx*dt,50,MW-50);b.y=borne(b.y+vy*dt,50,MH-(Math.abs(b.x-PORT.x)<300?330:60));
  for(const o of G.iles){if(o.roc&&b.z>14)continue;const dx=b.x-o.x,dy=(b.y-o.y)/.85,d=Math.hypot(dx,dy),m=o.r*.95+22;if(d<m){const nx=dx/(d||1),ny=dy/(d||1);b.x=o.x+nx*m;b.y=o.y+ny*m*.85;
    const choc=-(b.vx*nx+b.vy*ny);
    if(choc>0){b.vx+=nx*choc;b.vy+=ny*choc} /* on longe la côte */
@@ -238,7 +238,7 @@ function etalonnage(soir){
  g.globalCompositeOperation='multiply';g.globalAlpha=.6;g.drawImage(vignette,X,0,W,H);
  g.restore()}
 function mer(T){
- const b=G.b,vw=390,cx=borne(b.x-vw/2+(b.vx||0)*.22,0,MW-vw),cy=borne(b.y-H*.55+(b.vy||0)*.26,0,MH-H);
+ const b=G.b,vw=390,cx=borne(b.x-vw/2+(b.vx||0)*.22,0,MW-vw),pres=borne((b.y-PORT.y+700)/550,0,1)*borne((700-Math.abs(b.x-PORT.x))/300,0,1),cy=borne(b.y-H*(.55-.25*pres)+(b.vy||0)*.26,0,MH-H);
  const suit=1-Math.exp(-G.dt*4.5);G.cx=G.cx===undefined?cx:mix(G.cx,cx,suit);G.cy=G.cy===undefined?cy:mix(G.cy,cy,suit);
  g.save();if(G.secousse>0)g.translate(U(-7,7)*G.secousse,U(-7,7)*G.secousse);
  const X=G.cx,Y=G.cy;eau(X,Y,T);g.translate(-X,-Y);
@@ -259,7 +259,7 @@ function mer(T){
   for(let i=0;i<6;i++){const k=(T*1.3+i*.37)%1;g.fillStyle=`rgba(255,255,255,${1-k})`;g.beginPath();g.arc(o.x+Math.sin(i*7+o.ph)*34,o.y+Math.cos(i*5)*24,1+k*2.5,0,TAU);g.fill()}}
  /* le port */
  if(vu(PORT.x,PORT.y,400)){const px=PORT.x,py=PORT.y;
-  Port.dessine(g,px,py,T,borne((G.t/G.duree-.4)*2.2,0,1),K);
+  Port.dessine(g,px,MH,T,borne((G.t/G.duree-.4)*2.2,0,1));
   g.setLineDash([8,10]);g.lineDashOffset=-T*20;g.strokeStyle='rgba(255,226,140,.9)';g.lineWidth=2.5;g.beginPath();g.ellipse(px,py,105,70,0,0,TAU);g.stroke();g.setLineDash([])}
  for(const o of G.objets){if(o.pris||!vu(o.x,o.y,80))continue;g.save();g.translate(o.x,o.y+(o.type==='caisse'?Math.sin(T*2+o.ph)*3:0));
   if(o.type==='caisse'){g.rotate(Math.sin(T+o.ph)*.25);g.fillStyle='rgba(2,25,40,.3)';g.fillRect(-9,-6,24,24);g.fillStyle='#a8743c';g.fillRect(-12,-12,24,24);g.strokeStyle='#5f3c1c';g.lineWidth=2.5;g.strokeRect(-12,-12,24,24);g.beginPath();g.moveTo(-12,-12);g.lineTo(12,12);g.stroke()}
