@@ -13,8 +13,8 @@ function exploser(x,y){const c=parmi(),c2=parmi(),forme=Math.random()*3|0,n=110;
  parts.push({x,y,vx:0,y0:y,vy:0,g:0,v:.35,c,eclair:1});boum&&boum()}
 /* les guirlandes tendues au-dessus du terrain, dans la perspective */
 function decor(g,projeter,theme,t){if(!theme)return;
- const rangs=theme==='rade'?[7.5,10,13.2]:[8.6,12.6];
- rangs.forEach((z,k)=>{const N=26,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=-3+6*u,y=2.45-k*.12-Math.sin(u*3.1416)*.5+Math.sin(t*1.6+u*5+k*2)*.035,p=projeter(x,y,z);if(p)pts.push([...p,i])}
+ const rangs=theme==='quartier'?[14]:[14,17];
+ rangs.forEach((z,k)=>{const N=26,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=-4.6+9.2*u,y=4.3+k*.25-Math.sin(u*3.1416)*.55+Math.sin(t*1.6+u*5+k*2)*.035,p=projeter(x,y,z);if(p)pts.push([...p,i])}
   if(pts.length<2)return;g.strokeStyle='rgba(30,20,40,.75)';g.lineWidth=1.2;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
   const a=projeter(0,0,z),b=projeter(1,0,z);if(!a||!b)return;const m=Math.abs(b[0]-a[0]);
   for(const[x,y,i]of pts){const c=TEINTES[(i+k)%5];
@@ -23,7 +23,7 @@ function decor(g,projeter,theme,t){if(!theme)return;
     g.fillStyle=theme==='rade'&&i%2?c:'#fff0c4';g.beginPath();g.arc(x,y+r,r,0,7);g.fill()}}});
  /* les lanternes qui montent, et les projecteurs du Mondial */
  if(theme==='port'){g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const u=(t*.035+i*.143)%1,p=projeter(-5+i*1.7+Math.sin(t*.4+i)*.5,1+u*5,17);if(!p)continue;const d=g.createRadialGradient(p[0],p[1],0,p[0],p[1],16);d.addColorStop(0,'rgba(255,200,100,.95)');d.addColorStop(.3,'rgba(255,130,50,.55)');d.addColorStop(1,'rgba(255,90,30,0)');g.fillStyle=d;g.fillRect(p[0]-16,p[1]-16,32,32)}g.globalCompositeOperation='source-over'}
- if(theme==='rade'){g.globalCompositeOperation='lighter';for(const[s,ph]of[[-1,0],[1,2]]){const a=projeter(s*3.2,0,13.6);if(!a)continue;const x=a[0],y=a[1],v=Math.sin(t*.7+ph)*.45-s*.15;const d=g.createLinearGradient(x,y,x+Math.sin(v)*300,y-300);d.addColorStop(0,'rgba(190,215,255,.38)');d.addColorStop(1,'rgba(190,215,255,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-3,y);g.lineTo(x+Math.sin(v-.1)*420,y-420);g.lineTo(x+Math.sin(v+.1)*420,y-420);g.lineTo(x+3,y);g.fill()}g.globalCompositeOperation='source-over'}}
+ if(theme==='rade'){g.globalCompositeOperation='lighter';for(const[s,ph]of[[-1,0],[1,2]]){const a=projeter(s*4.6,0,14);if(!a)continue;const x=a[0],y=a[1],v=Math.sin(t*.7+ph)*.45-s*.15;const d=g.createLinearGradient(x,y,x+Math.sin(v)*300,y-300);d.addColorStop(0,'rgba(190,215,255,.16)');d.addColorStop(1,'rgba(190,215,255,0)');g.fillStyle=d;g.beginPath();g.moveTo(x-3,y);g.lineTo(x+Math.sin(v-.1)*420,y-420);g.lineTo(x+Math.sin(v+.1)*420,y-420);g.lineTo(x+3,y);g.fill()}g.globalCompositeOperation='source-over'}}
 /* les particules : fusées, gerbes, confettis */
 function dessiner(g,dt,W,H){
  if(reste>0){reste-=dt;prochain-=dt;if(prochain<=0){prochain=hasard(.22,.6);fusees.push({x:hasard(W*.12,W*.88),y:H*.75,cible:hasard(H*.1,H*.38),vx:hasard(-25,25)})}}

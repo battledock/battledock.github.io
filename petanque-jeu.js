@@ -125,12 +125,12 @@ cv.addEventListener('pointerup',e=>{if(!doigt||e.pointerId!==doigt.id)return;doi
 cv.addEventListener('pointercancel',()=>doigt=null);
 
 /* ---------- la boucle : la physique, la caméra, l'image ---------- */
-const cam={o:[0,2.7,-2.1],c:[0,-.75,7.9]};
+const cam={o:[0,2.7,-2.1],c:[0,-.2,7.9]};
 function cible(){if(!M)return{o:[0,1.7,-1.6],c:[0,.2,5]};
  const j=M.boules[0],a=M.actif;
  if((haut||mesure)&&j)return{o:[j.x*.8,3.5,j.z-2.3],c:[j.x,0,j.z+.1]};
  if(etat==='roule'&&a){const z=Math.max(-2.1,Math.min(8.5,a.z-4));return{o:[a.x*.5,2.5,z],c:[a.x*.7,-.6,z+9.5]}}
- return{o:[0,2.7,-2.1],c:[0,-.75,7.9]}}
+ return{o:[0,2.7,-2.1],c:[0,-.2,7.9]}}
 function reperes(t,dt){const W=innerWidth,H=innerHeight;g.clearRect(0,0,W,H);
  if(M&&vue3d&&M.fete&&!haut&&!mesure)Fete.decor(g,vue3d.projeter,M.fete,t);
  Fete.dessiner(gf(),dt,W,H);
@@ -165,7 +165,7 @@ function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant
  vue3d.regarder(cam.o,cam.c);reperes(ms/1000,dt);
  /* au repos on recalcule moins souvent le terrain, pour la batterie */
  if(etat!=='roule'&&ecart<.01&&ms-dessin<(doigt?120:110))return;dessin=ms;
- vue3d.dessiner(M?M.boules:[],T3.lieu,ms/1000,M&&M.fete==='rade'?1:0)}
+ vue3d.dessiner(M?M.boules:[],T3.lieu,ms/1000,M&&M.fete==='rade'?.75:0)}
 function taille(){const d=Math.min(2,devicePixelRatio||1);for(const[c,x]of[[sur,g],[feuxCv,g2]]){c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}dessin=0}
 addEventListener('resize',taille);
 window.Petanque={etat:()=>({etat,M,jeu})};
