@@ -51,7 +51,7 @@ function mer(W,HZ,WL){R(0,HZ,W,WL-HZ+80,lg(0,HZ,0,WL,'#9ad4da','#48a8c0','#227f9
 /* ---------- sous la surface ---------- */
 const sable=(W,H,SOL)=>`M0 ${SOL}Q${W*.17} ${SOL-22} ${W*.36} ${SOL}T${W*.74} ${SOL+6}T${W} ${SOL-14}V${H}H0Z`;
 /* un rocher : des facettes, des creux, des algues rases et la lumière sur le dessus */
-function roc(x,y,a,b,graine){s=graine;const pts=[];for(let i=0;i<=14;i++){const t=Math.PI*(1-i/14),r=1+U(-.11,.11);pts.push([x+Math.cos(t)*a*r,y-Math.pow(Math.sin(t),.72)*b*r])}
+function roc(x,y,a,b,graine){if(window.FOND3D)return;s=graine;const pts=[];for(let i=0;i<=14;i++){const t=Math.PI*(1-i/14),r=1+U(-.11,.11);pts.push([x+Math.cos(t)*a*r,y-Math.pow(Math.sin(t),.72)*b*r])}
  const d='M'+(x-a)+' '+(y+6)+pts.map(p=>'L'+p[0]+' '+p[1]).join('')+'L'+(x+a)+' '+(y+6)+'Z';
  F(d,lg(x-a*.5,y-b,x+a*.4,y,'#84a89c','#4c7076','#22404e','#0e2432'));
  dans(d,()=>{for(let i=1;i<13;i+=2){const p=pts[i];F(`M${p[0]} ${p[1]}L${pts[i+1][0]} ${pts[i+1][1]}L${x+U(-a*.4,a*.4)} ${y-U(b*.1,b*.6)}Z`,i<7?'#dcf6e8':'#04141f',i<7?.16:.24)}
@@ -76,20 +76,23 @@ function ancre(x,y,k){g.save();g.translate(x,y);g.scale(k,k);g.rotate(.34);const
 function lointain(W,H,pas,dessin){const c=document.createElement('canvas');c.width=Math.ceil(W/pas);c.height=Math.ceil(H/pas);const avant=g;g=c.getContext('2d');g.scale(1/pas,1/pas);dessin();g=avant;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,c.width*pas,c.height*pas)}
 function fond(W,H,WL,SOL){
  const prof=H-WL,k=Math.max(.5,Math.min(1.15,prof/390,W/340));
+ if(!window.FOND3D){
  R(0,WL-12,W,prof+12,lg(0,WL,0,H,'rgba(72,200,208,.5)','rgba(28,150,182,.95)','#0e6c96','#094268','#052440'));
- R(0,WL,W,prof,rg(W*.83,WL-40,Math.max(W,prof)*.9,'rgba(190,255,235,.42)','rgba(120,230,230,.12)','rgba(120,230,230,0)'));
+ R(0,WL,W,prof,rg(W*.83,WL-40,Math.max(W,prof)*.9,'rgba(190,255,235,.42)','rgba(120,230,230,.12)','rgba(120,230,230,0)'));}
  /* les fonds, de plus en plus proches et de plus en plus sombres */
- const crete=(y0,amp,col,al_,graine,pointe)=>{s=graine;let d=`M0 ${H}L0 ${y0}`,x=0;while(x<W){const l=U(24,66),h=U(.2,1)*amp;d+=pointe?`L${x+l*.3} ${y0-h}L${x+l*.55} ${y0-h*U(.6,1)}L${x+l} ${y0-U(0,amp*.25)}`:`Q${x+l*.5} ${y0-h*1.5} ${x+l} ${y0-U(0,amp*.25)}`;x+=l}F(d+`L${W+60} ${H}Z`,col,al_)};
+ const crete=(y0,amp,col,al_,graine,pointe)=>{if(window.FOND3D){return}s=graine;let d=`M0 ${H}L0 ${y0}`,x=0;while(x<W){const l=U(24,66),h=U(.2,1)*amp;d+=pointe?`L${x+l*.3} ${y0-h}L${x+l*.55} ${y0-h*U(.6,1)}L${x+l} ${y0-U(0,amp*.25)}`:`Q${x+l*.5} ${y0-h*1.5} ${x+l} ${y0-U(0,amp*.25)}`;x+=l}F(d+`L${W+60} ${H}Z`,col,al_)};
  const P=Math.max(.5,Math.min(1.2,prof/390));
  lointain(W,H,6,()=>crete(SOL-128*P,108*P,'#1a86ac',.6,41,1));
  lointain(W,H,3,()=>{crete(SOL-78*P,82*P,'#106a90',.75,73,1);epave(W*.6,SOL-62*P,.82*k)});
  lointain(W,H,2,()=>{crete(SOL-30*P,44*P,'#0b5276',.85,19);ancre(W*.3,SOL-26*k,.7*k);s=57;for(let i=0;i<W/5;i++){const x=U(0,W),b=SOL-U(-4,22*P);S(`M${x} ${b}q${U(-8,8)} ${-U(14,30)*P} ${U(-9,9)} ${-U(26,56)*P}`,i%2?'#0d5c70':'#0a4a64',U(1.6,3),.85)}});
  /* le sable */
+ if(!window.FOND3D){
  const sab=sable(W,H,SOL);F(sab,lg(0,SOL-20,0,H,'#f0dca8','#cfae76','#96794e','#5c4a36'));
  dans(sab,()=>{s=83;for(let j=0;j<(H-SOL+30)/11;j++){const y=SOL-12+j*11+U(-3,3);let d=`M-20 ${y}`;for(let x=-20;x<W+20;x+=U(26,44))d+=`q${U(10,20)} ${U(-6,-2)} ${U(26,44)} ${U(-2,2)}`;S(d,'#7a5c34',1.6,.26);g.save();g.translate(0,2.2);S(d,'#fff6d0',1.3,.34);g.restore()}
   for(let i=0;i<W*2.6;i++)E(U(0,W),U(SOL-24,H),U(.3,1.3),U(.25,.9),['#5a4228','#fff4d4','#a87c4c','#e8a888'][i%4],.5);
   for(let i=0;i<W/22;i++){const x=U(0,W),y=U(SOL+8,H-6),r=U(2,6);E(x+1.5,y+r*.45,r*1.2,r*.6,'#3a2a14',.35);E(x,y,r*1.15,r*.75,['#b8a888','#8c8474','#d8c4a0','#a89078'][i%4]);E(x-r*.3,y-r*.25,r*.5,r*.25,'#fff',.45)}
   R(0,SOL-24,W,H-SOL+24,lg(0,SOL+10,0,H,'rgba(6,30,60,0)','rgba(6,30,60,.55)'))});
+ }
  /* les rochers du premier plan et ce qui pousse dessus */
  g.save();g.translate(W,SOL);g.scale(k,k);roc(-34,26,70,124,5);corail(-18,-82,22,'#9c3c34','#c8786a');corail(-62,-62,14,'#9c3c34','#c8786a');eponge(-52,-52,26,6,'#a88a40','#6c5420');eponge(-40,-58,36,7,'#a88a40','#6c5420');roc(-104,40,42,52,11);g.restore();
  g.save();g.translate(0,SOL);g.scale(k,k);roc(20,30,64,86,23);corail(42,-44,19,'#a86a34','#cc9a68');eponge(8,-50,30,6.5,'#6c5480','#3c2a4c');eponge(20,-46,20,5.5,'#6c5480','#3c2a4c');roc(86,42,34,36,31);g.restore();

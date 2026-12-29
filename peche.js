@@ -81,7 +81,7 @@ function disposer(){
  HZ=Math.round(WL-borne(WL*.36,44,140*Math.max(1,U)));
  SOL=Math.round(H-Math.max(couche?54:128*U,(H-WL)*.2));
  sc=borne(Math.min(W,H*.56)/397,.68,1.5)*(couche?.92:1);
- decor=Fond.peindre(W,H,D,HZ,WL,SOL);peindreBateau();peindreMarin();
+ window.FOND3D=Fonds3D.dispo();decor=Fond.peindre(W,H,D,HZ,WL,SOL);if(window.FOND3D)decor=Object.assign({},decor,{bas:Fonds3D.composer(decor.bas,W,H,D,WL,SOL,CAL)});peindreBateau();peindreMarin();
  const n=Math.round(borne(W*(SOL-WL)/17000,5,9));while(banc.length<n)banc.push(naitre(null,true));banc.length=n;
  for(const f of banc){f.y=borne(f.y,WL+28,SOL-8);f.x=borne(f.x,-80,W+80)}
 }

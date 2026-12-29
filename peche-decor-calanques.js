@@ -155,21 +155,24 @@ function ancre(x,y,k){g.save();g.translate(x,y);g.scale(k,k);g.rotate(.34);const
 function lointain(W,H,pas,dessin){const c=document.createElement('canvas');c.width=Math.ceil(W/pas);c.height=Math.ceil(H/pas);const avant=g;g=c.getContext('2d');g.scale(1/pas,1/pas);dessin();g=avant;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,c.width*pas,c.height*pas)}
 function fond(W,H,WL,SOL){
  const prof=H-WL,k=Math.max(.5,Math.min(1.15,prof/390,W/340));
+ if(!window.FOND3D){
  R(0,WL-12,W,prof+12,lg(0,WL,0,H,...EAUX[V()]));
- R(0,WL,W,prof,rg(W*.83,WL-40,Math.max(W,prof)*.9,'rgba(190,255,235,.42)','rgba(120,230,230,.12)','rgba(120,230,230,0)'));
- plonge(W,H,WL,SOL,k);
+ R(0,WL,W,prof,rg(W*.83,WL-40,Math.max(W,prof)*.9,'rgba(190,255,235,.42)','rgba(120,230,230,.12)','rgba(120,230,230,0)'));}
+ if(!window.FOND3D)plonge(W,H,WL,SOL,k);
  const P=Math.max(.5,Math.min(1.2,prof/390));
  s=57;for(let i=0;i<W/3;i++){const x=U(0,W),b=SOL-U(-4,20*P);S(`M${x} ${b}q${U(-2,6)} ${-U(8,18)*P} ${U(2,12)} ${-U(16,34)*P}`,i%2?'#12806c':'#0c6458',U(1.2,2.4),.7)}
  /* le sable */
+ if(!window.FOND3D){
  const sab=sable(W,H,SOL);F(sab,lg(0,SOL-20,0,H,...(V()==='B'?['#d8c0a4','#a89078','#685c5c','#30303e']:['#f4ecca','#d4c79a','#8a8c6e','#3c5052'])));
  dans(sab,()=>{s=83;for(let j=0;j<(H-SOL+30)/11;j++){const y=SOL-12+j*11+U(-3,3);let d=`M-20 ${y}`;for(let x=-20;x<W+20;x+=U(26,44))d+=`q${U(10,20)} ${U(-6,-2)} ${U(26,44)} ${U(-2,2)}`;S(d,'#7a5c34',1.6,.26);g.save();g.translate(0,2.2);S(d,'#fff6d0',1.3,.34);g.restore()}
   for(let i=0;i<W*2.6;i++)E(U(0,W),U(SOL-24,H),U(.3,1.3),U(.25,.9),['#5a4228','#fff4d4','#a87c4c','#e8a888'][i%4],.5);
   for(let i=0;i<W/22;i++){const x=U(0,W),y=U(SOL+8,H-6),r=U(2,6);E(x+1.5,y+r*.45,r*1.2,r*.6,'#3a2a14',.35);E(x,y,r*1.15,r*.75,['#b8a888','#8c8474','#d8c4a0','#a89078'][i%4]);E(x-r*.3,y-r*.25,r*.5,r*.25,'#fff',.45)}
   R(0,SOL-24,W,H-SOL+24,lg(0,SOL+10,0,H,'rgba(6,30,60,0)','rgba(6,30,60,.55)'))});
+ }
  /* les rochers du premier plan et ce qui pousse dessus */
  eponge(W-40*k,SOL-18*k,30*k,6.5*k,'#c89a30','#7c5c14');eponge(W-56*k,SOL-10*k,21*k,5.5*k,'#c89a30','#7c5c14');eponge(30*k,SOL-12*k,26*k,6*k,'#7c5a90','#40285a');
  s=97;for(const[x,y,n,h]of[[.2,24,26,52],[.4,8,14,34],[.66,18,22,46],[.8,48,18,40],[.06,70,20,60],[.94,66,22,58],[.5,80,12,34]])posidonie(W*x,SOL+y*k,h*k,n,V()==='B'?['#1c4a44','#346250','#687a48']:['#0f5c3c','#2c8448','#78a83c','#1a7050']);
- for(let i=0;i<W/14;i++){const x=U(0,W),y=U(SOL+2,SOL+90*k),r=U(3,12)*k;E(x+2,y+r*.5,r*1.3,r*.5,'#14303a',.4);E(x,y,r*1.2,r*.8,lg(0,y-r,0,y+r,V()==='B'?'#d8c0bc':'#f4f4dc',V()==='B'?'#4a4a68':'#4c7470'))}
+ for(let i=0;i<(window.FOND3D?0:W/14);i++){const x=U(0,W),y=U(SOL+2,SOL+90*k),r=U(3,12)*k;E(x+2,y+r*.5,r*1.3,r*.5,'#14303a',.4);E(x,y,r*1.2,r*.8,lg(0,y-r,0,y+r,V()==='B'?'#d8c0bc':'#f4f4dc',V()==='B'?'#4a4a68':'#4c7470'))}
  amphore(W*.57,SOL+36*k,k);
  etoile(W*.45,SOL+56*k,k,.2);etoile(W*.86,SOL+40*k,k*.7,.9);
  coquille(W*.33,SOL+34*k,k,.3);coquille(W*.68,SOL+62*k,k*1.1,-.4);
