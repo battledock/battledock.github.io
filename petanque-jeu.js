@@ -9,8 +9,12 @@ const GENS=[
   dit:{debut:'Moi je pointe pas. Je déménage.',bien:'Carreau ! Signe en bas.',mal:'C’était un tir de reconnaissance.',toi:'Profite, je vais la sortir.',gagne:'Conteneur livré.',perd:'La grue était en panne.'}},
  {id:'ange',nom:'Papé Ange',niveau:'Très dur',titre:'La légende. Trente-deux coupes et un genou.',erreur:.004,tireur:1,mise:200,force:1,
   dit:{debut:'Ton grand-père jouait mieux. Voyons toi.',bien:'Et encore, j’ai mal au genou.',mal:'C’est pour te laisser espérer.',toi:'Là, il m’a plu.',gagne:'Reviens quand tu auras de la barbe.',perd:'La relève. Il était temps, vaï.'}}];
-const BOULES=[['acier','Acier du dimanche','Ça roule. En principe.',0,[.62,.66,.74],.034],['inox','Inox striées','Un peu plus de régularité.',300,[.90,.93,1],.024],['bronze','Bronze du Panier','Lourdes, dociles.',900,[.95,.62,.30],.017],
- ['carbone','Carbone noir','Précises et intimidantes.',2000,[.20,.22,.27],.011],['or','Dorées de parvenu','On te déteste, mais tu vises juste.',6000,[1.25,.90,.32],.007]];
+/* id, nom, texte, prix, teinte, erreur, motif gravé (le même que sur l'image) */
+const BOULES=[['acier','Acier du dimanche','Ça roule. En principe.',0,[.62,.66,.74],.034,0],['inox','Inox striées','Un peu plus de régularité.',300,[.90,.93,1],.024,1],['bronze','Bronze du Panier','Lourdes, dociles.',900,[.95,.62,.30],.017,2],
+ ['cuivre','Cuivre martelé','Chaque coup de marteau compte.',1400,[1.0,.56,.40],.014,5],['carbone','Carbone noir','Précises et intimidantes.',2000,[.20,.22,.27],.011,3],['bleu','Bleu calanque','Elles filent comme l’eau.',3500,[.24,.48,.95],.009,6],
+ ['damas','Damas forgé','Mille plis, zéro excuse.',4500,[.62,.65,.72],.008,7],['or','Dorées de parvenu','On te déteste, mais tu vises juste.',6000,[1.25,.90,.32],.007,4]];
+const maBoule=()=>BOULES.find(x=>x[0]===P().boule)||BOULES[0];
+const images={};for(const[id]of BOULES){images[id]=new Image();images[id].src=`assets/boules/${id}.webp?v=1`}
 const TERRAINS=[{id:'quartier',nom:'Place des platanes',desc:'Gravier, ombre et mauvaise foi.',prix:0,lieu:0,frein:1.25,bosses:.3},{id:'port',nom:'Quai au couchant',desc:'Stabilisé : ça file.',prix:500,lieu:1,frein:.95,bosses:.14},{id:'calanque',nom:'La calanque',desc:'Sable et cailloux : ça freine et ça dévie.',prix:1500,lieu:2,frein:1.9,bosses:.75}];
 const CONCOURS=[{id:'quartier',nom:'Concours du quartier',entree:30,prix:150,qui:['mireille','toussaint'],t:'quartier'},{id:'port',nom:'Trophée du Port',entree:100,prix:600,qui:['toussaint','ange'],t:'port'},{id:'rade',nom:'Mondial de la Rade',entree:300,prix:2000,qui:['mireille','toussaint','ange'],t:'calanque'}];
 const euros=n=>Math.round(n).toLocaleString('fr-FR')+' €',vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
@@ -59,7 +63,6 @@ function menu(p,rang){const a=suivant(p),e=$('accueil');e.classList.add('menu');
  e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil">‹</a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
  <h1>Le Boulodrome</h1><div class="vide"></div><button class="jouer" data-rapide>JOUER</button><small class="contre">contre ${a.nom} · ${a.niveau.toLowerCase()}</small>
  <nav>${Object.keys(NOMS).map(k=>`<button data-onglet="${k}"><u><svg viewBox="0 0 64 64"><defs><radialGradient id="ac" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab4c8"/><stop offset="1" stop-color="#3b4256"/></radialGradient></defs>${ICONES[k]}</svg></u>${NOMS[k]}</button>`).join('')}</nav></div>`}
-const bille=t=>`background:radial-gradient(circle at 35% 28%,#fff,rgb(${t.map(v=>Math.min(255,v*200)|0)}) 34%,rgb(${t.map(v=>v*60|0)}) 92%)`;
 function accueil(){const p=P();document.body.classList.remove('mondial');etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
  const rang=p.points>=60?'Légende du quartier':p.points>=30?'Terreur des platanes':p.points>=12?'Pointeur reconnu':'Touriste';
  if(!onglet)return menu(p,rang);e.classList.remove('menu');
@@ -68,7 +71,7 @@ function accueil(){const p=P();document.body.classList.remove('mondial');etat='m
   <div style="display:flex;flex-direction:column;gap:6px"><button class="pilule" data-jouer="${a.id}" data-mise="0" ${ouvert?'':'disabled'}>Amical</button><button class="pilule or" data-jouer="${a.id}" data-mise="${a.mise}" ${ouvert&&paie?'':'disabled'}>Miser ${a.mise} €</button></div></div>`}).join('');
  if(onglet==='concours')l=CONCOURS.map(c=>c.id==='rade'?carteMondial(p,c):`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
  const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':euros(x.prix)}</button></div>`}).join('');
- if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<div class="bille" style="${bille(x.t)}"></div><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
+ if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<img class="bille" src="assets/boules/${x.id}.webp?v=1" alt=""><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  if(onglet==='terrains')l=magasin(TERRAINS,'terrains','terrain',x=>`<div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au menu">‹</button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
  <h1>Pétanque</h1><p>${rang} · ${p.v} victoire${p.v>1?'s':''}, ${p.d} défaite${p.d>1?'s':''}</p>
@@ -111,7 +114,7 @@ function suite(){const j=M.boules[0];
  M.joueur=k;tableau();M.actif=null;
  if(k===0){etat='viser';commandes(true);const p=B.points(M.boules);aide(!M.boules.some(b=>b.c>=0)?'Prends la boule en bas et monte le doigt':p.camp===1?M.adv.nom+' a le point. À toi.':'À toi de jouer')}
  else{etat='ia';commandes(false);aide(M.adv.nom+' joue…');apres(1.1,()=>{const s=M.boules.map(b=>Object.assign({},b));const c=B.penser(s,1,M.adv,M.terrain);jeter(1,c.mode,c.d,c.a,0)})}}
-function jeter(k,m,d,cap,effet){const b=B.lancer(k,m,d,cap,effet,M.terrain);b.teinte=k?(M.adv.id==='ange'?[.55,.42,.22]:[.55,.24,.16]):BOULES.find(x=>x[0]===P().boule)[4];
+function jeter(k,m,d,cap,effet){const b=B.lancer(k,m,d,cap,effet,M.terrain);b.teinte=k?(M.adv.id==='ange'?[.55,.42,.22]:[.55,.24,.16]):maBoule()[4];b.motif=k?0:maBoule()[6];
  M.avant=B.points(M.boules);M.boules.push(b);M.actif=b;M.reste[k]--;M.coup={k,m,carreau:false};etat='roule';haut=false;aide('');commandes(false);tableau();vibre(15);son(160,.12,.08)}
 function commente(){const c=M.coup;if(!c)return;M.coup=null;const p=B.points(M.boules),b=M.boules[M.boules.length-1],j=M.boules[0];if(j.morte)return;
  const pres=B.dist(b,j)<.3&&!b.morte;
@@ -153,7 +156,7 @@ function geste(){const d=doigt,dy=d.y0-d.y,H=innerHeight;if(dy<16)return null;
 cv.addEventListener('pointerdown',e=>{try{ac||(ac=new(window.AudioContext||window.webkitAudioContext)())}catch(_){}if(etat!=='viser'||doigt||e.clientY<innerHeight*.66)return;cv.setPointerCapture(e.pointerId);doigt={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,trace:[]};haut=false});
 cv.addEventListener('pointermove',e=>{if(!doigt||e.pointerId!==doigt.id)return;doigt.x=e.clientX;doigt.y=e.clientY;doigt.trace.push([e.clientX,e.clientY])});
 cv.addEventListener('pointerup',e=>{if(!doigt||e.pointerId!==doigt.id)return;doigt.x=e.clientX;doigt.y=e.clientY;const c=etat==='viser'&&geste();doigt=null;if(!c)return;
- const err=BOULES.find(x=>x[0]===P().boule)[5];jeter(0,mode,c.d*(1+B.gauss()*err),c.a+B.gauss()*err*.25,c.effet)});
+ const err=maBoule()[5];jeter(0,mode,c.d*(1+B.gauss()*err),c.a+B.gauss()*err*.25,c.effet)});
 cv.addEventListener('pointercancel',()=>doigt=null);
 
 /* ---------- la boucle : la physique, la caméra, l'image ---------- */
@@ -171,7 +174,7 @@ function reperes(t,dt){const W=innerWidth,H=innerHeight;g.clearRect(0,0,W,H);
  if(etat==='viser'){const p=poignee(),dx=doigt?doigt.x-doigt.x0:0,dy=doigt?doigt.y-doigt.y0:0,x=p.x+Math.max(-70,Math.min(70,dx)),y=p.y+Math.max(-70,Math.min(30,dy*.4));
   if(doigt){g.strokeStyle='rgba(255,226,160,.7)';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(x,y);g.stroke()}
   g.strokeStyle=`rgba(255,214,110,${doigt?.9:.5+.35*Math.sin(t*4)})`;g.lineWidth=2.5;g.beginPath();g.arc(p.x,p.y,38,0,7);g.stroke();
-  const b=BOULES.find(x_=>x_[0]===P().boule)[4],d=g.createRadialGradient(x-9,y-10,2,x,y,28);d.addColorStop(0,'#fff');d.addColorStop(.3,`rgb(${b.map(v=>Math.min(255,v*215)|0)})`);d.addColorStop(1,`rgb(${b.map(v=>v*55|0)})`);g.fillStyle=d;g.beginPath();g.arc(x,y,27,0,7);g.fill();
+  const im=images[maBoule()[0]];if(im.complete)g.drawImage(im,x-32,y-32,64,64);
   if(!doigt){g.fillStyle='rgba(255,246,224,.9)';g.beginPath();g.moveTo(p.x,p.y-58);g.lineTo(p.x-9,p.y-46);g.lineTo(p.x+9,p.y-46);g.fill()}}
  if(doigt&&etat==='viser'){const c=geste();if(c){const chute=mode==='tir'?c.d:c.d*.46,sol=(d,l=0)=>vue3d.projeter(Math.sin(c.a)*d+Math.cos(c.a)*l,.02,Math.cos(c.a)*d-Math.sin(c.a)*l);
   const col=mode==='tir'?'#ff6a3a':'#ffd24a';
@@ -184,7 +187,7 @@ function reperes(t,dt){const W=innerWidth,H=innerHeight;g.clearRect(0,0,W,H);
   for(const b of M.boules){if(b.c<0||b.morte)continue;const q=vue3d.projeter(b.x,.08,b.z);if(!q)continue;const tient=b.c===p.camp&&M.boules.filter(o=>o.c===1-b.c&&!o.morte).every(o=>B.dist(o,j)>B.dist(b,j));
    if(tient){g.strokeStyle='#ffd24a';g.lineWidth=1.5;g.beginPath();g.moveTo(...pj);g.lineTo(...q);g.stroke()}
    const t=Math.max(0,Math.round((B.dist(b,j)-B.R-B.RC)*100))+' cm';g.fillStyle=tient?'#ffd24a':'rgba(14,17,46,.82)';g.fillRect(q[0]-24,q[1]-30,48,17);g.fillStyle=tient?'#23170a':'#fff';g.fillText(t,q[0],q[1]-17)}}}
-const VITRINE=[[-1,-.1,6.2,[1,.62,.08]],[0,-.45,5.4,[.62,.66,.74]],[1,.35,6,[.55,.24,.16]],[0,.2,4.3,[.62,.66,.74]]].map(([c,x,z,teinte])=>({c,x,z,y:c<0?.03:.075,teinte,tour:x*9}));
+const VITRINE=[[-1,-.1,6.2,[1,.62,.08]],[0,-.45,5.4,[.62,.66,.74]],[1,.35,6,[.55,.24,.16]],[0,.2,4.3,[.62,.66,.74]]].map(([c,x,z,teinte])=>({c,x,z,y:c<0?.03:.075,teinte,tour:x*9,motif:0}));
 let avant=0,dessin=0;
 const feuxCv=$('feux'),g2=feuxCv.getContext('2d');const gf=()=>{g2.clearRect(0,0,innerWidth,innerHeight);return g2};
 function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant)/1000||0);avant=ms;
