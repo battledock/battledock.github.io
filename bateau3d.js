@@ -49,6 +49,7 @@ function peindreToile(o,emb){const c=document.createElement('canvas');c.width=CA
  if(o.motif==='damier')for(let j=0;j<9;j++)for(let i=0;i<11;i++)if((i+j)%2){q.fillStyle=m;q.fillRect(70+i*27,160+j*29,27,29)}
  /* les coutures */
  for(let i=0;i<10;i++){const x=104+i*27;q.lineWidth=1.3;for(const[dx,col]of[[0,'rgba(110,80,48,.28)'],[2,'rgba(255,255,255,.45)']]){q.strokeStyle=col;q.stroke(new Path2D(`M${x+26+dx} ${150+i*24} C${x+4+dx} 250 ${x-6+dx} 330 ${x-2+dx} 420`))}}
+ q.save();q.beginPath();q.rect(...CADRE);q.clip();Pbr.poser(q,'toile',...CADRE,.55,.7);q.restore();
  if(emb)q.drawImage(emb,0,0,132,108,168-70,306-57,140,114);
  return c}
 
@@ -79,6 +80,8 @@ function dessine(g,B,x,y,t,s){
  const plat=(q,cote)=>P(q.px*.93,cote*q.w*.82,q.h*.8),sol=st.map(q=>plat(q,1)).concat(st.map(q=>plat(q,-1)).reverse());
  for(const cote of[-1,1])for(let i=1;i<N-1;i++){const n=M(0,-cote,0);if(n[1]<=0)continue;poly([E(pt(i,cote,V)),E(pt(i+1,cote,V)),plat(st[i+1],cote),plat(st[i],cote)],c.dedans);if(i%5===0)trait([E(pt(i,cote,V)),plat(st[i],cote)],'rgba(10,30,50,.35)',1)}
  poly(sol,teinte(c.dedans,.06));
+ const plan=(o0,ux,uy,k)=>[ux[0]*k,ux[1]*k,uy[0]*k,uy[1]*k,o0[0],o0[1]];
+ {const o0=P(0,0,f.h*.8),a=P(1,0,f.h*.8),b=P(0,1,f.h*.8);g.save();g.beginPath();sol.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.clip();Pbr.poser(g,'bois',x-200,y-200,400,400,.55,1,plan(o0,[a[0]-o0[0],a[1]-o0[1]],[b[0]-o0[0],b[1]-o0[1]],.3));g.restore()}
  for(const k of[-.62,-.31,0,.31,.62])trait(st.slice(4,-4).map(q=>P(q.px*.93,k*q.w*.82,q.h*.8)),'rgba(12,30,48,.22)',.6);
  {const a=P(-L*.45,-f.B,f.h),b=P(L*.45,f.B,f.h),d=g.createLinearGradient(a[0],a[1],b[0]+.01,b[1]);d.addColorStop(.2,'rgba(255,255,255,0)');d.addColorStop(.48,'rgba(255,250,232,.28)');d.addColorStop(.6,'rgba(255,255,255,0)');poly(sol,d,0)}
  {const q=st[Math.round(.6*N)];trait([P(q.px,q.w*.92,q.h*.9),P(q.px,-q.w*.92,q.h*.9)],'#c29164',4)}
@@ -90,6 +93,9 @@ function dessine(g,B,x,y,t,s){
  /* le tableau arrière */
  if(st[0].w>4){const n=[-fx,-fy,0];if(n[1]*VD[1]>0)for(let k=0;k<V;k++){const q=[pt(0,-1,k),pt(0,1,k),pt(0,1,k+1),pt(0,-1,k+1)];flancs.push([prof(q[0])+prof(q[2]),q.map(E),vernis(bandes[k],-.12,n,s.soir)])}}
  flancs.sort((a,b)=>a[0]-b[0]);for(const q of flancs)poly(q[1],q[2]);
+ for(const cote of[-1,1]){if(M(0,cote,0)[1]<=.05)continue;const o0=P(0,cote*f.B,0),a=P(1,cote*f.B,0),b=P(0,cote*f.B,-1);
+  g.save();g.beginPath();st.forEach((q,i)=>{const p=E(pt(i,cote,V));i?g.lineTo(...p):g.moveTo(...p)});for(let i=N;i>=0;i--)g.lineTo(...E(pt(i,cote,0)));g.closePath();g.clip();
+  Pbr.poser(g,'bois',x-200,y-200,400,400,.3,1,plan(o0,[a[0]-o0[0],a[1]-o0[1]],[b[0]-o0[0],b[1]-o0[1]],.34));g.restore()}
  /* plat-bord, écume de flottaison */
   for(const cote of[-1,1]){const dehors=M(0,cote,0);if(dehors[1]<-.05)continue;
   for(const[k,col,ep]of[[4,'rgba(30,14,10,.16)',.6],[12,'rgba(30,40,60,.14)',.6],[14,'rgba(30,40,60,.14)',.6]])trait(st.map((q,i)=>E(pt(i,cote,k))).slice(1,-1),col,ep);

@@ -30,12 +30,13 @@ function ile(r,pins,graine){const m=Math.ceil(r*1.75),profil=Mer.profil(graine);
  /* la roche suit le même tracé que les hauts-fonds et l'écume calculés par la mer */
  const trace=(e,dx,dy,dent)=>{x.beginPath();for(let i=0;i<=192;i++){const a=i/192*TAU,d=r*e*Mer.lire(profil,a)*(1+(Math.sin(i*12.9898+graine)*43758.5453%1)*dent),px=m+dx+Math.cos(a)*d,py=m+dy+Math.sin(a)*d*.84;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath()};
  x.fillStyle='rgba(3,32,48,.38)';trace(1,9,13,0);x.fill();
- x.lineJoin='round';x.fillStyle='#6f5f52';trace(1.02,0,5,.035);x.fill();x.fillStyle='#a8937b';trace(.985,0,1,.045);x.fill();
+ x.lineJoin='round';x.fillStyle='#6f5f52';trace(1.02,0,5,.035);x.fill();x.fillStyle='#a8937b';trace(.985,0,1,.045);x.fill();x.save();x.clip();Pbr.poser(x,'roche',0,0,m*2,m*2,.55,.8);x.restore();
  let d=x.createLinearGradient(m-r,m-r,m+r,m+r);d.addColorStop(0,'#fbf2de');d.addColorStop(.6,'#d9c7a6');d.addColorStop(1,'#a8947c');x.fillStyle=d;trace(.9,-2,-3,.06);x.fill();x.save();x.clip();
  for(let i=0;i<r*.7;i++){const a=al()*TAU,q=Math.sqrt(al())*r,px=m+Math.cos(a)*q,py=m+Math.sin(a)*q*.84,s=U(2,r*.11+3);
   x.fillStyle='rgba(120,96,76,.24)';blob(x,px+2,py+3,s,7,.8);x.fill();x.fillStyle='rgba(255,250,234,.55)';blob(x,px,py,s*.82,7,.8);x.fill()}
  /* les failles du calcaire */
  x.strokeStyle='rgba(96,76,60,.35)';x.lineWidth=1.2;for(let i=0;i<r*.1;i++){let a=al()*TAU,px=m+Math.cos(a)*r*.8,py=m+Math.sin(a)*r*.66;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){a+=U(-.6,.6);px-=Math.cos(a)*r*.07;py-=Math.sin(a)*r*.06;x.lineTo(px,py)}x.stroke()}
+ Pbr.poser(x,'roche',0,0,m*2,m*2,.3,1.1);Pbr.poser(x,'sable',0,0,m*2,m*2,.4,.7);
  if(pins){x.fillStyle='rgba(96,120,66,.5)';blob(x,m-r*.08,m-r*.06,r*.55,14,.7);x.fill()}
  x.restore();
  for(let i=0;i<pins*2;i++){const a=al()*TAU,q=Math.sqrt(al())*r*.55,px=m-r*.08+Math.cos(a)*q,py=m-r*.06+Math.sin(a)*q*.8,s=U(5,13);x.fillStyle='rgba(30,35,20,.3)';x.beginPath();x.arc(px+5,py+6,s,0,TAU);x.fill();
@@ -219,20 +220,17 @@ function dauphin(x,y,a,saut){g.save();g.translate(x,y);g.rotate(a);const e=1+sau
  g.fillStyle='rgba(2,30,45,.25)';g.beginPath();g.ellipse(saut*16,saut*22,7,20,0,0,TAU);g.fill();g.scale(e,e);g.globalAlpha=.55+saut*.45;
  const d=g.createLinearGradient(-9,0,9,0);d.addColorStop(0,'#3d5a70');d.addColorStop(.5,'#8fb0c2');d.addColorStop(1,'#34506a');g.fillStyle=d;
  g.fill(new Path2D('M0 -27C3 -22 9 -14 8 -2C8 8 4 16 2 20L10 28L0 25L-10 28L-2 20C-4 16 -8 8 -8 -2C-9 -14 -3 -22 0 -27Z'));g.fill(new Path2D('M-7 -6L-17 4L-6 3ZM7 -6L17 4L6 3Z'));g.restore()}
-/* à partir du bateau peint (320 x 320, posé en 160,220) : son reflet, retourné sur sa propre ligne de flottaison, et son ombre adoucie */
-let miroirB=null,ombreB=null;
+/* à partir du bateau peint (320 x 320, posé en 160,220) : son reflet, retourné sur sa propre ligne de flottaison */
+let miroirB=null;
 function sousLeBateau(flot,bx,by,T){
  const xs=flot.map(p=>p[0]),a=Math.min(...xs),z=Math.max(...xs),bas=x=>{x=borne(x,a+1,z-1);let m=0;for(let i=1;i<flot.length;i++){const p=flot[i-1],q=flot[i];if((x-p[0])*(x-q[0])<=0&&p[0]!==q[0])m=Math.max(m,p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]))}return m||220};
- if(!miroirB){miroirB=toile(320,320,()=>{});ombreB=toile(80,80,()=>{})}
+ if(!miroirB)miroirB=toile(320,320,()=>{});
  const m=miroirB.getContext('2d'),k=toileBateau.width/320;m.clearRect(0,0,320,320);
  for(let x=20;x<300;x+=4){const yw=bas(x+2),h=Math.min(130,yw);m.save();m.translate(0,yw);m.scale(1,-.8);m.drawImage(toileBateau,x*k,(yw-h)*k,4*k,h*k,x,-h,4,h);m.restore()}
  /* le reflet ondule avec le clapot et s'efface en s'éloignant */
  for(let y=180;y<318;y+=3){const loin=borne((y-236)/80,0,1),dx=Math.sin(y*.19-T*3.1)*(1+loin*5)+Math.sin(y*.071+T*1.7)*(1+loin*3);
   g.globalAlpha=.6*(1-loin);g.drawImage(miroirB,0,y,320,3,bx+dx,by+y,320,3)}
- g.globalAlpha=1;
- /* l'ombre : la silhouette couchée sur l'eau, à l'opposé du soleil ; peinte en petit, donc floue */
- const o=ombreB.getContext('2d');o.globalCompositeOperation='source-over';o.clearRect(0,0,80,80);o.drawImage(toileBateau,0,0,80,80);o.globalCompositeOperation='source-in';o.fillStyle='#021a2e';o.fillRect(0,0,80,80);
- const y0=236;g.save();g.transform(1,0,-.5,-.3,bx+.5*y0+6,by+y0*1.3+6);g.imageSmoothingQuality='high';g.globalAlpha=.34;g.drawImage(ombreB,0,0,320,320);g.restore()}
+ g.globalAlpha=1;}
 /* la lumière volumétrique : des rais de soleil qui descendent du haut à gauche et respirent lentement */
 let rai=null;
 function rayons(T,soir){
