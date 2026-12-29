@@ -12,19 +12,27 @@ uniform vec2 taille;uniform vec3 oeil,av,dr,ht;uniform float foc,lieu,temps;
 uniform vec4 bo[NB];uniform vec4 te[NB];
 const vec3 SOL_=vec3(-.52,.36,.77);
 float h21(vec2 p){p=mod(p,289.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float bruit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*bruit(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return v/.94;}
+/* bruit de gradient (Perlin), octaves tournées, et cellules (Worley) pour les graviers */
+vec2 grad(vec2 i){float a=h21(i)*6.2832;return vec2(cos(a),sin(a));}
+float bruit(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ float a=dot(grad(i),f),b=dot(grad(i+vec2(1,0)),f-vec2(1,0)),c=dot(grad(i+vec2(0,1)),f-vec2(0,1)),d=dot(grad(i+vec2(1,1)),f-vec2(1,1));
+ return clamp(.5+.8*mix(mix(a,b,u.x),mix(c,d,u.x),u.y),0.,1.);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*bruit(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return v/.97;}
+/* xy : du centre du caillou au point ; z : son numéro ; w : la distance à la fente */
+vec4 cellules(vec2 p){vec2 i=floor(p),f=fract(p),v=vec2(0.);float a=8.,b=8.,n=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(h21(i+g),h21(i+g+23.))*.9,r=f-g-o;float d=dot(r,r);if(d<a){b=a;a=d;v=r;n=h21(i+g+51.);}else if(d<b)b=d;}
+ return vec4(v,n,sqrt(b)-sqrt(a));}
 /* le ciel de Marseille au soir, les collines, la Bonne Mère, les immeubles, les platanes */
 vec3 ciel(vec3 d){
  float y=max(d.y,0.),az=atan(d.x,d.z);vec3 S=normalize(SOL_);
  vec3 c=mix(vec3(1.5,.82,.42),vec3(.62,.40,.55),smoothstep(0.,.16,y));c=mix(c,vec3(.10,.17,.42),smoothstep(.1,.6,y));
  if(lieu>1.5)c=mix(vec3(1.2,1.05,.8),vec3(.12,.42,.82),smoothstep(0.,.45,y));
  float s=max(dot(d,S),0.);c+=vec3(3.,1.9,.8)*pow(s,900.)*3.+vec3(1.2,.62,.25)*pow(s,14.)*.55;
- float nu=smoothstep(.52,.8,fbm(vec2(az*2.4+temps*.004,y*17.)))*smoothstep(.03,.12,y)*smoothstep(.55,.2,y);c=mix(c,vec3(1.35,.62,.45),nu*.6);
+ vec2 nw=vec2(az*2.4+temps*.004,y*13.);float nu=smoothstep(.46,.82,fbm(nw+1.8*vec2(fbm(nw*1.7),fbm(nw*1.7+9.))))*smoothstep(.03,.12,y)*smoothstep(.55,.2,y);c=mix(c,vec3(1.35,.62,.45),nu*.6);
  /* collines */
  float cr=.055+.05*fbm(vec2(az*2.2,3.))+.085*exp(-pow((az-.17)*5.,2.));
  if(lieu>1.5)cr=.07+.2*fbm(vec2(az*3.,9.))*smoothstep(.05,.55,abs(az));
- if(d.y<cr){vec3 h=vec3(.20,.13,.26);if(lieu>1.5)h=vec3(.72,.62,.52)*(.6+.6*fbm(vec2(az*30.,d.y*60.)))-vec3(.3,.12,.2)*smoothstep(.55,.7,fbm(vec2(az*50.,d.y*70.)));c=mix(h,c,lieu>1.5?.08:.25);}
+ if(d.y<cr){vec3 h=vec3(.20,.13,.26)*(.75+.5*fbm(vec2(az*24.,d.y*80.)));if(lieu>1.5)h=vec3(.72,.62,.52)*(.45+.85*fbm(vec2(az*14.+fbm(vec2(az*30.,d.y*40.))*3.,d.y*95.)))-vec3(.3,.12,.2)*smoothstep(.55,.7,fbm(vec2(az*50.,d.y*70.)));c=mix(h,c,lieu>1.5?.08:.25);}
  if(lieu<1.5){
   /* la basilique sur sa colline */
   float bx=az-.17,base=.14;
@@ -36,23 +44,35 @@ vec3 ciel(vec3 d){
   if(lieu>.5){/* mâts au port */ float m=fract(az*11.);if(abs(m-.5)<.012&&d.y<.09+.07*h21(vec2(floor(az*11.),4.)))c=vec3(.14,.09,.14);}
  }
  /* les platanes sur les côtés */
- if(lieu<.5){float f=fbm(vec2(az*9.,d.y*14.))+fbm(vec2(az*40.,d.y*55.))*.35;
+ if(lieu<.5){vec2 fw=vec2(az*9.,d.y*14.)+vec2(sin(temps*.7+d.y*30.),0.)*.03;float f=fbm(fw+fbm(fw*2.))+(1.-cellules(fw*7.).w)*.0+(fbm(vec2(az*55.,d.y*75.))-.5)*.55+.18;
   float masse=smoothstep(.07,.26,abs(az-.02))*smoothstep(.04,.1,d.y)+smoothstep(.14,.3,d.y)*.7;
-  if(f*masse>.45){c=mix(vec3(.035,.06,.035),vec3(.30,.24,.05),smoothstep(.62,.9,fbm(vec2(az*55.,d.y*70.)))*(.4+s));}
+  if(f*masse>.45){vec4 fe=cellules(vec2(az*48.,d.y*62.));c=mix(vec3(.022,.045,.03),vec3(.16,.17,.04),fe.z);c=mix(c,vec3(.55,.38,.07),smoothstep(.5,.75,fbm(fw*1.8))*step(.55,fe.z)*(.45+s));c*=.7+.6*smoothstep(0.,.3,fe.w);}
   float t=abs(abs(az-.02)-.24);if(t<.013+.005*bruit(vec2(d.y*40.,az))&&d.y<.16)c=mix(vec3(.16,.12,.10),vec3(.46,.38,.28),step(.55,fbm(vec2(az*130.,d.y*45.))));}
  return c;}
 /* le sol : gravier, sable fin ou stabilisé */
 vec3 matiere(vec2 p,float loin,out vec3 n){
- float det=1.-smoothstep(1.5,8.,loin);vec2 q=mat2(.8,-.6,.6,.8)*p;
- float g=bruit(q*27.),gx=bruit(q*27.+vec2(.4,0.))-g,gz=bruit(q*27.+vec2(0.,.4))-g;
- float gros=fbm(p*1.3);
- n=normalize(vec3(-gx*1.1*det,1.,-gz*1.1*det));
- vec3 a=mix(vec3(.46,.31,.20),vec3(.68,.52,.33),gros);
- if(lieu>.5)a=mix(vec3(.34,.29,.27),vec3(.52,.45,.39),gros);
- if(lieu>1.5)a=mix(vec3(.70,.54,.34),vec3(.95,.80,.55),gros);
- float grain=bruit(mat2(.6,.8,-.8,.6)*p*70.);a*=1.+(grain-.5)*.5*det;
- float caillou=smoothstep(.72,.82,bruit(q*17.))*det;a=mix(a,a*(bruit(q*5.+3.)>.5?1.5:.65),caillou*(lieu>1.5?.35:.8));
- a*=.82+.36*fbm(p*5.);
+ float det=1.-smoothstep(1.5,7.5,loin),mer=lieu>1.5?1.:0.;
+ /* le relief du terrain, déformé par le bruit lui-même */
+ vec2 w=vec2(fbm(p*.9),fbm(p*.9+19.));
+ float gros=fbm(p*1.1+w*2.2);
+ float h=fbm(p*5.+w*3.),hx=fbm(p*5.+w*3.+vec2(.12,0.))-h,hz=fbm(p*5.+w*3.+vec2(0.,.12))-h;
+ n=vec3(-hx*1.6,1.,-hz*1.6);
+ vec3 a=mix(vec3(.40,.26,.16),vec3(.72,.55,.34),smoothstep(.25,.75,gros));
+ if(lieu>.5)a=mix(vec3(.28,.24,.23),vec3(.56,.48,.41),smoothstep(.25,.75,gros));
+ if(mer>.5)a=mix(vec3(.66,.49,.30),vec3(.98,.83,.56),smoothstep(.25,.75,gros));
+ if(det>0.){
+  /* les graviers, un par cellule, bombés */
+  vec4 c=cellules((p+(vec2(bruit(p*21.),bruit(p*21.+5.))-.5)*.05)*mix(21.,13.,mer));
+  float pierre=step(mix(.35,.8,mer),c.z)*smoothstep(.02,.16,c.w)*det;
+  vec3 teinte=a*(.84+.42*fract(c.z*7.3));teinte=mix(teinte,vec3(.62,.58,.54),step(.85,fract(c.z*13.1))*.35);
+  a=mix(a*(1.-.12*det*(1.-mer)),teinte,pierre);
+  n.xz+=c.xy*pierre*.9;
+  float g=bruit(p*85.),gx=bruit(p*85.+vec2(.3,0.))-g,gz=bruit(p*85.+vec2(0.,.3))-g;
+  n.xz-=vec2(gx,gz)*.6*det;a*=1.+(g-.5)*.3*det;}
+ /* les rides du sable */
+ if(mer>.5){float r=(p.y+w.x*.9+fbm(p*2.3)*.35)*24.;n.z+=cos(r)*.28*smoothstep(.35,.7,w.y)*(1.-smoothstep(3.,11.,loin));}
+ n=normalize(n);
+ a*=.84+.32*fbm(p*3.+w*4.);
  return a;}
 /* l'ombre du feuillage */
 float feuilles(vec2 p){if(lieu>.5)return 1.;float f=fbm(p*1.7+vec2(sin(temps*.4)*.05,0.));return 1.-smoothstep(.47,.6,f)*smoothstep(.2,1.6,abs(p.x-.4))*.62;}
@@ -120,7 +140,7 @@ return function(cv){
   if(dernier&&now-dernier>34&&now-dernier<300)lent++;else lent=Math.max(0,lent-1);dernier=now;if(lent>40&&echelle>.6){echelle-=.15;lent=0}
   const d=Math.min(1.5,devicePixelRatio||1)*echelle,w=Math.round(W*d),h=Math.round(H*d);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);
-  bo.fill(0);boules.slice(0,13).forEach((b,i)=>{bo.set([b.x,b.y+(b.c<0?.008:.017),b.z,b.c<0?Boules.RC*1.2:Boules.R*1.22],i*4);te.set([...b.teinte,b.tour||0],i*4)});
+  bo.fill(0);boules.slice(0,13).forEach((b,i)=>{bo.set([b.x,b.y+(b.c<0?.021:.017),b.z,b.c<0?Boules.RC*1.5:Boules.R*1.22],i*4);te.set([...b.teinte,b.tour||0],i*4)});
   gl.uniform2f(U.taille,w,h);gl.uniform3fv(U.oeil,cam.o);gl.uniform3fv(U.av,cam.av);gl.uniform3fv(U.dr,cam.dr);gl.uniform3fv(U.ht,cam.ht);
   gl.uniform1f(U.foc,FOC);gl.uniform1f(U.lieu,lieu);gl.uniform1f(U.temps,t);gl.uniform4fv(U.bo,bo);gl.uniform4fv(U.te,te);gl.drawArrays(gl.TRIANGLES,0,3)}
  return{regarder,projeter,dessiner,perdu:()=>gl.isContextLost()}}})();
