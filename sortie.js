@@ -270,7 +270,7 @@ function mer(T){
   if(!toileBateau){toileBateau=document.createElement('canvas');toileBateau.n=0}
   {const k=Math.min(K,3),w=320,h=320;
    if(toileBateau.k!==k){toileBateau.k=k;toileBateau.width=w*k;toileBateau.height=h*k;toileBateau.n=0}
-   if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.02+G.roulis,v:borne(b.v/125,0,1),vire:b.vire||0,marque:marqueIm,soir:borne((G.t/G.duree-.4)*2.2,0,1),marin,houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
+   if(!(toileBateau.n++&1)||!lent){const q=toileBateau.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w*k,h*k);q.setTransform(k,0,0,k,0,0);toileBateau.r=Bateau3D.dessine(q,volume,160,220,T,{a:b.a,g:(b.gite||0)*.7+Math.sin(T*1.6)*.02+G.roulis,v:borne(b.v/125,0,1),vire:b.vire||0,marque:marqueIm,soir:borne((G.t/G.duree-.4)*2.2,0,1),houle:Math.sin(T*2.3)*1.8+Math.sin(T*3.7+1)})}
    g.drawImage(toileBateau,b.x-160,b.y+8-220-G.flot,w,h)}
   const r={cime:[toileBateau.r.cime[0]+b.x-160,toileBateau.r.cime[1]+b.y+8-220-G.flot]};
   const pose=borne((b.calme-2)/1.6,0,1),part=b.calme>0?0:1;G.mouette=mix(G.mouette||0,pose,1-Math.exp(-G.dt*(part?3:6)));
@@ -488,6 +488,5 @@ const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
  monBateau=jeu&&jeu.bateau&&jeu.bateau.c||lire('bd_hub_bateau');
  preparerBateau();requestAnimationFrame(boucle);
  try{await Pecheur.pret();marin={k:.25,im:Pecheur.etapes({type:'creer',choix:Pecheur.normal(monAvatar||{}),s:Math.max(.2,K*.62*.25),lum:'jour',seul:true,vite:true})[0].faire()};
- animerMarin();
   mains=[0,1].map(i=>{const{m,b}=Pecheur.MAIN[i];return[m[0]+Math.sin(b)*13,m[1]+Math.cos(b)*13]});preparerBateau()}catch(e){console.error(e)}
 })();
