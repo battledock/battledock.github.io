@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0f1a3d">
+<link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><title>Chez le Coiffeur · Battle Dock</title>
+<style>
+@font-face{font-family:EBG;font-weight:500 600;src:url(assets/fonts/eb-garamond-latin-600-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:EBG;font-style:italic;src:url(assets/fonts/eb-garamond-latin-400-italic.woff2) format('woff2');font-display:swap}
+@font-face{font-family:PF;font-weight:900;src:url(assets/fonts/playfair-display-latin-900-normal.woff2) format('woff2');font-display:swap}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#080d24;color:#fff6e8;font-family:EBG,serif;touch-action:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+canvas.plein{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button:active{filter:brightness(1.25)}
+.ui{position:fixed;left:50%;transform:translateX(-50%);width:min(100%,520px);z-index:2}
+#haut{top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;align-items:center;padding:0 14px;pointer-events:none}#haut>*{pointer-events:auto}
+.rond{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #e9c680;background:rgba(10,16,44,.78);display:flex;align-items:center;justify-content:center;font-size:26px;text-decoration:none;color:inherit}
+.pil{border:1px solid #e9c680;border-radius:30px;padding:8px 16px;background:rgba(10,16,44,.78);font-size:18px;white-space:nowrap}
+#client{margin-right:auto;margin-left:10px;line-height:19px;text-shadow:0 1px 6px #000;min-width:0}#client b{font-size:19px}#client small{display:block;font:italic 13px/15px EBG;color:#ffd9a0;max-width:44vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+h1{top:calc(env(safe-area-inset-top) + 66px);text-align:center;font:900 min(9.4vw,38px)/1.2 PF;text-shadow:0 3px 14px #000c;pointer-events:none}
+.carte{border:2px solid #f1d292;border-radius:22px;background:linear-gradient(rgba(29,42,92,.95),rgba(12,19,52,.97));box-shadow:0 0 0 4px rgba(14,17,46,.7),0 14px 30px rgba(0,0,0,.5);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 24px),496px)}
+.or{display:flex;width:100%;align-items:center;justify-content:center;gap:12px;font:600 21px/1 EBG;letter-spacing:.3em;padding:12px 0}
+.or::before,.or::after{content:"";width:30px;height:1px;background:linear-gradient(90deg,transparent,#e9c680)}.or::after{transform:scaleX(-1)}
+.photo{background:#f6ecd8;padding:5px 5px 2px;border-radius:4px;box-shadow:0 8px 20px #0009;color:#3a2a20;font:italic 13px/18px EBG;text-align:center}
+.photo canvas{display:block;width:100%;border-radius:2px}
+#accueil{padding:14px 16px 6px}#accueil .dessus{display:flex;gap:12px;align-items:flex-start}#accueil .dessus>div:first-child{flex:1;min-width:0}
+#accueil .photo{width:min(30vw,116px);flex:none;transform:rotate(4deg)}#accueil b{font-size:21px}#accueil i{font-size:15px;color:#ffd9a0}
+#dit{font:italic clamp(16px,4.6vw,19px)/1.3 EBG;margin-top:6px}#tarif{margin-top:4px;color:#ffd166;font-size:17px}
+#accueil .boutons{display:flex;flex-direction:column;align-items:center}#autre{font:italic 14px EBG;color:#ffd9a0;padding:2px 12px 6px}
+#modele-boite{position:fixed;top:calc(env(safe-area-inset-top) + 66px);right:max(12px,calc(50% - 248px));width:clamp(72px,22vw,100px);z-index:2;transform:rotate(3deg);pointer-events:none}
+#satis{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:max(12px,calc(50% - 248px));width:min(42vw,190px);z-index:2;font-size:15px;text-shadow:0 1px 5px #000;pointer-events:none}
+#satis .tube{height:10px;margin:4px 0;border-radius:6px;border:1px solid #e9c680;background:rgba(10,16,44,.7);overflow:hidden}#jauge{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8724a,#ffd166,#8fd68a);background-size:min(42vw,190px) 100%;transition:width .3s}
+#bas{bottom:calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#bas button,#options{pointer-events:auto}
+#aide{font:italic 14px EBG;color:#ffe9c4;text-shadow:0 1px 5px #000,0 0 8px #000;text-align:center;padding:0 10px}
+#options{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid #e9c680;border-radius:30px;background:rgba(10,16,44,.82);font-size:15px}
+#options button{width:34px;height:34px;border-radius:50%;border:1px solid #ffffff44}#options button.on{border:2px solid #ffd98a;box-shadow:0 0 10px #ffd98a}#options button.mot{width:auto;border-radius:20px;padding:0 10px}
+#outils{display:flex;justify-content:center;width:100%;padding:0 4px}
+#outils button{flex:1;min-width:0;max-width:62px;font-size:clamp(9px,2.7vw,13px);text-shadow:0 1px 4px #000,0 0 6px #000}
+#outils i{display:flex;margin:0 auto 3px;width:min(10.6vw,48px);height:min(10.6vw,48px);border-radius:50%;border:1.5px solid #e9c680;background:radial-gradient(circle at 35% 30%,#4a63b4,#141f4c);align-items:center;justify-content:center;box-shadow:0 4px 10px #0008}
+#outils svg{width:62%;height:62%;fill:none;stroke:#f2f5ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#outils .on i{background:radial-gradient(circle at 35% 30%,#ffe3a0,#c8913c);box-shadow:0 0 0 3px #ffd98a66,0 0 18px #ffd98a}#outils .on svg{stroke:#3a2410}
+#fini{padding:8px 0 6px;text-shadow:0 1px 6px #000}
+#note{padding:10px 18px 6px;text-align:center}
+#etoiles{font-size:min(12vw,46px);line-height:1.1;color:#ffd166;letter-spacing:4px;text-shadow:0 0 18px #ffb84088}#etoiles s{text-decoration:none;color:#ffffff26;text-shadow:none}
+#verdict{font:900 26px PF}#avis{font:italic 16px EBG;color:#ffd9a0}
+#detail{margin:8px 6px 4px;font-size:16px}#detail div{display:flex;align-items:center;gap:8px;line-height:23px}#detail span{width:36%;text-align:left}#detail b{flex:1;height:7px;border-radius:5px;background:#ffffff1c;overflow:hidden}#detail u{display:block;height:100%;background:linear-gradient(90deg,#c8913c,#ffd166)}#detail em{width:48px;text-align:right;font-style:normal}
+#paie{font-size:15px;margin-top:4px}
+.comparer{position:fixed;top:calc(env(safe-area-inset-top) + 68px);width:clamp(68px,21vw,100px);z-index:2;pointer-events:none}
+#c-avant{left:max(10px,calc(50% - 250px));transform:rotate(-5deg)}#c-apres{right:max(10px,calc(50% - 250px));transform:rotate(5deg)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:170px;background:linear-gradient(rgba(8,13,36,.75),transparent);pointer-events:none;z-index:1}
+body:not(.accueil) .e-accueil,body:not(.coupe) .e-coupe,body:not(.note) .e-note{display:none!important}
+#charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:italic 20px EBG;background:#080d24;z-index:5;padding:20px;text-align:center}body.pret #charge{display:none}
+@media (max-width:360px){#options{gap:4px;padding:4px 8px}#options button{width:29px;height:29px}.or{letter-spacing:.18em;white-space:nowrap}}
+@media (max-height:640px){h1{display:none}#aide{display:none}#dit{font-size:15px}#detail div{line-height:20px}#verdict{font-size:22px}#etoiles{font-size:34px}}
+</style></head><body class="accueil">
+<canvas class="plein" id="scene"></canvas><canvas class="plein" id="dessus"></canvas>
+<div class="ui" id="haut"><a class="rond" id="retour" href="hub.html" aria-label="Retour">‹</a><div id="client" class="e-coupe"><b id="qui"></b><small id="avec"></small></div><div class="pil" id="sous">0 €</div></div>
+<h1 class="ui e-accueil">Chez le Coiffeur</h1>
+<div class="ui carte e-accueil" id="accueil"><div class="dessus"><div><b id="nom"></b> <i id="metier"></i><div id="dit"></div><div id="tarif"></div></div><div class="photo"><canvas id="voulu"></canvas>La coupe voulue</div></div>
+<div class="boutons"><button class="or" id="coiffer">COIFFER</button><button id="autre">Faire passer le suivant</button></div></div>
+<div id="satis" class="e-coupe">Satisfaction · <b id="pct">0 %</b><div class="tube"><i id="jauge"></i></div><i id="humeur" style="color:#ffd9a0"></i></div>
+<div id="modele-boite" class="photo e-coupe"><canvas id="modele"></canvas>Modèle</div>
+<div class="ui e-coupe" id="bas"><div id="aide"></div><div id="options" hidden></div><div id="outils"></div><button class="or" id="fini">J’AI FINI</button></div>
+<div class="photo comparer e-note" id="c-avant"><canvas id="avant"></canvas>Modèle</div><div class="photo comparer e-note" id="c-apres"><canvas id="apres"></canvas>Ta coupe</div>
+<div class="ui carte e-note" id="note"><div id="etoiles"></div><div id="verdict"></div><div id="avis"></div><div id="detail"></div><div id="paie"></div><button class="or" id="suivant">CLIENT SUIVANT</button></div>
+<div id="charge">Le salon ouvre…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="coiffeur-cheveux.js?v=1"></script>
+<script src="coiffeur-jeu.js?v=1"></script>
+</body></html>
