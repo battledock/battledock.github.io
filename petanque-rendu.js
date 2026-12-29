@@ -8,7 +8,7 @@ precision highp float;
 precision mediump float;
 #endif
 #define NB 13
-uniform vec2 taille;uniform vec3 oeil,av,dr,ht;uniform float foc,lieu,temps,px;
+uniform vec2 taille;uniform vec3 oeil,av,dr,ht;uniform float foc,lieu,temps,px,nuit;
 uniform vec4 bo[NB];uniform vec4 te[NB];
 uniform sampler2D pano,sol;
 const vec3 SOL_=vec3(-.52,.36,.77);
@@ -23,6 +23,8 @@ vec3 ciel(vec3 d,float flou){
  vec3 c=texture2D(pano,vec2(u,v),flou).rgb;c=pow(c,vec3(2.2));
  float l=dot(c,vec3(.3,.6,.1));c*=1.+2.2*smoothstep(.45,.95,l);
  float s=max(dot(d,normalize(SOL_)),0.);c+=vec3(3.,1.9,.8)*pow(s,700.)*4.+vec3(.9,.45,.18)*pow(s,18.)*.35;
+ c=mix(c,c*vec3(.07,.09,.22)+c*smoothstep(1.1,2.2,l)*.5,nuit);
+ if(nuit>.5&&d.y>.12){vec2 q=vec2(atan(d.x,d.z),d.y)*90.;float a=h21(floor(q));if(a>.965)c+=vec3(.8,.85,1.)*smoothstep(.35,.05,length(fract(q)-.5))*(.6+.4*sin(temps*3.+a*90.));}
  return c;}
 float feuilles(vec2 p){if(lieu>.5)return 1.;float f=fbm(p*1.7+vec2(sin(temps*.4)*.05,0.));return 1.-smoothstep(.47,.6,f)*smoothstep(.2,1.6,abs(p.x-.4))*.66;}
 float ombreBoules(vec3 p,vec3 S){float o=1.;for(int i=0;i<NB;i++){float r=bo[i].w;if(r<=0.)continue;vec3 v=bo[i].xyz-p;float t=dot(v,S);if(t>0.){float d=length(v-S*t);o*=1.-(1.-smoothstep(r*.7,r*1.35+t*.07,d))*.88;}o*=1.-.6*smoothstep(r*2.,0.,length(v.xz))*smoothstep(r*3.,0.,v.y);}return o;}
@@ -51,6 +53,8 @@ vec3 solCouleur(vec3 ro,vec3 rd,float t){
  vec3 c=a*(amb*ao*(.6+.4*n.y)+vec3(3.1,2.1,1.15)*max(dot(n,S),0.)*o*ombre);
  c+=vec3(1.,.7,.4)*pow(max(dot(reflect(rd,n),S),0.),14.)*.12*o*ombre;
  if(abs(p.x)>2.12||p.z>13.6||p.z<-6.){c*=vec3(.6,.55,.6);if(lieu>.5&&lieu<1.5&&p.x>3.4){vec3 r=reflect(rd,normalize(vec3(sin(p.x*3.+temps)*.05,1.,sin(p.z*4.-temps)*.05)));c=ciel(r,0.)*vec3(.35,.5,.65);}}
+ /* la nocturne : les projecteurs sur le terrain */
+ c=mix(c,c*vec3(.55,.66,1.)*(.35+.85*exp(-dot((p.xz-vec2(0.,6.5))*vec2(.42,.17),(p.xz-vec2(0.,6.5))*vec2(.42,.17)))),nuit);
  float rc=abs(length(p.xz)-.3);c=mix(c,vec3(1.6,1.35,1.),smoothstep(.016,.007,rc)*.85);
  vec3 brume=lieu>1.5?vec3(.85,.74,.52):(lieu>.5?vec3(.42,.24,.30):vec3(.66,.36,.25));return mix(c,brume,smoothstep(14.,60.,t)*.75);}
 float boite(vec3 ro,vec3 rd,vec3 a,vec3 b,out vec3 n){vec3 m=1./rd,t1=(a-ro)*m,t2=(b-ro)*m,lo=min(t1,t2),hi=max(t1,t2);float tn=max(max(lo.x,lo.y),lo.z),tf=min(min(hi.x,hi.y),hi.z);if(tn>tf||tn<0.)return 1e5;n=-sign(rd)*step(lo.yzx,lo.xyz)*step(lo.zxy,lo.xyz);return tn;}
@@ -115,9 +119,9 @@ void main(){
  for(int i=0;i<NB;i++){vec4 s=bo[i];if(s.w<=0.)continue;vec3 v=s.xyz-ro;float b=dot(v,rd);if(b<0.||b>td+s.w)continue;
   float d=length(v-rd*b),a=clamp((s.w-d)/(b*px)+.5,0.,1.);
   if(a>0.){float t=b-sqrt(max(s.w*s.w-d*d,0.));vec3 p=s.xyz+normalize(ro+rd*t-s.xyz)*s.w;c=mix(c,boule(p,rd,s,te[i],i),a);td=mix(td,t,step(.5,a));}}
- c+=rais(ro,rd,td);
+ c+=rais(ro,rd,td)*(1.-nuit);
  /* éblouissement du soleil dans l'objectif */
- c+=vec3(1.,.6,.3)*pow(max(dot(rd,normalize(SOL_)),0.),6.)*.09;
+ c+=vec3(1.,.6,.3)*pow(max(dot(rd,normalize(SOL_)),0.),6.)*.09*(1.-nuit);
  c*=lieu>1.5?.62:.88;
  c=filmique(c);
  float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.1);c*=mix(vec3(.94,.96,1.08),vec3(1.05,1.,.95),smoothstep(.2,.8,l));
@@ -130,7 +134,7 @@ return function(cv){
  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(pr));return null}gl.useProgram(pr);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const U={};for(const n of['taille','oeil','av','dr','ht','foc','lieu','temps','px','bo','te','pano','sol'])U[n]=gl.getUniformLocation(pr,n);
+ const U={};for(const n of['taille','oeil','av','dr','ht','foc','lieu','temps','px','nuit','bo','te','pano','sol'])U[n]=gl.getUniformLocation(pr,n);
  gl.uniform1i(U.pano,0);gl.uniform1i(U.sol,1);
  const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),aniso=gl.getExtension('EXT_texture_filter_anisotropic');
  const texture=(unite,repete,remplir)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unite);gl.bindTexture(gl.TEXTURE_2D,t);remplir();gl.generateMipmap(gl.TEXTURE_2D);
@@ -148,7 +152,8 @@ return function(cv){
  let cam={o:[0,1.5,-2],av:[0,-.2,1],dr:[1,0,0],ht:[0,1,0]};
  function regarder(o,c){const av=norme(c.map((v,i)=>v-o[i])),dr=norme(croix([0,1,0],av)),ht=croix(av,dr);cam={o,av,dr,ht}}
  function projeter(x,y,z){const d=[x-cam.o[0],y-cam.o[1],z-cam.o[2]],s=v=>d[0]*v[0]+d[1]*v[1]+d[2]*v[2],p=s(cam.av);if(p<.1)return null;return[W/2+s(cam.dr)/p*FOC*H,H/2-s(cam.ht)/p*FOC*H]}
- function dessiner(boules,lieu,t){
+ function dessiner(boules,lieu,t,nuit){
+  gl.uniform1f(U.nuit,nuit||0);
   if(lieu!==charge)charger(lieu);
   W=cv.clientWidth;H=cv.clientHeight;const now=performance.now();
   /* un téléphone qui peine : on calcule moins de pixels */
