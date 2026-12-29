@@ -69,7 +69,7 @@ function dessine(g,B,x,y,t,s){
  const trait=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
  const eclaire=(a,b,d)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;return n.map(k=>k/l)};
  /* les stations de la coque */
- const N=64,st=[];for(let i=0;i<=N;i++){const u=i/N,w=f.larg(u)*f.B,h=f.h+f.tont(u),px=(u-.5)*L;st.push({px,w,h,u})}
+ const N=44,st=[];for(let i=0;i<=N;i++){const u=i/N,w=f.larg(u)*f.B,h=f.h+f.tont(u),px=(u-.5)*L;st.push({px,w,h,u})}
  const pt=(i,cote,k)=>{const q=st[i],[hz,wl]=FIN[k],rec=(q.u-.5)*-L*.24*Math.pow(1-hz,1.8);return M(q.px+rec,cote*q.w*wl,q.h*hz)};
  const TON={carene:c.carene,blanc:'#f4ecd8',coque:c.coque,liston:c.liston,bande:c.bande||c.coque,bois:'#b98658'},bandes=PFIN.map(k=>TON[k]),V=FIN.length-1;
  /* ombre et reflet */
@@ -80,7 +80,7 @@ function dessine(g,B,x,y,t,s){
  const contour=[...bord(1),...bord(-1).reverse()];
  poly(contour,teinte(c.dedans,-.28));
  const plat=(q,cote)=>P(q.px*.93,cote*q.w*.82,q.h*.8),sol=st.map(q=>plat(q,1)).concat(st.map(q=>plat(q,-1)).reverse());
- for(const cote of[-1,1])for(let i=1;i<N-1;i++){const n=M(0,-cote,0);if(n[1]<=0)continue;poly([E(pt(i,cote,V)),E(pt(i+1,cote,V)),plat(st[i+1],cote),plat(st[i],cote)],c.dedans);if(i%7===0)trait([E(pt(i,cote,V)),plat(st[i],cote)],'rgba(10,30,50,.35)',1)}
+ for(const cote of[-1,1])for(let i=1;i<N-1;i++){const n=M(0,-cote,0);if(n[1]<=0)continue;poly([E(pt(i,cote,V)),E(pt(i+1,cote,V)),plat(st[i+1],cote),plat(st[i],cote)],c.dedans);if(i%5===0)trait([E(pt(i,cote,V)),plat(st[i],cote)],'rgba(10,30,50,.35)',1)}
  poly(sol,teinte(c.dedans,.06));
  for(const k of[-.62,-.31,0,.31,.62])trait(st.slice(4,-4).map(q=>P(q.px*.93,k*q.w*.82,q.h*.8)),'rgba(12,30,48,.22)',.6);
  {const a=P(-L*.45,-f.B,f.h),b=P(L*.45,f.B,f.h),d=g.createLinearGradient(a[0],a[1],b[0]+.01,b[1]);d.addColorStop(.2,'rgba(255,255,255,0)');d.addColorStop(.48,'rgba(255,250,232,.28)');d.addColorStop(.6,'rgba(255,255,255,0)');poly(sol,d,0)}
@@ -234,7 +234,7 @@ function dessine(g,B,x,y,t,s){
  else{const h=f.h;cime=[-L*.16,0,h+52];
   boite(-L*.32,L*.14,f.B*.68,h-3,h+16,'#f8fafc','#e4ecf2',4);boite(-L*.26,-L*.02,f.B*.48,h+16,h+29,'#ffffff','#dfe8f0',2);
   mat(-L*.16,h+29,h+52,3,'#f4f8fa');fanion(-L*.16,h+54);marinEn(L*.27,0);lanterne(-L*.45,0);
-  for(const cote of[-1,1])met(L*.3,cote*f.B*.7,h+8,()=>{const l=[];for(let i=25;i<=N;i+=2){const q=st[i];l.push(P(q.px,cote*q.w*.94,q.h+9));trait([P(q.px,cote*q.w*.94,q.h),l[l.length-1]],'#c8d4e0',1)}trait(l,'#f4f8fa',1.6)})}
+  for(const cote of[-1,1])met(L*.3,cote*f.B*.7,h+8,()=>{const l=[];for(let i=17;i<=N;i+=2){const q=st[i];l.push(P(q.px,cote*q.w*.94,q.h+9));trait([P(q.px,cote*q.w*.94,q.h),l[l.length-1]],'#c8d4e0',1)}trait(l,'#f4f8fa',1.6)})}
  obj.sort((a,b)=>a[0]-b[0]);for(const q of obj)q[1]();
  g.restore();const p=P(...cime);return{cime:[x+(p[0]-x)*1.1,y+(p[1]-y)*1.1]}}
 window.Bateau3D={creer,dessine};
