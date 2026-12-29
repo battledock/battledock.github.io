@@ -6,9 +6,9 @@ const bosse=(x,z)=>Math.sin(x*7.3+z*3.1)*Math.sin(z*5.7-x*2.3);
 const rayon=b=>b.c<0?RC:R;
 /* un lancer : mode 'pointe' (tombe à mi-chemin et roule) ou 'tir' (arrive droit sur la cible) */
 function lancer(c,mode,d,cap,effet,T){
- const h=.75,vol=mode==='tir'?.55+d*.035:.6+d*.05,tombe=mode==='tir'?d:d*.46,v=tombe/vol,bas=mode==='tir'?R:0;
+ const h=.75,vol=mode==='tir'?.72+d*.05:.6+d*.05,tombe=mode==='tir'?d:d*.46,v=tombe/vol,bas=mode==='tir'?R:0;
  return{c,x:0,y:h,z:0,vx:Math.sin(cap)*v,vz:Math.cos(cap)*v,vy:(bas-h+G*vol*vol/2)/vol,cap,
-  apres:mode==='tir'?1.7:Math.sqrt(2*T.frein*Math.max(.02,d-tombe)),effet:effet||0,air:true,mode,tour:0,morte:false}}
+  apres:mode==='tir'?.9:Math.sqrt(2*T.frein*Math.max(.02,d-tombe)),effet:effet||0,air:true,mode,tour:0,morte:false}}
 /* un pas de simulation ; rend les chocs {v} */
 function pas(boules,T){const chocs=[];
  for(const b of boules){if(b.morte)continue;const r=rayon(b);
@@ -25,9 +25,10 @@ function pas(boules,T){const chocs=[];
  for(let i=0;i<boules.length;i++)for(let j=i+1;j<boules.length;j++){const a=boules[i],b=boules[j];if(a.morte||b.morte)continue;
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,m=rayon(a)+rayon(b),d2=dx*dx+dy*dy+dz*dz;if(d2>=m*m||d2<1e-9)continue;
   const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d,ma=a.c<0?.12:1,mb=b.c<0?.12:1,rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny+(b.vz-a.vz)*nz;
-  const r=m-d;a.x-=nx*r*mb/(ma+mb);a.z-=nz*r*mb/(ma+mb);b.x+=nx*r*ma/(ma+mb);b.z+=nz*r*ma/(ma+mb);
+  const frappe=a.mode==='tir'&&a.air||b.mode==='tir'&&b.air;const r=m-d;a.x-=nx*r*mb/(ma+mb);a.z-=nz*r*mb/(ma+mb);b.x+=nx*r*ma/(ma+mb);b.z+=nz*r*ma/(ma+mb);
   if(rel>=0)continue;const J=-1.86*rel/(1/ma+1/mb);
   for(const[o,s,mo]of[[a,-1,ma],[b,1,mb]]){o.vx+=s*J*nx/mo;o.vz+=s*J*nz/mo;o.vy+=s*J*ny/mo*.4;o.effet=0;o.apres=null;o.rebond=1;if(o.vy>.3||o.y>rayon(o)+.02)o.air=true;else o.vy=0}
+  if(frappe)for(const o of[a,b]){o.vx*=.62;o.vz*=.62}
   chocs.push({v:Math.min(1,-rel/5),b,tir:a.mode==='tir'||b.mode==='tir'})}
  return chocs}
 const bouge=bs=>bs.some(b=>!b.morte&&(b.air||b.vx||b.vz));

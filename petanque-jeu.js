@@ -3,7 +3,7 @@
 (function(){
 const $=i=>document.getElementById(i),B=Boules,cv=$('terrain'),sur=$('dessus'),g=sur.getContext('2d');
 const GENS=[
- {id:'mireille',nom:'Mireille',niveau:'Facile',titre:'La buraliste. Pointe tranquillement.',erreur:.11,tireur:.08,mise:10,force:0,
+ {id:'mireille',nom:'Mireille',niveau:'Facile',titre:'La buraliste. Pointe tranquillement.',erreur:.26,tireur:0,mise:10,force:0,
   dit:{debut:'Dépêche-toi, j’ouvre le tabac à deux heures.',bien:'Ça, c’est du travail propre.',mal:'J’ai pas mes lunettes.',toi:'Tiens. Un coup de chance.',gagne:'Tu repasseras. Avec la monnaie.',perd:'Je te fais plus crédit.'}},
  {id:'toussaint',nom:'Toussaint',niveau:'Moyen',titre:'Grutier. Tire sur tout ce qui brille.',erreur:.042,tireur:.6,mise:50,force:0,
   dit:{debut:'Moi je pointe pas. Je déménage.',bien:'Carreau ! Signe en bas.',mal:'C’était un tir de reconnaissance.',toi:'Profite, je vais la sortir.',gagne:'Conteneur livré.',perd:'La grue était en panne.'}},
@@ -152,7 +152,7 @@ function son(f,d,v,type='triangle'){if(lire('bd_muet')===true||!ac)return;const 
 const poignee=()=>({x:innerWidth/2,y:innerHeight-52});
 function geste(){const d=doigt,dy=d.y0-d.y,H=innerHeight;if(dy<16)return null;
  const L=Math.hypot(d.x-d.x0,dy);let ecart=0;for(const[x,y]of d.trace){const e=((x-d.x0)*-(d.y-d.y0)+(y-d.y0)*(d.x-d.x0))/(L||1);if(Math.abs(e)>Math.abs(ecart))ecart=e}
- return{d:1.5+Math.min(1,(dy-16)/Math.min(H*.25,230))*9.5,a:Math.max(-.32,Math.min(.32,(d.x-d.x0)*.0023)),effet:Math.abs(ecart)<L*.09?0:Math.max(-1,Math.min(1,-ecart/L*3.5))}}
+ return{d:1.5+Math.min(1,(dy-16)/Math.min(H*.38,320))*8.5,a:Math.max(-.32,Math.min(.32,(d.x-d.x0)*.0023)),effet:Math.abs(ecart)<L*.09?0:Math.max(-1,Math.min(1,-ecart/L*3.5))}}
 cv.addEventListener('pointerdown',e=>{try{ac||(ac=new(window.AudioContext||window.webkitAudioContext)())}catch(_){}if(etat!=='viser'||doigt||e.clientY<innerHeight*.66)return;cv.setPointerCapture(e.pointerId);doigt={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,trace:[]};haut=false});
 cv.addEventListener('pointermove',e=>{if(!doigt||e.pointerId!==doigt.id)return;doigt.x=e.clientX;doigt.y=e.clientY;doigt.trace.push([e.clientX,e.clientY])});
 cv.addEventListener('pointerup',e=>{if(!doigt||e.pointerId!==doigt.id)return;doigt.x=e.clientX;doigt.y=e.clientY;const c=etat==='viser'&&geste();doigt=null;if(!c)return;
