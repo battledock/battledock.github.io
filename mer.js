@@ -26,17 +26,29 @@ float houle(vec2 p){const vec2 d=vec2(.92,-.39);vec2 q=vec2(dot(p,d),dot(p,vec2(
  vec2 w=vec2(bruit(q/170.+T*.05),bruit(q/170.+31.-T*.04));
  float a=bruit(q/74.+w*1.3-vec2(T*.42,0.)),b=bruit(q/31.+w*2.-vec2(T*.66,T*.12)),c=bruit(p/13.+w*3.+vec2(-T*.9,T*.55));
  return a*.56+b*.31+c*.13*fin;}
+/* la grande houle : de vraies bosses, crêtes pincées et creux ronds (0 à 1) */
+float relief(vec2 p){
+ float w=bruit(p/170.+vec2(T*.04,-T*.03))*3.4,
+  a=.5+.5*cos(dot(p,vec2(.0386,-.0164))-T*1.5+w),
+  b=.5+.5*cos(dot(p,vec2(.0601,.0362))-T*2.2+w*1.7+2.),
+  g=bruit(p/115.+vec2(-T*.22,T*.09)),k=bruit(p/70.+vec2(-T*.35,T*.14)+31.);
+ return a*a*a*(.45+.55*g)*.74+b*b*k*.17+bruit(p/52.+vec2(-T*.5,T*.2)+9.)*.09;}
 void main(){
  vec2 p=cam+vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/taille*vue;
- float large=clamp((3600.-p.y)/2800.,0.,1.);
- float fond=fbm(p/520.+4.);
- vec3 col=mix(vec3(.035,.33,.47),vec3(.015,.17,.33),smoothstep(.3,.72,fond));
- col=mix(col,vec3(.012,.09,.25),large*.75);
  /* distance à la côte la plus proche */
  float cote=1e4;
  for(int i=0;i<${ILES};i++){vec4 o=iles[i];if(o.z<=0.)continue;vec2 r=vec2(p.x-o.x,(p.y-o.y)/.84);float l=length(r);if(l>o.z*2.3)continue;
   float k=texture2D(cotes,vec2(atan(r.y,r.x)/6.28318+.5/64.,(o.w+.5)/64.)).r*.6+.7;cote=min(cote,l-o.z*k);}
  float bord=cote+(fbm(p/38.)-.5)*34.;
+ /* on lance un regard vers la mer et on s'arrête à la première vague : les crêtes cachent les creux */
+ float amp=34.*(1.+.45*vent)*mix(.12,1.,smoothstep(8.,150.,cote)),H=0.;
+ {vec2 s=p;float avant=-1.,ya=s.y+amp;
+  for(int i=0;i<10;i++){float y=s.y+amp*(1.-float(i)/9.),h=relief(vec2(s.x,y)),ecart=h*amp-(y-s.y);
+   if(ecart>=0.){float k=i==0?0.:ecart/(ecart-avant);p=vec2(s.x,mix(y,ya,clamp(k,0.,1.)));H=h;break;}avant=ecart;ya=y;}}
+ float large=clamp((3600.-p.y)/2800.,0.,1.);
+ float fond=fbm(p/520.+4.);
+ vec3 col=mix(vec3(.02,.3,.45),vec3(.008,.15,.32),smoothstep(.3,.72,fond));
+ col=mix(col,vec3(.008,.08,.24),large*.75);
  float haut=1.-smoothstep(0.,105.,bord);
  /* sable et roche sous l'eau claire, avec les mailles de lumière */
  if(haut>0.){float g=fbm(p/26.);vec3 sable=mix(vec3(.16,.55,.55),vec3(.55,.83,.72),smoothstep(.45,1.,haut));
@@ -44,22 +56,27 @@ void main(){
   vec2 w=p/34.+vec2(bruit(p/41.+T*.3),bruit(p/41.-T*.27))*1.6;
   float m=1.-abs(bruit(w+T*.16)-bruit(w*1.13-T*.13+9.))*3.4;sable+=pow(max(m,0.),5.)*.3*haut;
   col=mix(col,sable,haut*haut*(3.-2.*haut));}
- /* relief et lumière */
+ /* relief et lumière : pente de la grande houle, plus le clapot par-dessus */
  float e=2.6,h=houle(p),hx=houle(p+vec2(e,0.))-h,hy=houle(p+vec2(0.,e))-h;
+ float E=5.,H0=relief(p),Hx=(relief(p+vec2(E,0.))-H0)*amp/E,Hy=(relief(p+vec2(0.,E))-H0)*amp/E;
  float force=mix(1.,1.7,vent)*(1.-haut*.6);
- vec3 n=normalize(vec3(-hx*17.*force,-hy*17.*force,1.));
- float jour=dot(n,normalize(vec3(-.45,-.6,.66)));
- col*=.5+.74*jour;
- col*=1.+(h-.5)*.75*(1.-haut*.7);
- col=mix(col,vec3(.36,.68,.82),smoothstep(.55,.82,h)*.34);
- float eclat=pow(max(dot(n,normalize(vec3(-.3,-.42,.86))),0.),38.);
- col+=mix(vec3(1.,.96,.82),vec3(1.,.66,.3),soir)*eclat*smoothstep(.5,.85,bruit(p/11.+T*1.7))*(.6+.5*soir);
+ vec3 n=normalize(vec3(-Hx*1.25-hx*10.*force,-Hy*1.25-hy*10.*force,1.));
+ float jour=dot(n,normalize(vec3(-.55,-.5,.62)));
+ float clair=1.-haut*.65;
+ /* creux sombres, dos éclairés, l'eau qui devient transparente en haut des crêtes */
+ col*=mix(1.,.3+1.45*clamp(jour,0.,1.),.92);
+ col*=1.+(H-.32)*.9*clair;
+ col+=vec3(.0,.2,.2)*smoothstep(.52,.95,H)*clair*(.5+.5*clamp(Hy,0.,1.));
+ col=mix(col,vec3(.42,.72,.86),pow(clamp(1.-n.z,0.,1.),1.3)*clamp(-n.y,0.,1.)*.9);
+ float eclat=pow(max(dot(n,normalize(vec3(-.3,-.42,.86))),0.),45.);
+ col+=mix(vec3(1.,.96,.82),vec3(1.,.66,.3),soir)*eclat*smoothstep(.45,.85,bruit(p/11.+T*1.7))*(.65+.5*soir);
+ /* la crête qui blanchit et la traînée d'écume qu'elle laisse */
+ float mousse=smoothstep(.5-.1*vent,.76-.1*vent,H)*smoothstep(.5,.76,fbm(p/8.-vec2(T*1.1,-T*.45)))*clair;
+ col=mix(col,mix(vec3(.9,.97,.97),vec3(.98,.82,.66),soir),mousse*(.8+.2*vent)*(1.-.35*soir));
  /* les risées : des plaques froissées qui courent sous le vent */
  float ris=smoothstep(.56,.78,fbm(p/240.-vec2(T*.19,-T*.08)));
  col*=1.-ris*(.13+.08*vent);
  col+=ris*smoothstep(.6,.95,bruit(p/15.-vec2(T*1.6,-T*.7)))*.05;
- /* quand le mistral se lève, les crêtes moutonnent */
- if(vent>0.){float c=smoothstep(.66,.8,h)*smoothstep(.55,.75,bruit(p/19.-vec2(T*1.4,-T*.6)));col=mix(col,vec3(.93,.97,.96),c*vent*.85);}
  /* le ressac : la frange d'écume et la vague qui arrive sur la roche */
  if(cote<90.){float dentelle=fbm(p/8.+vec2(T*.5,-T*.35));
   float frange=(1.-smoothstep(2.,15.+7.*sin(T*1.3+bruit(p/60.)*6.),bord))*smoothstep(.3,.62,dentelle+.12);
@@ -69,8 +86,16 @@ void main(){
  /* l'ombre des nuages */
  col*=1.-.17*smoothstep(.52,.76,fbm(p/430.-vec2(T*.035,T*.012)+19.));
  /* le couchant : les creux virent au bleu nuit, les crêtes prennent l'orange du ciel */
- col=mix(col,col*vec3(.78,.62,.9)+vec3(.6,.3,.08)*smoothstep(.52,.86,h)*(1.-haut*.6)+vec3(.05,.0,.03),soir*.85);
+ col=mix(col,col*vec3(.78,.62,.9)+vec3(.6,.3,.08)*smoothstep(.35,.75,H)*(1.-haut*.6)+vec3(.05,.0,.03),soir*.85);
  gl_FragColor=vec4(col,1.);}`;
+const fr=v=>v-Math.floor(v),md=v=>v-Math.floor(v/289)*289;
+function h21(x,y){x=md(x);y=md(y);let a=fr(x*.1031),b=fr(y*.1031),c=fr(x*.1031);const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;return fr((a+b)*c)}
+function bruit(x,y){const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=h21(i,j),b=h21(i+1,j),c=h21(i,j+1),d=h21(i+1,j+1);return(a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v}
+const pas=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+function relief(px,py,T){const w=bruit(px/170+T*.04,py/170-T*.03)*3.4,
+ a=.5+.5*Math.cos(px*.0386-py*.0164-T*1.5+w),b=.5+.5*Math.cos(px*.0601+py*.0362-T*2.2+w*1.7+2),
+ g=bruit(px/115-T*.22,py/115+T*.09),k=bruit(px/70-T*.35+31,py/70+T*.14+31);
+ return a*a*a*(.45+.55*g)*.74+b*b*k*.17+bruit(px/52-T*.5+9,py/52+T*.2+9)*.09}
 function creer(){
  const c=document.createElement('canvas'),gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});
  if(!gl)return null;
@@ -96,4 +121,4 @@ function creer(){
    liste.fill(0);pres.slice(0,ILES).forEach(([,o,j],i)=>liste.set([o.x,o.y,o.r,j],i*4));
    gl.uniform2f(U.taille,W,H);gl.uniform2f(U.cam,x,y);gl.uniform2f(U.vue,w,h);gl.uniform1f(U.T,T%3600);gl.uniform1f(U.vent,vent);gl.uniform1f(U.soir,soir);gl.uniform1f(U.fin,res>.8?1:.4);
    gl.uniform4fv(U.iles,liste);gl.uniform1i(U.cotes,0);gl.drawArrays(gl.TRIANGLES,0,3);return c}}}
-return{creer,profil,lire}})();
+return{creer,profil,lire,relief}})();
