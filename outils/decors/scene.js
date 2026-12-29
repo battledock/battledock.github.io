@@ -79,6 +79,39 @@ function pointu(x,y,z,ry,coque,bande){const p=groupe(x,y,z,ry),L=5.4,nu=60,nv=56
  const cor=M('#8a7a60');for(const q of[[-L/2,1.3,0],[L/2,1.3,0],[-.5,.85,.95],[-.5,.85,-.95]])tube([[.35,5.05,0],q],.008,cor,p,2)}
 
 const scenes={
+ /* le Mondial : une arène au bord de la rade */
+ mondial(){const acier=M('#8a94b0',{metalness:.8,roughness:.35}),marine=M('#16245a',{roughness:.6}),or=M('#ffcc55',{metalness:1,roughness:.22,emissive:'#c88820',emissiveIntensity:.5}),blanc=M('#f4f0e8');
+  for(const[x,y,z,i,c]of[[0,9,12,520,'#fff0d8'],[-9,8,19,160,'#d8e4ff'],[9,8,19,160,'#d8e4ff']]){const l=new THREE.PointLight(c,i,40,1.7);l.position.set(x,y,z);scene.add(l)}
+  /* les gradins et le public */
+  const rangs=8,pub=2600,corps=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.19,.26,4,10),M('#fff'),pub),tetes=new THREE.InstancedMesh(new THREE.SphereGeometry(.14,14,10),M('#fff'),pub),bras=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.045,.34,3,6),M('#fff'),pub*2),o=new THREE.Object3D(),col=new THREE.Color();let n=0,nb=0;
+  for(let k=0;k<rangs;k++){const z=23+k*1.05,y=.75+k*.52;B(34,.18,1.1,marine,0,y-.1,z);B(34,y,.12,M(k%2?'#23337a':'#1a2a68'),0,y/2-.1,z-.55);B(34,.05,.06,or,0,y,z-.56);
+   for(let x=-16.5;x<16.5&&n<pub;x+=.5){if(Math.abs(Math.abs(x)-5.2)<.45)continue;const debout=r()<.18,px=x+U(-.07,.07),py=y+.3+(debout?.2:0);
+    o.rotation.set(0,0,U(-.12,.12));o.position.set(px,py,z);o.scale.setScalar(U(.88,1.08));o.updateMatrix();corps.setMatrixAt(n,o.matrix);corps.setColorAt(n,col.set(parmi(['#e8483c','#f4c440','#3c8ae0','#f4f0e4','#2c3a68','#48a878','#d86aa0','#e07830','#ffffff'])));
+    o.position.set(px,py+.44,z-.02);o.updateMatrix();tetes.setMatrixAt(n,o.matrix);tetes.setColorAt(n,col.set(parmi(['#f0c8a0','#d8a070','#a87048','#704830','#f4d4b4'])));
+    if(debout)for(const c of[-1,1]){o.position.set(px+c*.24,py+.42,z);o.rotation.set(0,0,-c*U(.25,.7));o.updateMatrix();bras.setMatrixAt(nb,o.matrix);bras.setColorAt(nb++,col.set('#e0ac80'))}n++}
+   for(const x of[-5.2,5.2])B(.8,.14,1.1,acier,x,y-.05,z)}
+  corps.count=tetes.count=n;bras.count=nb;for(const m of[corps,tetes,bras]){m.castShadow=m.receiveShadow=true;scene.add(m)}
+  /* la main courante et les panneaux */
+  const noms=[['BAR DES PLATANES','#1e5a4a'],['CHEZ NINE','#8a2c34'],['MONDIAL DE LA RADE','#16245a'],['BATTLEDOCK','#a86818'],['LE PASTIS DU COIN','#5a2c6a']];
+  for(let i=-3;i<=3;i++){const[t,c]=i?noms[((i%5)+7)%5]:['★','#16245a'];enseigne(t,3.1,.72,c,i*3.2,.45,21.9);B(3.16,.07,.1,or,i*3.2,.86,21.9);B(.1,.9,.14,acier,i*3.2-1.6,.45,21.9)}
+  /* le grand fronton */
+  const yf=.75+rangs*.52;B(15,1.9,.3,or,0,yf+1.25,31.6);enseigne('MONDIAL DE LA RADE',14.6,1.6,'#101a48',0,yf+1.25,31.4);
+  for(let x=-7.4;x<=7.4;x+=.42)for(const y of[yf+.22,yf+2.28])mesh(new THREE.SphereGeometry(.07,8,6),M('#fff4d0',{emissive:'#ffc860',emissiveIntensity:3}),x,y,31.35,scene,false);
+  for(const x of[-6.5,0,6.5])B(.25,yf+.4,.25,acier,x,(yf+.4)/2,31.7);
+  /* les mâts de projecteurs */
+  for(const x of[-9.2,9.2]){for(const d of[-.3,.3])C(.07,.12,9.2,acier,x+d,4.6,30.5,scene,8);for(let y=.4;y<9;y+=.7)tube([[x-.3,y,30.5],[x+.3,y+.7,30.5]],.025,acier,scene,2);
+   B(2.3,1.25,.25,marine,x,9.5,30.4);for(let i=0;i<4;i++)for(let j=0;j<2;j++)mesh(new THREE.CircleGeometry(.22,20),M('#fff',{emissive:'#eef4ff',emissiveIntensity:4,side:THREE.DoubleSide}),x-.78+i*.52,9.22+j*.56,30.25,scene,false)}
+  /* les drapeaux */
+  for(let i=-6;i<=6;i++){if(!i)continue;const x=i*1.45;if(Math.abs(x)>7.6)C(.025,.025,1.8,blanc,x,yf+.9,31.1,scene,6);const g=new THREE.PlaneGeometry(.85,.52,14,4),a=g.attributes.position;for(let k=0;k<a.count;k++)a.setZ(k,Math.sin(a.getX(k)*8+i)*.08*(a.getX(k)+.43));g.computeVertexNormals();
+   if(Math.abs(x)>7.6)mesh(g,M(['#e8483c','#f4f0e4','#3c8ae0','#f4c440'][(i+8)%4],{side:THREE.DoubleSide}),x+.45,yf+1.55,31.1)}
+  /* la coupe sur son socle, et le tapis */
+  const tapis=mesh(new THREE.PlaneGeometry(2.6,6),M('#a81e30',{roughness:1}),0,.012,18.6);tapis.rotation.x=-Math.PI/2;
+  C(.55,.65,.55,marine,0,.28,20.4);C(.57,.57,.06,or,0,.58,20.4);const p=groupe(0,.6,20.4);p.scale.setScalar(1.25);tour([[0,0],[.32,0],[.34,.08],[.18,.14],[.07,.24],[.07,.46],[.2,.54],[.38,.72],[.44,1.02],[.46,1.1],[.4,1.1],[.36,.95],[0,.7]],or,0,0,0,p);
+  for(const c of[-1,1])tube([[c*.4,1.02,0],[c*.66,.96,0],[c*.62,.72,0],[c*.3,.62,0]],.04,or,p);
+  for(const x of[-2.6,-1.6,1.6,2.6]){tour([[.16,0],[.05,.05],[.035,.8],[.07,.84],[0,.9]],or,x,0,19.2);if(x<0?x>-2:x<2)tube([[x,.8,19.2],[x*1.3,.62,19.2],[x*1.62,.8,19.2]],.035,M('#8a1828'),scene,14)}
+  /* la rade derrière */
+  colline(12,150,62,15,30,'#3c3a58');bonneMere(12,12,146,.62);colline(-62,170,60,13,30,'#343454');
+  for(let i=0;i<420;i++)mesh(new THREE.SphereGeometry(U(.18,.34),6,4),M('#ffd890',{emissive:'#ffb050',emissiveIntensity:3}),U(-70,70),U(.4,7),U(112,128),scene,false)},
  /* A : la place du village */
  place(){platane(-6,19.5,7.4);platane(6.3,21,7);platane(-12,30,7.5,{n:600});platane(13,29,7.5,{n:600});
   maison(-10,35,6,2);maison(-3.4,34,6.8,2);maison(3,35.5,5.6,2);maison(9.2,34,6.4,2);maison(16,33,7,2,{ry:.35});maison(-17,33,7,2,{ry:-.35});maison(-25,28,8,3,{ry:-.6});maison(25,28,8,3,{ry:.6});
@@ -108,7 +141,7 @@ const scenes={
   for(const[x,z]of[[-4.8,26],[-2.4,27.5],[3.8,26.5]])table(x,z);lampadaire(-4,20);lampadaire(4.4,21);lampadaire(2.4,30);banc(4.6,18.5);mobylette(3,19.4,-.3);
   guirlande([-7,4.6,18.5],[7,4.6,18.5],1,true);guirlande([-7,4.4,24],[7,5,30],1,true)}};
 
-window.rendre=async(nom)=>{s={place:11,port:29,soir:47}[nom];nuit=nom==='soir';
+window.rendre=async(nom)=>{s={place:11,port:29,soir:47,mondial:83}[nom];nuit=nom==='soir'||nom==='mondial';
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,premultipliedAlpha:false});R.setSize(64,64);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=nuit?1.05:1.02;
  scene=new THREE.Scene();scene.fog=new THREE.Fog(nuit?'#2a2c5a':nom==='port'?'#e8a88a':'#f0b890',nom==='port'?70:30,nom==='port'?330:120);
  scene.add(new THREE.HemisphereLight(nuit?'#5a68b0':'#ffe0c8',nuit?'#2a1c30':'#7a5a50',nuit?1.1:1.25));

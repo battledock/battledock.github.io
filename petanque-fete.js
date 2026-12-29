@@ -14,7 +14,7 @@ function exploser(x,y){const c=parmi(),c2=parmi(),forme=Math.random()*3|0,n=110;
 /* les guirlandes tendues au-dessus du terrain, dans la perspective */
 function decor(g,projeter,theme,t){if(!theme)return;
  const rangs=theme==='quartier'?[14]:[14,17];
- rangs.forEach((z,k)=>{const N=26,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=-4.6+9.2*u,y=4.3+k*.25-Math.sin(u*3.1416)*.55+Math.sin(t*1.6+u*5+k*2)*.035,p=projeter(x,y,z);if(p)pts.push([...p,i])}
+ rangs.forEach((z,k)=>{const N=26,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=-4.6+9.2*u,y=(theme==='rade'?5.7:4.3)+k*.25-Math.sin(u*3.1416)*.55+Math.sin(t*1.6+u*5+k*2)*.035,p=projeter(x,y,z);if(p)pts.push([...p,i])}
   if(pts.length<2)return;g.strokeStyle='rgba(30,20,40,.75)';g.lineWidth=1.2;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
   const a=projeter(0,0,z),b=projeter(1,0,z);if(!a||!b)return;const m=Math.abs(b[0]-a[0]);
   for(const[x,y,i]of pts){const c=TEINTES[(i+k)%5];
