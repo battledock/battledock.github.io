@@ -365,6 +365,7 @@ function dessiner(){
  g.setTransform(D,0,0,D,0,0);
  if(secoue>0)g.translate(Math.sin(temps*90)*secoue*14,Math.cos(temps*70)*secoue*10);
  g.drawImage(decor.haut,0,0,W,WL+70);
+ MerCote.mer(g,W,HZ,WL,temps,D,tempete?1:0,CAL);
  /* un voilier au loin, les mouettes */
  const vx=((temps*3+W*.42)%(W+80))-40;g.fillStyle='#fffdf4';g.beginPath();g.moveTo(vx,HZ-18);g.lineTo(vx,HZ+2);g.lineTo(vx+11,HZ+2);g.fill();g.fillStyle='#1f5f85';g.fillRect(vx-12,HZ+3,24,3.4);
  for(let i=0;i<3;i++){const x=mouettes&&i<3?mouettes.x+Math.sin(temps*(1.6+i*.3)+i*2.1)*(24+i*9):((temps*(9+i*3)+i*W*.3)%(W+60))-30,y=mouettes?WL-34-i*13+Math.cos(temps*2+i)*7:HZ*(.55+i*.08),a=Math.sin(temps*7+i*2)*3,z=mouettes?1.15:.8;
@@ -388,6 +389,7 @@ function dessiner(){
   Poissons.nage(g,p.id,c.x,c.y,p.long,c.sens,c.ang,temps,{vif:c.ph==='fonce'?2.3:1.3,k:2});
   if(c.ph==='alerte')mot('!',c.x,c.y-p.long*.36-10,38*sc,'#ff7a5a')}
  surface();
+ MerCote.lumiere(g,W,H,HZ,WL,temps,tempete?1:0);MerCote.etalonnage(g,cv,W,H);
  if(vise){const r=rayonVise(temps-vise.t0),ok=r<=21,x=vise.x,y=vise.y;trait([[pose.tip[0],pose.tip[1]],[mix(pose.tip[0],x,.5),Math.min(pose.tip[1],WL)-46*bs],[x,WL]],'#fff',1.4,.55);g.setLineDash([3,6]);trait([[x,WL],[x,y-r]],'#fff',1.4,.6);g.setLineDash([]);
   anneau(x,y,16,'#ffd060',3,.95);anneau(x,y,r,ok?'#8dffa0':'#fff',ok?4:2.2);rond(x,y,3,'#fff')}
  if(ligne&&touche&&touche.phase==='mord'){const x=borne(ligne.x,58,W-58),y=Math.max(WL+44,ligne.y-46*sc),z=1+Math.sin(temps*26)*.1;rond(x,y,27*z,'#e0433a');anneau(x,y,27*z,'#fff',3);mot('!',x,y+1,36*z,'#fff',{bord:false});anneau(ligne.x,ligne.y,20+(touche.t*90)%40,'#fff',2,.6);mot('TOUCHE !',x,y+42*z,20,'#ffe08a')}
