@@ -152,14 +152,19 @@ window.rendre=async(nom)=>{await document.fonts.load('900 40px Cinzel');s={place
  if(nom!=='port'){const p=mesh(new THREE.PlaneGeometry(90,50),new THREE.ShadowMaterial({opacity:.4}),0,.005,40);p.rotation.x=-Math.PI/2;p.castShadow=false}
  /* le monde du jeu a son x à droite : on retourne la scène pour three */
  const monde=new THREE.Scene();monde.fog=scene.fog;
- const cible=new THREE.WebGLCubeRenderTarget(2048,{generateMipmaps:false,type:THREE.HalfFloatType});
- const cube=new THREE.CubeCamera(.5,600,cible);cube.position.set(0,2.7,-2.1);R.setClearColor(0x000000,0);
- const eau=scene.getObjectByName('eau');if(eau){const miroir=new THREE.WebGLCubeRenderTarget(2048,{generateMipmaps:false,type:THREE.HalfFloatType}),m=new THREE.CubeCamera(.5,600,miroir);m.position.set(0,-2.74,-2.1);eau.visible=false;m.update(R,scene);eau.visible=true;eau.material.uniforms.t.value=miroir.texture;}cube.update(R,scene);
+ R.setClearColor(0x000000,0);
+ const eau=scene.getObjectByName('eau');if(eau){const miroir=new THREE.WebGLCubeRenderTarget(2048,{generateMipmaps:false,type:THREE.HalfFloatType}),m=new THREE.CubeCamera(.5,600,miroir);m.position.set(0,-2.74,-2.1);eau.visible=false;m.update(R,scene);eau.visible=true;eau.material.uniforms.t.value=miroir.texture;}
+ /* prise de vue directe, très large : bien plus fine qu'un cube */
+ const G=-1.6,D=1.6,Bas=-.3,Haut=.8,cible=new THREE.WebGLRenderTarget(8192,2816,{type:THREE.HalfFloatType,generateMipmaps:false,minFilter:THREE.LinearFilter});
+ const cam=new THREE.PerspectiveCamera();cam.position.set(0,2.7,-2.1);cam.lookAt(0,2.7,10);cam.updateMatrixWorld();const pr=.5;
+ cam.projectionMatrix.makePerspective(G*pr,D*pr,Haut*pr,Bas*pr,pr,600);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+ R.setRenderTarget(cible);R.clear();R.render(scene,cam);
  /* mise à plat : azimut ±1 rad, hauteur -0,14 à 0,36 */
  R.setSize(4096,1024,false);
  const plat=new THREE.ShaderMaterial({uniforms:{t:{value:cible.texture},e:{value:nuit?1.05:1.02}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform samplerCube t;uniform float e;varying vec2 u;vec3 aces(vec3 c){return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
-  void main(){float a=(u.x-.5)*2.,y=u.y*.5-.14,h=sqrt(1.-y*y);vec4 c=textureCube(t,vec3(sin(a)*h,y,cos(a)*h));vec3 k=c.a>0.?c.rgb/c.a:vec3(0.);gl_FragColor=vec4(pow(aces(k*e*.9),vec3(1./2.2)),c.a);}`});
+  fragmentShader:`uniform sampler2D t;uniform float e;varying vec2 u;vec3 aces(vec3 c){return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
+  vec4 lire(vec2 w){float a=(w.x-.5)*2.,y=w.y*.5-.14,h=sqrt(1.-y*y),dz=cos(a)*h;vec2 q=vec2((-sin(a)*h/dz+1.6)/3.2,(y/dz+.3)/1.1);return texture2D(t,q);}
+  void main(){vec2 px=vec2(.25/4096.,.25/1024.);vec4 c=(lire(u+px)+lire(u-px)+lire(u+vec2(px.x,-px.y))+lire(u+vec2(-px.x,px.y)))*.25;vec3 k=c.a>0.?c.rgb/c.a:vec3(0.);gl_FragColor=vec4(pow(aces(k*e*.9),vec3(1./2.2)),c.a);}`});
  const q=new THREE.Scene();q.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),plat));R.toneMapping=THREE.NoToneMapping;R.setRenderTarget(null);R.render(q,new THREE.Camera());
  /* le ciel peint derrière, puis les maillages */
  const W=4096,H=1024,f=document.createElement('canvas');f.width=W;f.height=H;const g=f.getContext('2d'),Y=y=>H-(y+.14)/.5*H;
@@ -170,5 +175,5 @@ window.rendre=async(nom)=>{await document.fonts.load('900 40px Cinzel');s={place
  for(let n=0;n<22;n++){const cx=U(0,W),cy=U(Y(.3),Y(.07)),w=U(140,420);for(let i=0;i<60;i++){const u=U(-1,1),q_=U(.2,.5)*w*(1-u*u*.6)*.45;g.fillStyle=nuit?'rgba(150,100,150,.07)':'rgba(120,72,130,.09)';g.beginPath();g.ellipse(cx+u*w,cy-(1-u*u)*w*.09*r(),q_,q_*.28,0,0,7);g.fill();g.fillStyle=nuit?'rgba(255,150,120,.09)':'rgba(255,196,140,.14)';g.beginPath();g.ellipse(cx+u*w,cy+q_*.14,q_*.8,q_*.1,0,0,7);g.fill()}}
  g.restore();
  g.drawImage(R.domElement,0,0);
- return f.toDataURL('image/webp',.92)};
+ return f.toDataURL('image/webp',.95)};
 window.pret=true;

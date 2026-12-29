@@ -152,8 +152,8 @@ return function(cv){
  const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const U={};for(const n of['taille','oeil','av','dr','ht','foc','lieu','temps','px','nuit','bo','te','mo','pano','sol','fond','afond'])U[n]=gl.getUniformLocation(pr,n);
  gl.uniform1i(U.pano,0);gl.uniform1i(U.sol,1);gl.uniform1i(U.fond,2);
- const fonds={};
- function fondDe(lieu){let f=fonds[lieu];if(!f){f=fonds[lieu]={t:null};const im=new Image();im.onload=()=>{f.t=texture(2,false,()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im))};im.src='assets/petanque/fond-'+lieu+'.webp?v=3'}return f.t}
+ const fonds={};let charges=0;
+ function fondDe(lieu){let f=fonds[lieu];if(!f){f=fonds[lieu]={t:null};const im=new Image();im.onload=()=>{charges++;f.t=texture(2,false,()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im))};im.src='assets/petanque/fond-'+lieu+'.webp?v=4'}return f.t}
  const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),aniso=gl.getExtension('EXT_texture_filter_anisotropic');
  const texture=(unite,repete,remplir)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unite);gl.bindTexture(gl.TEXTURE_2D,t);remplir();gl.generateMipmap(gl.TEXTURE_2D);
   const w=repete?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -170,16 +170,17 @@ return function(cv){
  let cam={o:[0,1.5,-2],av:[0,-.2,1],dr:[1,0,0],ht:[0,1,0]};
  function regarder(o,c){const av=norme(c.map((v,i)=>v-o[i])),dr=norme(croix([0,1,0],av)),ht=croix(av,dr);cam={o,av,dr,ht}}
  function projeter(x,y,z){const d=[x-cam.o[0],y-cam.o[1],z-cam.o[2]],s=v=>d[0]*v[0]+d[1]*v[1]+d[2]*v[2],p=s(cam.av);if(p<.1)return null;return[W/2+s(cam.dr)/p*FOC*H,H/2-s(cam.ht)/p*FOC*H]}
- function dessiner(boules,lieu,t,nuit){
+ function dessiner(boules,lieu,t,nuit,net){
   gl.uniform1f(U.nuit,nuit||0);
   if(lieu!==charge)charger(lieu);
   const cle=nuit?'nuit':lieu,ft=cle===2?null:fondDe(cle);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ft);gl.uniform1f(U.afond,ft&&max>=4096?1:0);
   W=cv.clientWidth;H=cv.clientHeight;const now=performance.now();
   /* un téléphone qui peine : on calcule moins de pixels */
-  if(dernier&&now-dernier>34&&now-dernier<300)lent++;else lent=Math.max(0,lent-1);dernier=now;if(lent>24&&echelle>.55){echelle-=.15;lent=0}
-  const d=Math.min(1.75,devicePixelRatio||1)*echelle,w=Math.round(W*d),h=Math.round(H*d);
+  if(!net&&dernier&&now-dernier>34&&now-dernier<300)lent++;else lent=Math.max(0,lent-1);dernier=now;if(lent>24&&echelle>.55){echelle-=.15;lent=0}
+  /* à l'arrêt : la pleine définition de l'écran ; en mouvement : moins, pour rester fluide */
+  const d=net?Math.min(3,devicePixelRatio||1,Math.sqrt(3.2e6/(W*H))):Math.min(1.75,devicePixelRatio||1)*echelle,w=Math.round(W*d),h=Math.round(H*d);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);
   bo.fill(0);boules.slice(0,13).forEach((b,i)=>{bo.set([b.x,b.y+(b.c<0?.021:.017),b.z,b.c<0?Boules.RC*1.5:Boules.R*1.22],i*4);te.set([...b.teinte,b.tour||0],i*4);mo[i]=b.motif||0});
   gl.uniform2f(U.taille,w,h);gl.uniform3fv(U.oeil,cam.o);gl.uniform3fv(U.av,cam.av);gl.uniform3fv(U.dr,cam.dr);gl.uniform3fv(U.ht,cam.ht);
   gl.uniform1f(U.foc,FOC);gl.uniform1f(U.lieu,lieu);gl.uniform1f(U.temps,t);gl.uniform1f(U.px,1/(FOC*h));gl.uniform4fv(U.bo,bo);gl.uniform4fv(U.te,te);gl.uniform1fv(U.mo,mo);gl.drawArrays(gl.TRIANGLES,0,3)}
- return{regarder,projeter,dessiner,perdu:()=>gl.isContextLost()}}})();
+ return{regarder,projeter,dessiner,charges:()=>charges,perdu:()=>gl.isContextLost()}}})();

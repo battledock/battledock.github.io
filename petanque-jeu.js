@@ -188,7 +188,7 @@ function reperes(t,dt){const W=innerWidth,H=innerHeight;g.clearRect(0,0,W,H);
    if(tient){g.strokeStyle='#ffd24a';g.lineWidth=1.5;g.beginPath();g.moveTo(...pj);g.lineTo(...q);g.stroke()}
    const t=Math.max(0,Math.round((B.dist(b,j)-B.R-B.RC)*100))+' cm';g.fillStyle=tient?'#ffd24a':'rgba(14,17,46,.82)';g.fillRect(q[0]-24,q[1]-30,48,17);g.fillStyle=tient?'#23170a':'#fff';g.fillText(t,q[0],q[1]-17)}}}
 const VITRINE=[[-1,-.1,6.2,[1,.62,.08]],[0,-.45,5.4,[.62,.66,.74]],[1,.35,6,[.55,.24,.16]],[0,.2,4.3,[.62,.66,.74]]].map(([c,x,z,teinte])=>({c,x,z,y:c<0?.03:.075,teinte,tour:x*9,motif:0}));
-let avant=0,dessin=0;
+let avant=0,dessin=0,vu='';
 const feuxCv=$('feux'),g2=feuxCv.getContext('2d');const gf=()=>{g2.clearRect(0,0,innerWidth,innerHeight);return g2};
 function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant)/1000||0);avant=ms;
  for(const a of[...attente]){a.s-=dt;if(a.s<=0){attente.splice(attente.indexOf(a),1);a.f()}}
@@ -200,8 +200,9 @@ function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant
  for(const n of['o','c'])for(let i=0;i<3;i++){const d=but[n][i]-cam[n][i];cam[n][i]+=d*k;ecart+=Math.abs(d)}
  vue3d.regarder(cam.o,cam.c);reperes(ms/1000,dt);
  /* au repos on recalcule moins souvent le terrain, pour la batterie */
- if(etat!=='roule'&&ecart<.01&&ms-dessin<(doigt?120:110))return;dessin=ms;
- vue3d.dessiner(M?M.boules:VITRINE,T3.lieu,ms/1000,M&&M.fete==='rade'?.75:0)}
+ const repos=etat!=='roule'&&ecart<.02,cle=repos?[M?M.boules.length:0,T3.lieu,M&&M.fete,innerWidth,innerHeight,vue3d.charges()].join():'';
+ if(repos&&cle===vu&&(doigt||ms-dessin<2500))return;vu=cle;dessin=ms;
+ vue3d.dessiner(M?M.boules:VITRINE,T3.lieu,ms/1000,M&&M.fete==='rade'?.75:0,repos)}
 function taille(){const d=Math.min(2,devicePixelRatio||1);for(const[c,x]of[[sur,g],[feuxCv,g2]]){c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}dessin=0}
 addEventListener('resize',taille);
 window.Petanque={etat:()=>({etat,M,jeu})};
