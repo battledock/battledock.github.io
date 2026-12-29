@@ -48,10 +48,21 @@ function tableauMondial(t){const c=CONCOURS[2],[mi,to,an]=GENS.map(a=>a.nom),[a,
  ${t<3?`<button class="entrer" data-lance="${t}" ${t===0&&jeu.sous<c.entree?'disabled':''}>${t===0?'INSCRIPTION · '+c.entree+' €':t===1?'JOUER LA DEMIE':'JOUER LA FINALE'}</button>`:''}</div>`}
 
 /* ---------- l'accueil ---------- */
-let onglet='defi';
+let onglet=null;
+const ICONES={defi:'<circle cx="22" cy="36" r="14" fill="url(#ac)"/><circle cx="44" cy="40" r="12" fill="url(#ac)"/><circle cx="38" cy="17" r="6" fill="#ffc928"/><path d="M12 33q9-6 20 0M35 38q8-5 17 0" fill="none" stroke="#3b4256" stroke-width="1.6"/>',
+ concours:'<path d="M17 8h30v15c0 11-6 18-15 18s-15-7-15-18ZM29 40h6l1 9h-8ZM20 49h24l3 8H17Z" fill="#eec266"/><path d="M19 13H8c0 12 5 17 15 18M45 13h11c0 12-5 17-15 18" fill="none" stroke="#eec266" stroke-width="3.6"/>',
+ boules:'<circle cx="32" cy="32" r="23" fill="url(#ac)"/><path d="M12 22q20-8 40 0M10 34q22 10 44 0M15 46q17 9 34 0" fill="none" stroke="#3b4256" stroke-width="1.8"/>',
+ terrains:'<path d="M22 14h20l14 42H8Z" fill="#d9a15a" stroke="#fff1c4" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="26" r="3" fill="#ffc928"/><circle cx="37" cy="40" r="6" fill="url(#ac)"/>'};
+const NOMS={defi:'Défis',concours:'Concours',boules:'Boules',terrains:'Terrains'};
+const suivant=p=>GENS.find(a=>!p.battus.includes(a.id))||GENS[GENS.length-1];
+function menu(p,rang){const a=suivant(p),e=$('accueil');e.classList.add('menu');
+ e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil">‹</a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
+ <h1>Le Boulodrome</h1><div class="vide"></div><button class="jouer" data-rapide>JOUER</button><small class="contre">contre ${a.nom} · ${a.niveau.toLowerCase()}</small>
+ <nav>${Object.keys(NOMS).map(k=>`<button data-onglet="${k}"><u><svg viewBox="0 0 64 64"><defs><radialGradient id="ac" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab4c8"/><stop offset="1" stop-color="#3b4256"/></radialGradient></defs>${ICONES[k]}</svg></u>${NOMS[k]}</button>`).join('')}</nav></div>`}
 const bille=t=>`background:radial-gradient(circle at 35% 28%,#fff,rgb(${t.map(v=>Math.min(255,v*200)|0)}) 34%,rgb(${t.map(v=>v*60|0)}) 92%)`;
 function accueil(){const p=P();document.body.classList.remove('mondial');etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
  const rang=p.points>=60?'Légende du quartier':p.points>=30?'Terreur des platanes':p.points>=12?'Pointeur reconnu':'Touriste';
+ if(!onglet)return menu(p,rang);e.classList.remove('menu');
  let l='';
  if(onglet==='defi')l=GENS.map((a,i)=>{const ouvert=i===0||p.battus.includes(GENS[i-1].id),paie=jeu.sous>=a.mise;return`<div class="carte"><img class="visage" src="${visage(a)}" alt=""><div class="t"><b>${a.nom}${p.battus.includes(a.id)?' ✓':''}</b><em>${a.niveau}</em><small>${ouvert?a.titre:'Bats '+GENS[i-1].nom+' d’abord.'}</small></div>
   <div style="display:flex;flex-direction:column;gap:6px"><button class="pilule" data-jouer="${a.id}" data-mise="0" ${ouvert?'':'disabled'}>Amical</button><button class="pilule or" data-jouer="${a.id}" data-mise="${a.mise}" ${ouvert&&paie?'':'disabled'}>Miser ${a.mise} €</button></div></div>`}).join('');
@@ -59,11 +70,12 @@ function accueil(){const p=P();document.body.classList.remove('mondial');etat='m
  const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':euros(x.prix)}</button></div>`}).join('');
  if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<div class="bille" style="${bille(x.t)}"></div><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  if(onglet==='terrains')l=magasin(TERRAINS,'terrains','terrain',x=>`<div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
- e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au port">‹</button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
+ e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au menu">‹</button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
  <h1>Pétanque</h1><p>${rang} · ${p.v} victoire${p.v>1?'s':''}, ${p.d} défaite${p.d>1?'s':''}</p>
  <div class="onglets">${[['defi','Défis'],['concours','Concours'],['boules','Boules'],['terrains','Terrains']].map(([k,n])=>`<button class="pilule ${k===onglet?'pris':''}" data-onglet="${k}">${n}</button>`).join('')}</div>${l}</div>`;}
 $('accueil').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,p=P();vibre(12);
- if(b.id==='retour'){location.href='hub.html';return}
+ if(b.id==='retour'){onglet=null;return accueil()}
+ if('rapide' in d)return partie(suivant(p),{mise:0,terrain:p.terrain,but:7});
  if('tableau' in d)return tableauMondial(0);
  if('sortir' in d){if(+$('accueil').querySelector('.tableau').dataset.tour>0&&!confirm('Quitter ? La mise est perdue.'))return;return accueil()}
  if(d.lance){const c=CONCOURS[2],i=+d.lance;if(!qualifie(p))return;if(!i){if(jeu.sous<c.entree)return;jeu.sous-=c.entree;sauver()}return tour({c,i})}
@@ -146,7 +158,7 @@ cv.addEventListener('pointercancel',()=>doigt=null);
 
 /* ---------- la boucle : la physique, la caméra, l'image ---------- */
 const cam={o:[0,2.7,-2.1],c:[0,-.2,7.9]};
-function cible(){if(!M)return{o:[0,1.7,-1.6],c:[0,.2,5]};
+function cible(){if(!M)return{o:[0,2.7,-2.1],c:[0,.6,7.9]};
  const j=M.boules[0],a=M.actif;
  if((haut||mesure)&&j)return{o:[j.x*.8,3.5,j.z-2.3],c:[j.x,0,j.z+.1]};
  if(etat==='roule'&&a){const z=Math.max(-2.1,Math.min(8.5,a.z-4));return{o:[a.x*.5,2.5,z],c:[a.x*.7,-.6,z+9.5]}}
@@ -172,6 +184,7 @@ function reperes(t,dt){const W=innerWidth,H=innerHeight;g.clearRect(0,0,W,H);
   for(const b of M.boules){if(b.c<0||b.morte)continue;const q=vue3d.projeter(b.x,.08,b.z);if(!q)continue;const tient=b.c===p.camp&&M.boules.filter(o=>o.c===1-b.c&&!o.morte).every(o=>B.dist(o,j)>B.dist(b,j));
    if(tient){g.strokeStyle='#ffd24a';g.lineWidth=1.5;g.beginPath();g.moveTo(...pj);g.lineTo(...q);g.stroke()}
    const t=Math.max(0,Math.round((B.dist(b,j)-B.R-B.RC)*100))+' cm';g.fillStyle=tient?'#ffd24a':'rgba(14,17,46,.82)';g.fillRect(q[0]-24,q[1]-30,48,17);g.fillStyle=tient?'#23170a':'#fff';g.fillText(t,q[0],q[1]-17)}}}
+const VITRINE=[[-1,-.1,6.2,[1,.62,.08]],[0,-.45,5.4,[.62,.66,.74]],[1,.35,6,[.55,.24,.16]],[0,.2,4.3,[.62,.66,.74]]].map(([c,x,z,teinte])=>({c,x,z,y:c<0?.03:.075,teinte,tour:x*9}));
 let avant=0,dessin=0;
 const feuxCv=$('feux'),g2=feuxCv.getContext('2d');const gf=()=>{g2.clearRect(0,0,innerWidth,innerHeight);return g2};
 function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant)/1000||0);avant=ms;
@@ -185,12 +198,12 @@ function boucle(ms){requestAnimationFrame(boucle);const dt=Math.min(.1,(ms-avant
  vue3d.regarder(cam.o,cam.c);reperes(ms/1000,dt);
  /* au repos on recalcule moins souvent le terrain, pour la batterie */
  if(etat!=='roule'&&ecart<.01&&ms-dessin<(doigt?120:110))return;dessin=ms;
- vue3d.dessiner(M?M.boules:[],T3.lieu,ms/1000,M&&M.fete==='rade'?.75:0)}
+ vue3d.dessiner(M?M.boules:VITRINE,T3.lieu,ms/1000,M&&M.fete==='rade'?.75:0)}
 function taille(){const d=Math.min(2,devicePixelRatio||1);for(const[c,x]of[[sur,g],[feuxCv,g2]]){c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}dessin=0}
 addEventListener('resize',taille);
 window.Petanque={etat:()=>({etat,M,jeu})};
 (async()=>{vue3d=Terrain3D(cv);taille();
- if(!vue3d){$('accueil').innerHTML='<div class="fin"><h1>Pétanque</h1><p>Ce téléphone ne sait pas dessiner le terrain en 3D.</p><a href="hub.html">Retour au port</a></div>';return}
- if(!await charger()){$('accueil').innerHTML='<div class="fin"><p>Pas de connexion.</p><a href="hub.html">Retour au port</a></div>';return}
+ if(!vue3d){$('accueil').innerHTML='<div class="fin"><h1>Pétanque</h1><p>Ce téléphone ne sait pas dessiner le terrain en 3D.</p><a href="hub.html">Retour à l’accueil</a></div>';return}
+ if(!await charger()){$('accueil').innerHTML='<div class="fin"><p>Pas de connexion.</p><a href="hub.html">Retour à l’accueil</a></div>';return}
  T3.lieu=TERRAINS.find(t=>t.id===P().terrain).lieu;accueil();requestAnimationFrame(boucle)})();
 })();

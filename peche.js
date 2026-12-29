@@ -261,7 +261,7 @@ function rentrer(perdu){const s=sortie();etat='retour';vise=ligne=touche=combat=
  <div class="lignes"><div><b>${d.stock}</b><small>Lot${d.stock>1?'s':''} à la criée</small></div>${d.direct?`<div><b>+${euros(d.direct)}</b><small>Primes et trésors</small></div>`:''}<div><b>${euros(jeu.sous)}</b><small>Ta bourse</small></div></div>
  <div class="boutons">${d.stock?'<button type="button" class="gros sel" data-a="criee" style="flex-basis:100%">Vendre à la criée ›</button>':''}<button type="button" class="gros ${d.stock?'clair':'sel'}" data-a="encore">Encore une sortie</button><button type="button" class="gros clair" data-a="port">Le port</button></div>`)}
 let partir_=false;
-function partir(vers='hub.html'){if(partir_)return;partir_=true;$('voile').textContent=vers==='criee.html'?'La criée ouvre…':'Retour au port…';$('voile').classList.remove('ouvert');Promise.race([pousser(),new Promise(o=>setTimeout(o,2500))]).then(()=>location.href=vers)}
+function partir(vers='menu-peche.html'){if(partir_)return;partir_=true;$('voile').textContent=vers==='criee.html'?'La criée ouvre…':'Retour au port…';$('voile').classList.remove('ouvert');Promise.race([pousser(),new Promise(o=>setTimeout(o,2500))]).then(()=>location.href=vers)}
 
 /* ---------- les fiches ---------- */
 let ouverte=0,carnetOuvert=false;
@@ -277,7 +277,7 @@ function vignette(c){const id=+c.dataset.p,petit=c.dataset.petit,k=petit?1:2,im=
  c.width=petit?260:560;c.height=petit?150:270;const q=c.getContext('2d'),z=Math.min(c.width/(x1-x0),c.height/(y1-y0),c.width/180),w=(x1-x0)*z,h=(y1-y0)*z;
  q.drawImage(im,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(c.width-w)/2,(c.height-h)/2,w,h)}
 function montrerCarnet(retourHub){if(carnetOuvert||!['vise','quai'].includes(etat))return;carnetOuvert=true;
- CarnetPeche.ouvrir(carnet,()=>{if(retourHub){$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');location.replace('hub.html')}else{carnetOuvert=false;hud()}},LIEU)}
+ CarnetPeche.ouvrir(carnet,()=>{if(retourHub){$('voile').textContent='Retour au port…';$('voile').classList.remove('ouvert');location.replace('menu-peche.html')}else{carnetOuvert=false;hud()}},LIEU)}
 /* les images des poissons se préparent pendant qu'on vise, pour ne rien saccader au moment de jouer */
 let chauffe=0;setInterval(()=>{if(chauffe<ORDRE.length&&decor&&!carnetOuvert&&etat==='vise'&&!vise)Poissons.image(ORDRE[chauffe++],1.5)},420);
 $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||performance.now()-ouverte<450)return;reveil();const a=b.dataset.a;$('fiche').hidden=true;
@@ -285,7 +285,7 @@ $('fiche').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
 $('bcarnet').onclick=()=>{reveil();montrerCarnet()};
 $('rentrer').onclick=()=>{if(etat==='vise')rentrer()};
 /* quitter débarque la glacière : rien n'est perdu */
-$('retour').onclick=()=>{if(etat==='mistral'||!uid&&sb){if(!uid)location.href='hub.html';return}const s=jeu.sortie;if(s&&s.n&&etat!=='retour'){debarquer(s);sauver()}partir()};
+$('retour').onclick=()=>{if(etat==='mistral'||!uid&&sb){if(!uid)location.href='menu-peche.html';return}const s=jeu.sortie;if(s&&s.n&&etat!=='retour'){debarquer(s);sauver()}partir()};
 
 /* ---------- le doigt ---------- */
 cv.addEventListener('pointerdown',e=>{reveil();e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}

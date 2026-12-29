@@ -53,7 +53,7 @@ $('liste').addEventListener('click',e=>{const b=e.target.closest('button[data-k]
  sur='';jeu.materiel={a:a,p:Object.assign({},m.p,{[k]:i})};sauver();voir()});
 
 /* retour : de la liste aux rayons, des rayons au dock (le bouton retour du téléphone fait pareil) */
-const partir=()=>Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>location.href='hub.html');
+const partir=()=>Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>location.href='menu-peche.html');
 $('retour').addEventListener('click',()=>{if(!ouvert())return partir();if(history.state&&history.state.rayon)history.back();else{history.replaceState(null,'',location.pathname);ouvrir()}});
 addEventListener('popstate',ouvrir);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

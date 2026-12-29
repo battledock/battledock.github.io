@@ -137,7 +137,7 @@ window.Criee={etat:()=>({etat,vente,lots:lots(),sous:jeu.sous,encaisse})};
 
 (async()=>{
  await Promise.all(['700 14px Oswald','300 14px Oswald','900 14px PF','italic 14px Gar'].map(f=>document.fonts.load(f).catch(()=>{})));
- if(!sb){$('voile').textContent='Pas de connexion, reviens au port.';$('voile').onclick=()=>location.href='hub.html';return}
+ if(!sb){$('voile').textContent='Pas de connexion, reviens au port.';$('voile').onclick=()=>location.href='menu-peche.html';return}
  const se=(await sb.auth.getSession()).data.session;if(!se){location.replace('index.html');return}
  uid=se.user.id;let meta=se.user.user_metadata||{};
  try{const u=await Promise.race([sb.auth.getUser(),new Promise(o=>setTimeout(()=>o(null),4000))]);if(u&&u.data&&u.data.user)meta=u.data.user.user_metadata||meta}catch(e){}

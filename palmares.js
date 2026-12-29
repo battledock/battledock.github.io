@@ -121,7 +121,7 @@ function liste(){
 let vue=0,pret=false;
 function image(ms){requestAnimationFrame(image);if(!pret||ms-vue<33)return;vue=ms;affiche(ms)}
 ch.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tri=b.dataset.t;ch.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(navigator.vibrate)navigator.vibrate(12);trier();if(pret){liste();affiche(performance.now())}});
-$('retour').onclick=e=>{e.preventDefault();$('voile').classList.remove('ouvert');setTimeout(()=>location.href='hub.html',300)};
+$('retour').onclick=e=>{e.preventDefault();$('voile').classList.remove('ouvert');setTimeout(()=>location.href='menu-peche.html',300)};
 $('info').onclick=()=>location.reload();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 let attente=0;addEventListener('resize',()=>{clearTimeout(attente);attente=setTimeout(()=>{if(pret)disposer()},150)});

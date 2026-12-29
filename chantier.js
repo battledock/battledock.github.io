@@ -165,7 +165,7 @@ $('acheter').onclick=()=>{
  const p=article(cat,id)[2];if(possede(cat,id)||jeu.sous<p){essai=null;barque();return menu(true)}
  jeu.sous-=p;a.push(cat+':'+id);if(multi(cat)){const l=liste(cat);if(!c[l].includes(id))c[l].push(id)}else c[cat]=id;
  essai=null;sauver();barque();menu(true);annoncer(article(cat,id)[1]+' : c’est à toi');if(navigator.vibrate)navigator.vibrate(25)};
-$('retour').onclick=e=>{e.preventDefault();$('voile').classList.remove('ouvert');Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>setTimeout(()=>location.href='hub.html',250))};
+$('retour').onclick=e=>{e.preventDefault();$('voile').classList.remove('ouvert');Promise.race([envoi,new Promise(o=>setTimeout(o,2500))]).then(()=>setTimeout(()=>location.href='menu-peche.html',250))};
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 /* le clavier qui s'ouvre ne doit pas écraser le décor */
 let attente=0;addEventListener('resize',()=>{clearTimeout(attente);attente=setTimeout(()=>{if(document.activeElement&&document.activeElement.id==='nomsaisi'&&innerWidth===large&&innerHeight<haut)return;disposer()},150)});

@@ -66,7 +66,7 @@ addEventListener('resize',()=>disposer(true));
 
 (async()=>{
  const image=$('monde'),chargee=new Promise((ok,non)=>{image.onload=ok;image.onerror=non});image.src='assets/carte/monde.webp?v=1';
- if(!sb){$('voile').textContent='Pas de connexion, reviens au port.';$('voile').onclick=()=>location.href='hub.html';return}
+ if(!sb){$('voile').textContent='Pas de connexion, reviens au port.';$('voile').onclick=()=>location.href='menu-peche.html';return}
  const se=(await sb.auth.getSession()).data.session;if(!se){location.replace('index.html');return}
  uid=se.user.id;let meta=se.user.user_metadata||{};
  try{const u=await Promise.race([sb.auth.getUser(),new Promise(o=>setTimeout(()=>o(null),2500))]);if(u&&u.data&&u.data.user)meta=u.data.user.user_metadata||meta}catch(e){}
