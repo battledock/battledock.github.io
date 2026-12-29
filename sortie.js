@@ -21,7 +21,7 @@ const gagne=r=>[523,659,784,1047,1319].slice(0,3+Math.min(2,r)).forEach((f,i)=>n
 const vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
 
 /* ---------- le monde ---------- */
-const MW=3800,MH=5400,PORT={x:1900,y:5010};
+const MW=3800,MH=5400,PORT={x:1900,y:450},RIVE=390;
 let G=null,record=0;try{record=+localStorage.getItem('bd_sortie_record')||0}catch(e){}
 function toile(w,h,f){const t=document.createElement('canvas');t.width=w;t.height=h;f(t.getContext('2d'));return t}
 function blob(x,cx,cy,r,n,q){x.beginPath();const pts=[];for(let i=0;i<n;i++){const a=i/n*TAU,d=r*(1-q/2+al()*q);pts.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d*.82])}
@@ -45,12 +45,13 @@ function ile(r,pins,graine){const m=Math.ceil(r*1.75),profil=Mer.profil(graine);
 const ZONES=[{nom:'La Rade',l:[0,17,18,22,10,21,19,24]},{nom:'Les Calanques',l:[11,28,1,2,31,26,4,29,5,3]},{nom:'Le Grand Large',l:[47,50,12,34,48,15,14,13]}];
 const VIE=1.6;
 function nouvelleSortie(){
- G={ronds:[],b:{surf:0,z:0,vz:0,x:PORT.x,y:PORT.y-130,a:0,v:0,dash:0,rech:0,coque:3,invul:0},iles:[],bancs:[],objets:[],sillage:[],parts:[],textes:[],cale:[],t:0,duree:330,or:0,serie:0,mistral:false,secousse:0,msg:'Suis les mouettes pour trouver le poisson',msgT:6};
+ G={ronds:[],b:{surf:0,z:0,vz:0,x:PORT.x,y:PORT.y+120,a:Math.PI,v:0,dash:0,rech:0,coque:3,invul:0},iles:[],bancs:[],objets:[],sillage:[],parts:[],textes:[],cale:[],t:0,duree:330,or:0,serie:0,mistral:false,secousse:0,msg:'Suis les mouettes pour trouver le poisson',msgT:6};
  const I=[[330,2130,150,30],[1620,2000,190,45],[760,1650,95,14],[210,1250,210,55],[1380,1310,130,22],[1760,760,170,35],[620,720,120,18],[1100,430,75,6],[150,250,140,25]];
  const B=[[1900,4400,0],[1100,4100,0],[2700,4000,0],[500,4500,0],[3300,4700,0],[1900,3500,0],[2000,2900,1],[1050,2450,1],[3100,2900,1],[500,3200,1],[3350,2000,1],[1900,2200,1],[2300,1500,1],[840,840,2],[2800,660,2],[1800,360,2],[400,1700,2],[3400,1100,2],[1500,900,2]];
+ for(const b of B)b[1]=MH-b[1];
  const libre=(x,y,r)=>Math.hypot(x-PORT.x,y-PORT.y)>r+420&&!B.some(q=>Math.hypot(x-q[0],y-q[1])<r+110);
- for(const[x,y,r,p]of I){const X=x*2,Y=y*2;if(libre(X,Y,r))G.iles.push({x:X,y:Y,r,...ile(r,p,X+Y*3)})}
- for(const[x,y,r,p]of[[1500,4750,120,16],[2450,4650,90,10],[3000,3400,160,30],[1350,3150,100,12],[2500,2900,80,8],[300,3900,180,34],[2650,1950,140,24],[1400,2000,90,9],[3500,3300,130,20],[2100,1150,120,18],[700,300,100,12],[3300,400,150,26],[1650,2600,70,5]])if(libre(x,y,r))G.iles.push({x,y,r,...ile(r,p,x+y*3)});
+ for(const[x,y,r,p]of I){const X=x*2,Y=MH-y*2;if(libre(X,Y,r))G.iles.push({x:X,y:Y,r,...ile(r,p,X+Y*3)})}
+ for(const[x,y,r,p]of[[1500,4750,120,16],[2450,4650,90,10],[3000,3400,160,30],[1350,3150,100,12],[2500,2900,80,8],[300,3900,180,34],[2650,1950,140,24],[1400,2000,90,9],[3500,3300,130,20],[2100,1150,120,18],[700,300,100,12],[3300,400,150,26],[1650,2600,70,5]].map(i=>[i[0],MH-i[1],i[2],i[3]]))if(libre(x,y,r))G.iles.push({x,y,r,...ile(r,p,x+y*3)});
  if(merGL)merGL.cotes(G.iles);
  B.forEach(([x,y,z])=>G.bancs.push(nouveauBanc(x,y,z)));
 
@@ -106,7 +107,7 @@ function majMer(dt){
  if(G.parts.length>150)G.parts.splice(0,G.parts.length-150);
  let vx=b.vx,vy=b.vy;
  if(G.mistral){const r=Math.sin(G.t*.9)*.5+.8;vx+=34*r;vy-=12*r;if(al()<dt*30)G.parts.push({x:b.x+U(-300,200),y:b.y+U(-450,450),vx:420,vy:-90,t:0,d:.5,r:1,vent:1})}
- b.x=borne(b.x+vx*dt,50,MW-50);b.y=borne(b.y+vy*dt,50,MH-(Math.abs(b.x-PORT.x)<300?330:60));
+ b.x=borne(b.x+vx*dt,50,MW-50);b.y=borne(b.y+vy*dt,RIVE,MH-60);
  for(const o of G.iles){if(o.roc&&b.z>14)continue;const dx=b.x-o.x,dy=(b.y-o.y)/.85,d=Math.hypot(dx,dy),m=o.r*.95+22;if(d<m){const nx=dx/(d||1),ny=dy/(d||1);b.x=o.x+nx*m;b.y=o.y+ny*m*.85;
    const choc=-(b.vx*nx+b.vy*ny);
    if(choc>0){b.vx+=nx*choc;b.vy+=ny*choc} /* on longe la côte */
@@ -238,7 +239,7 @@ function etalonnage(soir){
  g.globalCompositeOperation='multiply';g.globalAlpha=.6;g.drawImage(vignette,X,0,W,H);
  g.restore()}
 function mer(T){
- const b=G.b,vw=390,cx=borne(b.x-vw/2+(b.vx||0)*.22,0,MW-vw),pres=borne((b.y-PORT.y+700)/550,0,1)*borne((700-Math.abs(b.x-PORT.x))/300,0,1),cy=borne(b.y-H*(.55-.25*pres)+(b.vy||0)*.26,0,MH-H);
+ const b=G.b,vw=390,pres=borne((PORT.y+650-b.y)/450,0,1)*borne((700-Math.abs(b.x-PORT.x))/300,0,1),cx=borne(borne(mix(b.x-vw/2+(b.vx||0)*.22,PORT.x-vw/2,pres),b.x-330,b.x-60),0,MW-vw),cy=borne(Math.max((b.y-H*.55+(b.vy||0)*.26)*(1-pres),b.y-H*.78),0,MH-H);
  const suit=1-Math.exp(-G.dt*4.5);G.cx=G.cx===undefined?cx:mix(G.cx,cx,suit);G.cy=G.cy===undefined?cy:mix(G.cy,cy,suit);
  g.save();if(G.secousse>0)g.translate(U(-7,7)*G.secousse,U(-7,7)*G.secousse);
  const X=G.cx,Y=G.cy;eau(X,Y,T);g.translate(-X,-Y);
@@ -258,8 +259,8 @@ function mer(T){
   for(let i=0;i<3;i++){const k=(T*.6+i/3+o.ph)%1;g.strokeStyle=`rgba(230,252,255,${.6*(1-k)})`;g.lineWidth=1.5;g.beginPath();g.ellipse(o.x,o.y,18+k*56,(18+k*56)*.7,0,0,TAU);g.stroke()}
   for(let i=0;i<6;i++){const k=(T*1.3+i*.37)%1;g.fillStyle=`rgba(255,255,255,${1-k})`;g.beginPath();g.arc(o.x+Math.sin(i*7+o.ph)*34,o.y+Math.cos(i*5)*24,1+k*2.5,0,TAU);g.fill()}}
  /* le port */
- if(vu(PORT.x,PORT.y,400)){const px=PORT.x,py=PORT.y;
-  Port.dessine(g,px,MH,T,borne((G.t/G.duree-.4)*2.2,0,1));
+ if(cy<700){const px=PORT.x,py=PORT.y;
+  Port.dessine(g,px,T,borne((G.t/G.duree-.4)*2.2,0,1),cx-LX(),cv.width/K);
   g.setLineDash([8,10]);g.lineDashOffset=-T*20;g.strokeStyle='rgba(255,226,140,.9)';g.lineWidth=2.5;g.beginPath();g.ellipse(px,py,105,70,0,0,TAU);g.stroke();g.setLineDash([])}
  for(const o of G.objets){if(o.pris||!vu(o.x,o.y,80))continue;g.save();g.translate(o.x,o.y+(o.type==='caisse'?Math.sin(T*2+o.ph)*3:0));
   if(o.type==='caisse'){g.rotate(Math.sin(T+o.ph)*.25);g.fillStyle='rgba(2,25,40,.3)';g.fillRect(-9,-6,24,24);g.fillStyle='#a8743c';g.fillRect(-12,-12,24,24);g.strokeStyle='#5f3c1c';g.lineWidth=2.5;g.strokeRect(-12,-12,24,24);g.beginPath();g.moveTo(-12,-12);g.lineTo(12,12);g.stroke()}
@@ -392,7 +393,7 @@ function majPeche(dt){
 function perdu(m){const f=P.f;P.poissons.splice(P.poissons.indexOf(f),1);P.f=null;P.etat='leurre';G.serie=0;P.mot={t:m,v:2};vibre(200);note(220,.5,'sawtooth',.14,70)}
 function pris(){const f=P.f,p=F[f.id];G.serie++;const bonus=1+Math.min(4,G.serie-1)*.25,taille=.7+.6*(f.cm-p.cm[0])/(p.cm[1]-p.cm[0]||1),prix=Math.max(1,Math.round(p.prix*taille*bonus));
  G.cale.push({id:f.id,cm:f.cm,prix});P.poissons.splice(P.poissons.indexOf(f),1);P.prise={id:f.id,cm:f.cm,prix,bonus,t:0};P.etat='prise';P.f=null;P.banc.n--;gagne(p.rar);vibre([50,50,50,50,150]);plouf(.5)}
-function apres(){if(P.banc.n<=0){const o=P.banc,z=o.z;setTimeout(()=>{if(!G)return;let x,y,k=0;do{x=U(150,MW-150);y=z===0?U(3500,4800):z===1?U(1700,3300):U(300,1500);k++}while(k<30&&G.iles.some(i=>Math.hypot(x-i.x,y-i.y)<i.r+100));Object.assign(o,nouveauBanc(x,y,z))},20000);quitterPeche();dire('Le banc a filé. Cherche le suivant',3)}
+function apres(){if(P.banc.n<=0){const o=P.banc,z=o.z;setTimeout(()=>{if(!G)return;let x,y,k=0;do{x=U(150,MW-150);y=z===0?U(600,1900):z===1?U(2100,3700):U(3900,5100);k++}while(k<30&&G.iles.some(i=>Math.hypot(x-i.x,y-i.y)<i.r+100));Object.assign(o,nouveauBanc(x,y,z))},20000);quitterPeche();dire('Le banc a filé. Cherche le suivant',3)}
  else if(G.cale.length>=8){quitterPeche();dire('Cale pleine : rentre au port',4)}else{P.etat='leurre';P.prise=null}}
 function peche(){
  const T=P.t,S=SURF(),z=P.banc.z,f=P.f;

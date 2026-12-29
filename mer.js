@@ -62,7 +62,7 @@ void main(){
  {vec2 s=p;float avant=-1.,ya=s.y+amp;
   for(int i=0;i<10;i++){float y=s.y+amp*(1.-float(i)/9.),h=relief(vec2(s.x,y)),ecart=h*amp-(y-s.y);
    if(ecart>=0.){float k=i==0?0.:ecart/(ecart-avant);p=vec2(s.x,mix(y,ya,clamp(k,0.,1.)));H=h;break;}avant=ecart;ya=y;}}
- float large=clamp((3600.-p.y)/2800.,0.,1.);
+ float large=clamp((p.y-1800.)/2800.,0.,1.);
  float fond=fbm(p/520.+4.);
  vec3 col=mix(vec3(.02,.3,.45),vec3(.008,.15,.32),smoothstep(.3,.72,fond));
  col=mix(col,vec3(.008,.08,.24),large*.75);
