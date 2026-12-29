@@ -3,20 +3,16 @@
 (function(){
 const $=i=>document.getElementById(i),B=Boules,cv=$('terrain'),sur=$('dessus'),g=sur.getContext('2d');
 const GENS=[
- {id:'mireille',nom:'Mireille',titre:'La buraliste. Pointe, ne pardonne rien.',erreur:.085,tireur:.1,mise:10,tete:{pe:0,ch:0,po:1,ba:0,ag:1,cv:4,so:1},
+ {id:'mireille',nom:'Mireille',niveau:'Facile',titre:'La buraliste. Pointe tranquillement.',erreur:.11,tireur:.08,mise:10,force:0,
   dit:{debut:'Dépêche-toi, j’ouvre le tabac à deux heures.',bien:'Ça, c’est du travail propre.',mal:'J’ai pas mes lunettes.',toi:'Tiens. Un coup de chance.',gagne:'Tu repasseras. Avec la monnaie.',perd:'Je te fais plus crédit.'}},
- {id:'karim',nom:'Karim',titre:'Dit le Compas. Mesure avant de parler.',erreur:.06,tireur:.3,mise:25,tete:{pe:2,ch:1,cc:2,po:0,ba:2,ag:0,cv:0},
-  dit:{debut:'J’ai le mètre. Je dis ça, je dis rien.',bien:'Au millimètre.',mal:'Y’a un caillou. Je l’ai vu, le caillou.',toi:'Attends, je mesure quand même.',gagne:'Les maths, mon frère.',perd:'Ton mètre est truqué. Ah non, c’est le mien.'}},
- {id:'toussaint',nom:'Toussaint',titre:'Grutier. Tire sur tout ce qui brille.',erreur:.045,tireur:.85,mise:50,tete:{pe:4,ch:3,cc:1,po:2,ba:3,cv:2},
+ {id:'toussaint',nom:'Toussaint',niveau:'Moyen',titre:'Grutier. Tire sur tout ce qui brille.',erreur:.042,tireur:.6,mise:50,force:0,
   dit:{debut:'Moi je pointe pas. Je déménage.',bien:'Carreau ! Signe en bas.',mal:'C’était un tir de reconnaissance.',toi:'Profite, je vais la sortir.',gagne:'Conteneur livré.',perd:'La grue était en panne.'}},
- {id:'nine',nom:'Nine',titre:'Vingt ans, championne. Lève pas les yeux de son téléphone.',erreur:.03,tireur:.55,mise:100,tete:{pe:1,ch:4,cc:3,po:5,ba:0,cv:1},
-  dit:{debut:'On fait vite, j’ai un live.',bien:'Ok.',mal:'J’avais une notif.',toi:'Pas mal pour un boomer.',gagne:'Merci pour la vidéo.',perd:'Ça, je poste pas.'}},
- {id:'ange',nom:'Papé Ange',titre:'La légende. Trente-deux coupes et un genou.',erreur:.016,tireur:.5,mise:200,tete:{pe:1,ch:2,cc:4,po:0,ba:1,ag:1,cv:3},
+ {id:'ange',nom:'Papé Ange',niveau:'Très dur',titre:'La légende. Trente-deux coupes et un genou.',erreur:.004,tireur:1,mise:200,force:1,
   dit:{debut:'Ton grand-père jouait mieux. Voyons toi.',bien:'Et encore, j’ai mal au genou.',mal:'C’est pour te laisser espérer.',toi:'Là, il m’a plu.',gagne:'Reviens quand tu auras de la barbe.',perd:'La relève. Il était temps, vaï.'}}];
 const BOULES=[['acier','Acier du dimanche','Ça roule. En principe.',0,[.62,.66,.74],.034],['inox','Inox striées','Un peu plus de régularité.',300,[.90,.93,1],.024],['bronze','Bronze du Panier','Lourdes, dociles.',900,[.95,.62,.30],.017],
  ['carbone','Carbone noir','Précises et intimidantes.',2000,[.20,.22,.27],.011],['or','Dorées de parvenu','On te déteste, mais tu vises juste.',6000,[1.25,.90,.32],.007]];
 const TERRAINS=[{id:'quartier',nom:'Place des platanes',desc:'Gravier, ombre et mauvaise foi.',prix:0,lieu:0,frein:1.25,bosses:.3},{id:'port',nom:'Quai au couchant',desc:'Stabilisé : ça file.',prix:500,lieu:1,frein:.95,bosses:.14},{id:'calanque',nom:'La calanque',desc:'Sable et cailloux : ça freine et ça dévie.',prix:1500,lieu:2,frein:1.9,bosses:.75}];
-const CONCOURS=[{id:'quartier',nom:'Concours du quartier',entree:30,prix:150,qui:['mireille','karim','toussaint'],t:'quartier'},{id:'port',nom:'Trophée du Port',entree:100,prix:600,qui:['karim','toussaint','nine'],t:'port'},{id:'rade',nom:'Mondial de la Rade',entree:300,prix:2000,qui:['toussaint','nine','ange'],t:'calanque'}];
+const CONCOURS=[{id:'quartier',nom:'Concours du quartier',entree:30,prix:150,qui:['mireille','toussaint'],t:'quartier'},{id:'port',nom:'Trophée du Port',entree:100,prix:600,qui:['toussaint','ange'],t:'port'},{id:'rade',nom:'Mondial de la Rade',entree:300,prix:2000,qui:['mireille','toussaint','ange'],t:'calanque'}];
 const euros=n=>Math.round(n).toLocaleString('fr-FR')+' €',vibre=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
 const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
@@ -29,6 +25,9 @@ async function charger(){try{sb=supabase.createClient('https://zpfkekiavlfphialv
  const frais=await sb.auth.getUser().catch(()=>null),user=frais&&frais.data&&frais.data.user||u,m=user.user_metadata||{};uid=user.id;
  jeu=Object.assign({sous:0,maj:0},[m.jeu,lire('bd_jeu_'+uid)].filter(Boolean).sort((a,b)=>(b.maj||0)-(a.maj||0))[0]);
  moi={nom:m.pseudo||'Toi',tete:m.avatar&&m.avatar.v2};return true}catch(e){console.warn(e);return false}}
+const visage=a=>`assets/petanque/${a.id}.svg?v=1`;
+/* le visage de l’adversaire dans le tableau des scores */
+function visageSur(c,a){const im=new Image();im.onload=()=>{const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height)};im.src=visage(a)}
 const portrait=(c,choix)=>{try{window.Marin&&Marin.portrait(c,choix||{},true)}catch(e){}};
 
 /* ---------- l'accueil ---------- */
@@ -37,16 +36,15 @@ const bille=t=>`background:radial-gradient(circle at 35% 28%,#fff,rgb(${t.map(v=
 function accueil(){const p=P();etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
  const rang=p.points>=60?'Légende du quartier':p.points>=30?'Terreur des platanes':p.points>=12?'Pointeur reconnu':'Touriste';
  let l='';
- if(onglet==='defi')l=GENS.map((a,i)=>{const ouvert=i===0||p.battus.includes(GENS[i-1].id),paie=jeu.sous>=a.mise;return`<div class="carte"><canvas width="104" height="104" data-tete="${a.id}"></canvas><div class="t"><b>${a.nom}${p.battus.includes(a.id)?' ✓':''}</b><small>${ouvert?a.titre:'Bats '+GENS[i-1].nom+' d’abord.'}</small></div>
+ if(onglet==='defi')l=GENS.map((a,i)=>{const ouvert=i===0||p.battus.includes(GENS[i-1].id),paie=jeu.sous>=a.mise;return`<div class="carte"><img class="visage" src="${visage(a)}" alt=""><div class="t"><b>${a.nom}${p.battus.includes(a.id)?' ✓':''}</b><em>${a.niveau}</em><small>${ouvert?a.titre:'Bats '+GENS[i-1].nom+' d’abord.'}</small></div>
   <div style="display:flex;flex-direction:column;gap:6px"><button class="pilule" data-jouer="${a.id}" data-mise="0" ${ouvert?'':'disabled'}>Amical</button><button class="pilule or" data-jouer="${a.id}" data-mise="${a.mise}" ${ouvert&&paie?'':'disabled'}>Miser ${a.mise} €</button></div></div>`}).join('');
- if(onglet==='concours')l=CONCOURS.map(c=>`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>Trois parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
+ if(onglet==='concours')l=CONCOURS.map(c=>`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
  const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':euros(x.prix)}</button></div>`}).join('');
  if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<div class="bille" style="${bille(x.t)}"></div><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  if(onglet==='terrains')l=magasin(TERRAINS,'terrains','terrain',x=>`<div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au port">‹</button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
  <h1>Pétanque</h1><p>${rang} · ${p.v} victoire${p.v>1?'s':''}, ${p.d} défaite${p.d>1?'s':''}</p>
- <div class="onglets">${[['defi','Défis'],['concours','Concours'],['boules','Boules'],['terrains','Terrains']].map(([k,n])=>`<button class="pilule ${k===onglet?'pris':''}" data-onglet="${k}">${n}</button>`).join('')}</div>${l}</div>`;
- e.querySelectorAll('canvas[data-tete]').forEach(c=>portrait(c,GENS.find(a=>a.id===c.dataset.tete).tete))}
+ <div class="onglets">${[['defi','Défis'],['concours','Concours'],['boules','Boules'],['terrains','Terrains']].map(([k,n])=>`<button class="pilule ${k===onglet?'pris':''}" data-onglet="${k}">${n}</button>`).join('')}</div>${l}</div>`;}
 $('accueil').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,p=P();vibre(12);
  if(b.id==='retour'){location.href='hub.html';return}
  if(d.onglet){onglet=d.onglet;return accueil()}
@@ -63,7 +61,8 @@ function parler(quoi){if(!M)return;$('bulle').hidden=false;$('bulle').firstEleme
 function partie(adv,o){$('accueil').hidden=true;$('fin').hidden=true;['haut','bas'].forEach(i=>$(i).hidden=false);
  const terrain=TERRAINS.find(t=>t.id===o.terrain);T3.lieu=terrain.lieu;attente=[];
  M={adv,o,terrain,score:[0,0],mene:0,debut:Math.random()<.5?0:1,boules:[],reste:[3,3],joueur:-1,bulle:0,actif:null};
- for(const[k,n,t]of[[0,moi.nom,moi.tete],[1,adv.nom,adv.tete]]){const e=$('c'+k);e.querySelector('b').textContent=n;portrait(e.querySelector('canvas'),t)}
+ for(const[k,n]of[[0,moi.nom],[1,adv.nom]])$('c'+k).querySelector('b').textContent=n;
+ portrait($('c0').querySelector('canvas'),moi.tete);visageSur($('c1').querySelector('canvas'),adv);
  nouvelleMene();parler('debut')}
 function tableau(){$('pts').innerHTML=`${M.score[0]} – ${M.score[1]}<small>en ${M.o.but}</small>`;
  for(const k of[0,1]){$('c'+k).querySelector('i').innerHTML=[0,1,2].map(i=>`<s class="${i<M.reste[k]?'':'vide'}"></s>`).join('');$('c'+k).classList.toggle('joue',M.joueur===k)}}
@@ -94,7 +93,7 @@ function finPartie(gagne){const p=P(),o=M.o,adv=M.adv;etat='fin';['haut','bas','
  let ligne='',bouton='';
  if(gagne){p.v++;p.points+=1+GENS.indexOf(adv);if(!p.battus.includes(adv.id))p.battus.push(adv.id);
   if(o.mise){jeu.sous+=o.mise*2;ligne='+'+euros(o.mise)}
-  if(o.concours){const k=o.concours;if(k.i<2){ligne='Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">TOUR SUIVANT</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
+  if(o.concours){const k=o.concours;if(k.i<k.c.qui.length-1){ligne='Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">TOUR SUIVANT</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
  else{p.d++;if(o.mise)ligne='−'+euros(o.mise);if(o.concours)ligne='Éliminé du concours'}
  sauver();const e=$('fin');e.hidden=false;
  e.innerHTML=`<div class="fin"><h1>${gagne?'Gagné !':'Perdu'}</h1><p>${M.score[0]} – ${M.score[1]}${ligne?' · '+ligne:''}<br><i>« ${adv.dit[gagne?'perd':'gagne']} »</i></p>${bouton}<button class="pilule" id="ok">CONTINUER</button></div>`;

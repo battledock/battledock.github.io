@@ -48,7 +48,9 @@ function penser(boules,camp,perso,T){const c=boules.find(b=>b.c<0),D=Math.hypot(
   return(p.camp===camp?p.n:p.camp<0?0:-p.n)*10-Math.min(3,...mien)};
  let best={n:-1e9};const essai=(mode,d,a,bonus=0)=>{const n=note(mode,d,a)+bonus;if(n>best.n)best={mode,d,a,n}};
  for(let i=-6;i<=8;i++)for(let j=-2;j<=2;j++)essai('pointe',D+i*.18,cap+j*.028);
- if(Math.random()<perso.tireur)for(const b of boules)if(b.c===1-camp&&!b.morte)for(const e of[-.08,0,.08])essai('tir',Math.hypot(b.x,b.z)+e,Math.atan2(b.x,b.z),2);
+ /* le champion affine son meilleur coup */
+ if(perso.force){const b0=best;for(let i=-4;i<=4;i++)for(let j=-3;j<=3;j++)essai('pointe',b0.d+i*.04,b0.a+j*.007)}
+ if(Math.random()<perso.tireur)for(const b of boules)if(b.c===1-camp&&!b.morte)for(const e of perso.force?[-.12,-.08,-.04,0,.04,.08,.12]:[-.08,0,.08])for(const c of perso.force?[-.012,0,.012]:[0])essai('tir',Math.hypot(b.x,b.z)+e,Math.atan2(b.x,b.z)+c,perso.force?0:2);
  const e=perso.erreur*(best.mode==='tir'?1.3:1);
  return{mode:best.mode,d:best.d*(1+gauss()*e),a:best.a+gauss()*e*.28}}
 return{R,RC,LARG,LONG,DT,lancer,pas,bouge,dist,points,aQui,penser,gauss}})();
