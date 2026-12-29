@@ -17,10 +17,8 @@ const voile_haut=(h)=>{const d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,
 const filet=(x0,x1,y)=>{const d=g.createLinearGradient(x0,0,x1,0);d.addColorStop(0,'rgba(241,210,146,0)');d.addColorStop(1,'rgba(241,210,146,.95)');g.fillStyle=d;g.fillRect(Math.min(x0,x1),y,Math.abs(x1-x0),1.2)};
 function rose(x,y,r){const b=G.b,e=(r-6)/900;medaillon(x,y,r,()=>{
   g.save();g.translate(x,y);for(let i=0;i<8;i++){const L=i%2?r*.48:r*.82;g.rotate(i?TAU/8:0);g.fillStyle='rgba(241,210,146,.17)';g.beginPath();g.moveTo(0,-L);g.lineTo(r*.09,0);g.lineTo(0,0);g.fill();g.fillStyle='rgba(241,210,146,.07)';g.beginPath();g.moveTo(0,-L);g.lineTo(-r*.09,0);g.lineTo(0,0);g.fill()}g.restore();
-  const ry=y+(RIVE-40-b.y)*e;if(ry>y-r){g.fillStyle='#8c5f3c';g.fillRect(x-r,y-r,2*r,ry-y+r)}
   for(const o of G.iles){if(!o.roc)rond(x+(o.x-b.x)*e,y+(o.y-b.y)*e,Math.max(1.8,o.r*e),'#cdb98f')}
   for(const o of G.bancs)if(o.n>0){const px=x+(o.x-b.x)*e,py=y+(o.y-b.y)*e;rond(px,py,2.4,['#8fe8ff','#7dffb0','#ff9ad2'][o.z]);rond(px,py,4.5,null,'rgba(143,232,255,.45)')}});
- const a=Math.atan2(PORT.y-b.y,PORT.x-b.x),d=Math.min(r-2,Math.hypot(PORT.x-b.x,PORT.y-b.y)*e);rond(x+Math.cos(a)*d,y+Math.sin(a)*d,4,'#ffd45e','#1a1030',1.5);
  g.save();g.translate(x,y);g.rotate(b.a);g.fillStyle='#fff8e8';g.beginPath();g.moveTo(0,-8);g.lineTo(5,6);g.lineTo(0,3);g.lineTo(-5,6);g.fill();g.restore()}
 function hudRade(T){
  const b=G.b,o=bancProche(),W0=-LX(),W1=cv.width/K;
@@ -34,13 +32,13 @@ function hudRade(T){
  g.fillStyle='#c4401d';g.beginPath();g.roundRect(228,59,36,15,7.5);g.fill();g.strokeStyle='#ffe0a8';g.lineWidth=.8;g.stroke();ecrit('bêta',246,70,'600 11px EBG','#fff');
  /* l'action, comme « PÊCHER » */
  const ya=H-148;
- if(o){const plein=G.cale.length>=8;action(plein?'RENTRER':'MOUILLER',ya,23,9);
-   ecrit(plein?'ta cale est pleine':'un banc frétille sous la coque',195,ya+21,'italic 400 14px EBG','#ffdcae');if(!plein)boutons.push({x:20,y:ya-34,w:350,h:62,f:()=>commencerPeche(o)})}
+ if(o){const plein=G.cale.length>=8;action(plein?'VENDRE':'MOUILLER',ya,23,9);
+   ecrit(plein?'ta cale est pleine':'un banc frétille sous la coque',195,ya+21,'italic 400 14px EBG','#ffdcae');boutons.push({x:20,y:ya-34,w:350,h:62,f:()=>plein?fin(true):commencerPeche(o)})}
  if(G.msgT>0){g.globalAlpha=borne(G.msgT,0,1);const ym=o?ya-40:ya+4;ecrit(G.msg,195,ym,'italic 400 17px EBG','#fff5dc');g.globalAlpha=1}
  /* la flèche vers le port (cale pleine) ou le banc le plus proche */
- let c=G.cale.length>=8?PORT:null;if(!c){let m=1e9;for(const q of G.bancs)if(q.n>0){const l=Math.hypot(q.x-b.x,q.y-b.y);if(l<m){m=l;c=q}}}
+ let c=null;if(G.cale.length<8){let m=1e9;for(const q of G.bancs)if(q.n>0){const l=Math.hypot(q.x-b.x,q.y-b.y);if(l<m){m=l;c=q}}}
  if(c){const sx=c.x-G.cx,sy=c.y-G.cy;if(sx<-20||sx>410||sy<0||sy>H){const a=Math.atan2(sy-H/2,sx-195),x=borne(195+Math.cos(a)*400,34,356),yf=borne(H/2+Math.sin(a)*600,120,H-235);
-   medaillon(x,yf,18);g.save();g.translate(x,yf);g.rotate(a);g.fillStyle=c===PORT?'#ffd45e':'#bfefff';g.beginPath();g.moveTo(11,0);g.lineTo(-6,-7);g.lineTo(-2,0);g.lineTo(-6,7);g.fill();g.restore();ecrit(c===PORT?'Port':Math.round(Math.hypot(c.x-b.x,c.y-b.y)/10)+' m',x,yf+36,'600 13px EBG','#fff')}}
+   medaillon(x,yf,18);g.save();g.translate(x,yf);g.rotate(a);g.fillStyle='#bfefff';g.beginPath();g.moveTo(11,0);g.lineTo(-6,-7);g.lineTo(-2,0);g.lineTo(-6,7);g.fill();g.restore();ecrit('Banc '+Math.round(Math.hypot(c.x-b.x,c.y-b.y)/10)+' m',x,yf+36,'600 13px EBG','#fff')}}
  /* les trois médaillons */
  const y=H-70;
  rose(70,y,33);ecrit('Carte',70,y+52,'600 14px EBG','#ffe9bd','center',.6);
@@ -51,7 +49,8 @@ function hudRade(T){
  boutons.push({x:148,y:y-58,w:94,h:96,f:voileur});
  medaillon(320,y,33,()=>g.drawImage(icones.poisson,320-23,y-23,46,46));
  for(let i=0;i<8;i++){const a=-Math.PI/2+i*TAU/8;g.strokeStyle=i<G.cale.length?'#8ff0ff':'rgba(241,210,146,.22)';g.lineWidth=4;g.beginPath();g.arc(320,y,39,a+.07,a+TAU/8-.07);g.stroke()}
- ecrit('Cale '+G.cale.length+'/8',320,y+52,'600 14px EBG','#ffe9bd','center',.6);
+ if(G.cale.length)boutons.push({x:278,y:y-42,w:84,h:104,f:()=>{joy=null;fin(true)}});
+ ecrit((G.cale.length?'Vendre ':'Cale ')+G.cale.length+'/8',320,y+52,'600 14px EBG','#ffe9bd','center',.6);
  if(joy){rond(joy.x0,joy.y0,54,'rgba(255,255,255,.1)','rgba(241,210,146,.65)',1.5);rond(joy.x,joy.y,22,or(joy.y-22,joy.y+22))}
 }
 /* le haut de l'écran pendant la pêche */
