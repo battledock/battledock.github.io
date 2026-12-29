@@ -1,4 +1,4 @@
-/* La Grande Sortie (bêta) : naviguer, chercher les bancs, pêcher, rentrer avant le mistral.
+/* La Grande Sortie (bêta) : naviguer, chercher les bancs, pêcher, rentrer vendre au port.
    Indépendant du reste : lit le bateau et le marin du joueur, n'écrit rien dans sa partie (ni argent, ni carnet). */
 'use strict';
 const TAU=Math.PI*2,cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -45,7 +45,7 @@ function ile(r,pins,graine){const m=Math.ceil(r*1.75),profil=Mer.profil(graine);
 const ZONES=[{nom:'La Rade',l:[0,17,18,22,10,21,19,24]},{nom:'Les Calanques',l:[11,28,1,2,31,26,4,29,5,3]},{nom:'Le Grand Large',l:[47,50,12,34,48,15,14,13]}];
 const VIE=1.6;
 function nouvelleSortie(){
- G={ronds:[],b:{surf:0,z:0,vz:0,x:PORT.x,y:PORT.y+120,a:Math.PI,v:0,dash:0,rech:0,coque:3,invul:0},iles:[],bancs:[],objets:[],sillage:[],parts:[],textes:[],cale:[],t:0,duree:330,or:0,serie:0,mistral:false,secousse:0,msg:'Suis les mouettes pour trouver le poisson',msgT:6};
+ G={ronds:[],b:{surf:0,z:0,vz:0,x:PORT.x,y:PORT.y+120,a:Math.PI,v:0,dash:0,rech:0,coque:3,invul:0},iles:[],bancs:[],objets:[],sillage:[],parts:[],textes:[],cale:[],t:0,duree:330,or:0,serie:0,secousse:0,msg:'Suis les mouettes pour trouver le poisson',msgT:6};
  const I=[[330,2130,150,30],[1620,2000,190,45],[760,1650,95,14],[210,1250,210,55],[1380,1310,130,22],[1760,760,170,35],[620,720,120,18],[1100,430,75,6],[150,250,140,25]];
  const B=[[1900,4400,0],[1100,4100,0],[2700,4000,0],[500,4500,0],[3300,4700,0],[1900,3500,0],[2000,2900,1],[1050,2450,1],[3100,2900,1],[500,3200,1],[3350,2000,1],[1900,2200,1],[2300,1500,1],[840,840,2],[2800,660,2],[1800,360,2],[400,1700,2],[3400,1100,2],[1500,900,2]];
  for(const b of B)b[1]=MH-b[1];
@@ -74,9 +74,7 @@ function dire(m,d){G.msg=m;G.msgT=d||2.5}
 function flotte(t,x,y,c){G.textes.push({t,x,y,c:c||'#fff7df',v:0})}
 function gerbe(x,y,n,c){for(let i=0;i<n;i++){const a=al()*TAU,v=U(20,120);G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,d:U(.4,.9),r:U(1.5,4),c:c||'#eafcff'})}}
 function majMer(dt){
- const b=G.b;G.dt=dt;G.t+=dt;const reste=G.duree-G.t;
- if(!G.mistral&&reste<60){G.mistral=true;dire('Le mistral se lève ! Rentre au port',4);vibre([80,60,80]);note(160,1.4,'sawtooth',.1,90)}
- if(reste<=0){fin(false);return}
+ const b=G.b;G.dt=dt;G.t+=dt;
  /* la barque obéit tout de suite : la vitesse rejoint le pouce, la proue suit la vitesse */
  let jx=0,jy=0;
  if(joy){const dx=joy.x-joy.x0,dy=joy.y-joy.y0,d=Math.hypot(dx,dy);if(d>48){joy.x0=joy.x-dx/d*48;joy.y0=joy.y-dy/d*48}if(d>5){const f=borne((d-5)/29,0,1);jx=dx/d*f;jy=dy/d*f}}
@@ -106,7 +104,6 @@ function majMer(dt){
  for(const r of G.ronds)r.t+=dt;G.ronds=G.ronds.filter(r=>r.t<.9);
  if(G.parts.length>150)G.parts.splice(0,G.parts.length-150);
  let vx=b.vx,vy=b.vy;
- if(G.mistral){const r=Math.sin(G.t*.9)*.5+.8;vx+=34*r;vy-=12*r;if(al()<dt*30)G.parts.push({x:b.x+U(-300,200),y:b.y+U(-450,450),vx:420,vy:-90,t:0,d:.5,r:1,vent:1})}
  b.x=borne(b.x+vx*dt,50,MW-50);b.y=borne(b.y+vy*dt,RIVE,MH-60);
  for(const o of G.iles){if(o.roc&&b.z>14)continue;const dx=b.x-o.x,dy=(b.y-o.y)/.85,d=Math.hypot(dx,dy),m=o.r*.95+22;if(d<m){const nx=dx/(d||1),ny=dy/(d||1);b.x=o.x+nx*m;b.y=o.y+ny*m*.85;
    const choc=-(b.vx*nx+b.vy*ny);
@@ -129,7 +126,7 @@ let carreaux=null;
 const merGL=Mer.creer();
 /* la mer calculée ; faux si indisponible, l'ancienne prend le relais */
 function eauVive(cx,cy,T){if(!merGL)return false;const W=cv.width/K;
- const c=merGL.rendre(cx-LX(),cy,W,H,lent?.65:Math.min(K,1.15),T,G&&ecran==='mer'&&G.mistral?1:0,G&&ecran==='mer'?borne((G.t/G.duree-.4)*2.2,0,1):0);
+ const c=merGL.rendre(cx-LX(),cy,W,H,lent?.65:Math.min(K,1.15),T,0,G&&ecran==='mer'?borne((G.t/G.duree-.4)*2.2,0,1):0);
  if(!c)return false;g.imageSmoothingEnabled=true;g.drawImage(c,-LX(),0,W,H);return true}
 function preparerEau(){const n=Math.round(520*K),m=Math.round(400*K);
  carreaux={n,m,K,fond:toile(n,n,q=>q.drawImage(fondImg,0,0,n,n)),ref:toile(m,m,q=>q.drawImage(refImg,0,0,m,m)),
@@ -275,7 +272,7 @@ function mer(T){
  if(volume){
   /* la houle sous la coque : il monte, redescend et roule avec elle (amorti près des côtes) */
   let flot=0,roulis=0;if(merGL){const t=T%3600,calme=G.iles.reduce((m,o)=>Math.min(m,borne((Math.hypot(b.x-o.x,(b.y-o.y)/.84)-o.r)/150,.12,1)),1),h=x=>Mer.relief(x,b.y+14,t);
-   flot=borne((h(b.x)-.25)*32,-9,18)*calme*(G.mistral?1.4:1);roulis=borne((h(b.x+34)-h(b.x-34))*.32,-.14,.14)*calme}
+   flot=borne((h(b.x)-.25)*32,-9,18)*calme;roulis=borne((h(b.x+34)-h(b.x-34))*.32,-.14,.14)*calme}
   G.flot=mix(G.flot||0,flot,1-Math.exp(-G.dt*7));G.roulis=mix(G.roulis||0,roulis,1-Math.exp(-G.dt*5));
   /* à l'arrêt : des ronds dans l'eau, puis une mouette vient se poser en haut du mât */
   if(b.calme>.4)for(let i=0;i<3;i++){const k=(T*.45+i/3)%1;g.strokeStyle=`rgba(232,253,255,${.45*(1-k)*borne(b.calme-.4,0,1)})`;g.lineWidth=1.6;g.beginPath();g.ellipse(b.x,b.y+8,62+k*52,(62+k*52)*.6,0,0,TAU);g.stroke()}
@@ -302,7 +299,6 @@ function mer(T){
  const k=G.t/G.duree;
  rayons(T,borne((k-.4)*2.2,0,1));
  etalonnage(borne((k-.4)*2.2,0,1));
- if(G.mistral){g.fillStyle=`rgba(24,22,60,${borne((60-(G.duree-G.t))/60,0,1)*.45})`;g.fillRect(-LX(),0,cv.width/K,H)}
 
 }
 function texte(t,x,y,f,c,al_,ombre){g.font=f;g.textAlign=al_||'center';if(ombre){g.fillStyle='rgba(5,18,34,.65)';g.fillText(t,x+1,y+2)}g.fillStyle=c;g.fillText(t,x,y)}
@@ -310,10 +306,8 @@ function plaque(x,y,w,h,r,fond){g.fillStyle=fond||'rgba(9,27,46,.82)';g.beginPat
 function bouton(t,x,y,w,h,f,or){plaque(x,y,w,h,h/2,or?'#e9c878':'rgba(9,27,46,.88)');texte(t,x+w/2,y+h/2+6,'600 17px EBG',or?'#1a2c42':'#fff5dc');boutons.push({x,y,w,h,f})}
 const valeur=()=>G.or+G.cale.reduce((s,f)=>s+f.prix,0);
 function hud(T){
- const b=G.b,reste=Math.max(0,G.duree-G.t);
+ const b=G.b;
  plaque(10,10,118,44,12);texte(valeur()+' €',69,31,'600 19px EBG','#ffe4a0');texte('cale '+G.cale.length+'/8',69,47,'italic 400 13px EBG','#cfe0ee');
- plaque(262,10,118,44,12);texte((reste/60|0)+':'+String(reste%60|0).padStart(2,'0'),321,31,'600 19px EBG',G.mistral?'#ff9d86':'#fff5dc');
- texte(G.mistral?'rentre vite':'avant le mistral',321,47,'italic 400 13px EBG','#cfe0ee');
  plaque(137,10,116,26,13,'#c4401d');texte('BÊTA EN COURS',195,28,'600 12px EBG','#fff');
  bouton('Quitter',10,62,82,32,()=>{ecran='titre';joy=null});
  /* la petite carte */
@@ -322,7 +316,7 @@ function hud(T){
  for(const o of G.bancs)if(o.n>0){g.fillStyle=['#8fe8ff','#7dffb0','#ff9ad2'][o.z];g.fillRect(mx+o.x*e-1.5,my+o.y*e-1.5,3,3)}
  g.fillStyle='#ffd45e';g.fillRect(mx+PORT.x*e-4,my+PORT.y*e-2,8,4);g.fillStyle='#fff';g.beginPath();g.arc(mx+b.x*e,my+b.y*e,2.8,0,TAU);g.fill();
  /* flèche vers le port ou le banc le plus proche */
- const plein=G.cale.length>=8;let c=(G.mistral||plein)?PORT:null;if(!c){let d=1e9;for(const o of G.bancs)if(o.n>0){const q=Math.hypot(o.x-b.x,o.y-b.y);if(q<d){d=q;c=o}}}
+ const plein=G.cale.length>=8;let c=plein?PORT:null;if(!c){let d=1e9;for(const o of G.bancs)if(o.n>0){const q=Math.hypot(o.x-b.x,o.y-b.y);if(q<d){d=q;c=o}}}
  if(c){const sx=c.x-G.cx,sy=c.y-G.cy;if(sx<-20||sx>410||sy<0||sy>H){const a=Math.atan2(sy-H/2,sx-195),x=borne(195+Math.cos(a)*400,34,356),y=borne(H/2+Math.sin(a)*600,200,H-245);
    g.save();g.translate(x,y);plaque(-19,-19,38,38,19);g.rotate(a);g.fillStyle=c===PORT?'#ffd45e':'#bfefff';g.beginPath();g.moveTo(12,0);g.lineTo(-6,-8);g.lineTo(-2,0);g.lineTo(-6,8);g.fill();g.restore();texte(c===PORT?'Port':Math.round(Math.hypot(c.x-b.x,c.y-b.y)/10)+' m',x,y+35,'600 13px EBG','#fff','center',1)}}
  if(G.msgT>0){g.globalAlpha=borne(G.msgT,0,1);g.font='italic 400 16px EBG';const w=Math.min(290,g.measureText(G.msg).width+28);plaque(195-w/2,H-194,w,34,17);texte(G.msg,195,H-172,'italic 400 16px EBG','#fff5dc');g.globalAlpha=1}
@@ -353,7 +347,6 @@ const gerbe2=(x,y,n)=>{for(let i=0;i<n;i++)P.bulles.push({x:x+U(-20,20),y:y+U(-1
 function quitterPeche(){ecran='mer';P=null;appui=false}
 function majPeche(dt){
  P.t+=dt;const T=P.t,bas=H-55;G.t+=dt*.5; /* le jour passe aussi pendant la pêche */
- if(G.duree-G.t<=0){fin(false);return}
  for(const b of P.bulles){b.y-=b.v*dt;if(b.y<SURF()){if(b.une)b.mort=1;else b.y=H}}P.bulles=P.bulles.filter(b=>!b.mort);
  if(P.etat==='leurre'||P.etat==='touche'){
   const px=P.hx,py=P.hy;P.hx=mix(P.hx,borne(P.cible.x,20,370),dt*3.4);P.hy=mix(P.hy,borne(P.cible.y-46,SURF()+30,bas),dt*3.4);
@@ -397,7 +390,7 @@ function apres(){if(P.banc.n<=0){const o=P.banc,z=o.z;setTimeout(()=>{if(!G)retu
  else if(G.cale.length>=8){quitterPeche();dire('Cale pleine : rentre au port',4)}else{P.etat='leurre';P.prise=null}}
 function peche(){
  const T=P.t,S=SURF(),z=P.banc.z,f=P.f;
- const ciel=g.createLinearGradient(0,0,0,S);ciel.addColorStop(0,G.mistral?'#3a3c68':['#5fb4e0','#4aa0d8','#3a6cb4'][z]);ciel.addColorStop(1,G.mistral?'#c58a90':'#f6e3bd');g.fillStyle=ciel;g.fillRect(-LX(),0,cv.width/K,S);
+ const ciel=g.createLinearGradient(0,0,0,S);ciel.addColorStop(0,['#5fb4e0','#4aa0d8','#3a6cb4'][z]);ciel.addColorStop(1,'#f6e3bd');g.fillStyle=ciel;g.fillRect(-LX(),0,cv.width/K,S);
  g.fillStyle='rgba(255,246,215,.95)';g.beginPath();g.arc(320,S*.42,20,0,TAU);g.fill();
  g.fillStyle='#8fa6b4';g.beginPath();g.moveTo(-LX(),S);[[0,.72],[45,.55],[90,.78],[150,.92],[260,.86],[310,.66],[350,.74],[390,.6]].forEach(([x,y])=>g.lineTo(x,S*y));g.lineTo(cv.width/K,S);g.fill();
  const e=g.createLinearGradient(0,S,0,H);e.addColorStop(0,['#37b8c0','#1f98b4','#1668a0'][z]);e.addColorStop(.5,['#14688a','#0f527c','#0a3466'][z]);e.addColorStop(1,'#061a36');g.fillStyle=e;g.fillRect(-LX(),S,cv.width/K,H-S);
@@ -460,13 +453,13 @@ function titre(T){
  monPointu(195+Math.sin(T*.6)*10,H*.53+Math.sin(T*1.4)*3,215,1,Math.sin(T*1.1)*.015);
  for(let i=0;i<3;i++){const a=T*.6+i*2.1;oiseau(195+Math.cos(a)*(100+i*20),H*.4+Math.sin(a)*70,a+Math.PI,1,T*7+i)}
  plaque(118,H*.11-24,154,30,15,'#c4401d');texte('BÊTA EN COURS',195,H*.11-4,'600 14px EBG','#fff');texte('La Grande Sortie',195,H*.11+44,'600 40px EBG','#fff8e8','center',1);
- ['Vire serré pour déraper et filer','Suis les mouettes, mouille, pêche','Rentre vendre avant le mistral'].forEach((t,i)=>texte(t,195,H*.61+i*27,'italic 400 18px EBG','#e6f2fb','center',1));
+ ['Vire serré pour déraper et filer','Suis les mouettes, mouille, pêche','Rentre vendre ta pêche au port'].forEach((t,i)=>texte(t,195,H*.61+i*27,'italic 400 18px EBG','#e6f2fb','center',1));
  bouton('Prendre la mer',85,H-152,220,54,partir,1);bouton('Retour à la Rade',105,H-88,180,40,rentrerRade);
  texte('Essai : rien n’est gagné ni perdu',195,H*.61+84,'italic 400 15px EBG','#ffd9a0','center',1);if(record)texte('Ton record d’essai : '+record+' €',195,H-24,'600 14px EBG','#ffe4a0','center',1)
 }
 function ecranBilan(T,dt){
  bilan.t+=dt;eau(0,T*10,T);g.fillStyle='rgba(4,16,34,.82)';g.fillRect(-LX(),0,cv.width/K,H);
- texte(bilan.rentre?'Retour au port':bilan.naufrage?'Naufrage !':'Le mistral t’a eu',195,62,'600 34px EBG','#fff8e8');
+ texte(bilan.rentre?'Retour au port':bilan.naufrage?'Naufrage !':'Remorqué',195,62,'600 34px EBG','#fff8e8');
  texte(bilan.rentre?'Bêta : rien n’est ajouté à ta bourse':'Remorqué : la moitié du score est perdue',195,90,'italic 400 17px EBG','#cfe0ee');
  bilan.cale.slice(0,8).forEach((f,i)=>{if(bilan.t<i*.18)return;const x=104+(i%2)*182,y=140+(i>>1)*Math.min(78,(H-360)/4);Poissons.nage(g,f.id,x,y,Math.min(105,45+f.cm*.6),1,0,T+i,{k:1.5});texte(f.prix+' €',x,y+34,'600 15px EBG','#ffe4a0')});
  if(!bilan.cale.length)texte('Cale vide cette fois',195,H*.4,'italic 400 19px EBG','#cfe0ee');
@@ -482,7 +475,7 @@ function boucle(ms){
  else if(ecran==='mer'){majMer(dt);if(ecran==='mer'){G.msgT-=dt;G.secousse=Math.max(0,G.secousse-dt);for(const s of G.sillage)s.t+=dt;G.sillage=G.sillage.filter(s=>s.t<VIE);for(const p of G.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.t<p.d);for(const t of G.textes)t.v+=dt;G.textes=G.textes.filter(t=>t.v<2);mer(temps);hud(temps)}}
  else if(ecran==='peche'){majPeche(dt);if(ecran==='peche'){peche();hudPeche()}}
  else ecranBilan(temps,dt);
- if(houle)houle.gain.value=muet?0:(ecran==='peche'?.12:G&&G.mistral?.7:.28)*(1+Math.sin(temps*.7)*.3);
+ if(houle)houle.gain.value=muet?0:(ecran==='peche'?.12:.28)*(1+Math.sin(temps*.7)*.3);
  requestAnimationFrame(boucle);
 }
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
