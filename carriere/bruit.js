@@ -138,11 +138,11 @@ function lumiere(g,camX,camY,vw,vh){
   const t=Date.now()/1000;
   g.save();g.imageSmoothingEnabled=true;
   g.globalCompositeOperation='lighter';
-  g.globalAlpha=.44+.18*Math.sin(t*.45);g.drawImage(fx.a,0,0);
-  g.globalAlpha=.38+.18*Math.sin(t*.31+2.4);g.drawImage(fx.b,Math.round(Math.sin(t*.12)*6),0);
+  g.globalAlpha=.15+.07*Math.sin(t*.45);g.drawImage(fx.a,0,0);
+  g.globalAlpha=.12+.07*Math.sin(t*.31+2.4);g.drawImage(fx.b,Math.round(Math.sin(t*.12)*6),0);
   for(let i=0;i<26;i++){                                       /* la poussière dans la lumière */
     const x=(((h_(i,1)*w*1.4+t*(2+h_(i,2)*4)-camX*.6)%w)+w)%w, y=(h_(i,3)*hh*.8+Math.sin(t*.6+i)*6+hh*.05);
-    g.globalAlpha=Math.max(0,Math.sin(t*1.1+i*2.1))*.55;g.fillStyle='#ffe8b0';g.fillRect(x,y,.7,.7);}
+    g.globalAlpha=Math.max(0,Math.sin(t*1.1+i*2.1))*.3;g.fillStyle='#ffe8b0';g.fillRect(x,y,.7,.7);}
   /* étalonnage : hautes lumières dorées, ombres bleu canard, bords retenus */
   g.globalCompositeOperation='soft-light';g.globalAlpha=1;
   let d=g.createLinearGradient(0,0,w*.6,hh);
