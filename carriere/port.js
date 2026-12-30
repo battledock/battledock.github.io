@@ -56,7 +56,7 @@ const STATIONS_VELO=[[118,240],[1642,240]];            /* les stations de vélos
 const surPonton=(x,y)=>XP.pontons.some(px=>Math.abs(x-px)<XP.pontonL&&y<XP.pontonFin);
 const dansLeBassin=(x,y)=>x>XP.bassinO&&x<XP.bassinE&&y>XP.quaiY;
 function bloqueExtramar(x,y){
-const dansRuelle=Math.abs(x-XP.ruelle.x)<XP.ruelle.l&&y>=XP.ruelle.haut;   /* la montée du casino */
+const dansRuelle=false;   /* la montée du casino */
 /* LE BAS DE LA CARTE RETIENT TOUT LE MONDE. On s'arrete au bord du quai,
    on continue de pousser vers le sud, et c'est la demi-seconde de poussee
    qui emmene au bois — pas un pas de plus hors du cadre. */
@@ -353,64 +353,6 @@ graverLesCollines(g,0,XP.debutVille+300,164,-1);
    de bout, pas seulement de celui de l'est : sans cela on les voyait se
    couper net au-dessus de la nouvelle esplanade de l'ouest. */
 graverLesToitsDuFond(g,XP.finVille-72,160,XP.debutVille+72);
-{
-const cx=XP.ruelle.x, xg=cx-71, xd=cx+71, ym=XP.maisonsY+6;
-[[xg,cx-46,1],[cx+46,xd,-1]].forEach(([a,b,sens],j)=>{
-for(let y=0;y<ym;y+=4)for(let x=a;x<b;x+=5){R(x,y,5,4,((x+y*3)>>2)%3?'#b85e32':'#c9743e');R(x+4,y,1,4,'#8f3f20');R(x,y,5,1,'#e0925a');}
-const fx=Math.round((a+b)/2);R(fx-1,0,3,ym,'#e59a62');R(fx+(sens>0?2:-3),0,1,ym,'#8f3f20');
-R(sens>0?a:fx+2,0,sens>0?fx-a-1:b-fx-2,ym,'rgba(60,25,10,.16)');
-for(let y=24;y<ym-20;y+=46){R(fx-4,y,8,9,'#d6c6a0');R(fx-4,y,8,2,'#efe6cc');R(fx-5,y-2,10,3,'#9e8a64');}
-const mur=sens>0?b-6:a;
-R(mur,0,6,ym,['#dfb672','#dca088'][j]);R(mur,0,6,ym,'rgba(0,0,0,.0)');
-R(sens>0?mur:mur+5,0,1,ym,'rgba(60,35,15,.35)');
-for(let y=18;y<ym-10;y+=34){R(mur+1,y,4,10,'#3a2616');R(mur+1,y,4,1,'#7a5230');           /* une porte */
-R(mur+1,y+14,4,5,'#2e3a44');                                                            /* une fenêtre */
-R(sens>0?mur-2:mur+6,y-4,2,3,'#3b3a36');R(sens>0?mur-2:mur+6,y-1,2,2,'#ffd98a');}      /* une lanterne */
-});
-const x0=cx-46, w=92, tx=x0+23, tw=46;   /* l'escalier élargi : il mange la moitié des briques */
-for(let y=XP.maisonsY+6,k=0;y>XP.ruelle.haut-14;k++){
-const palier=k%6===5, h=palier?10:6, yh=y-h;
-R(x0,yh,w,h,palier?'#f3eee4':'#e9e3d6');R(x0,yh,w,1,'#ffffff');R(x0,y-2,w,2,'#bdb4a2');
-for(let i=0;i<3;i++){const vx=x0+alea(k*5+i)*w;R(vx,yh+1,1,h-3,'rgba(140,130,120,.35)');R(vx+1,yh+2+alea(i+k)*2,2,1,'rgba(140,130,120,.35)');}   /* les veines du marbre */
-R(tx,yh,tw,h,'#9e1822');R(tx,y-2,tw,2,'#6a0e14');R(tx,yh,1,h,'#d8b050');R(tx+tw-1,yh,1,h,'#d8b050');
-if(!palier){R(tx-2,y-3,tw+4,1,'#f0cf7d');R(tx-3,y-4,2,2,'#c9a24a');R(tx+tw+1,y-4,2,2,'#c9a24a');}     /* la tringle */
-else{
-[x0+4,x0+w-7].forEach(px=>{R(px,yh-4,3,10,'#b8902e');R(px+1,yh-4,1,10,'#f0cf7d');R(px-1,yh-6,5,3,'#f0cf7d');R(px-1,yh+5,5,2,'#8a6a20');});
-g.strokeStyle='#8a1420';g.lineWidth=1.4;
-[x0+5.5,x0+w-5.5].forEach(px=>{g.beginPath();g.moveTo(px,yh-3);g.quadraticCurveTo(px+(px<cx?2.5:-2.5),yh-14,px,yh-26);g.stroke();});
-}
-y-=h;
-}
-R(x0-3,0,3,XP.maisonsY+6,'#c9a24a');R(x0-3,0,1,XP.maisonsY+6,'#f0cf7d');                        /* les bordures dorées */
-R(x0+w,0,3,XP.maisonsY+6,'#c9a24a');R(x0+w+2,0,1,XP.maisonsY+6,'#8a6a20');
-const hy=XP.ruelle.haut-14;
-R(x0,0,w,hy,'#2a2420');
-g.fillStyle='#e9e3d6';g.beginPath();g.moveTo(x0-4,hy+2);g.lineTo(x0-4,hy-8);g.arc(cx,hy-8,w/2+4,Math.PI,0);g.lineTo(x0+w+4,hy+2);g.lineTo(x0+w,hy+2);
-g.lineTo(x0+w,hy-8);g.arc(cx,hy-8,w/2,0,Math.PI,true);g.lineTo(x0,hy+2);g.closePath();g.fill();
-g.strokeStyle='#d8b050';g.lineWidth=1;g.beginPath();g.arc(cx,hy-8,w/2+2,Math.PI,0);g.stroke();
-const fond=g.createLinearGradient(0,hy,0,hy+24);fond.addColorStop(0,'rgba(20,16,12,.55)');fond.addColorStop(1,'rgba(20,16,12,0)');
-g.fillStyle=fond;g.fillRect(x0,hy,w,24);
-const ey=Math.max(0,hy-30);
-R(cx-34,ey-1,68,17,'#5a0e14');R(cx-33,ey,66,15,'#9e1822');R(cx-33,ey,66,1,'#c83a44');
-for(let k=0;k<17;k++){R(cx-33+k*4,ey-1,2,2,k%2?'#fff4b0':'#ffd24a');R(cx-33+k*4,ey+14,2,2,k%2?'#ffd24a':'#fff4b0');}
-/* LE COMPLEXE FESTIF, en lettres de pixels : net à toutes les tailles */
-{const A2={A:[[0,1,0],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],C:[[1,1,1],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
- E:[[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,1,1]],F:[[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,0,0]],
- I:[[1,1,1],[0,1,0],[0,1,0],[0,1,0],[1,1,1]],L:[[1,0,0],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
- M:[[1,0,1],[1,1,1],[1,1,1],[1,0,1],[1,0,1]],O:[[1,1,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
- P:[[1,1,1],[1,0,1],[1,1,1],[1,0,0],[1,0,0]],S:[[1,1,1],[1,0,0],[1,1,1],[0,0,1],[1,1,1]],
- T:[[1,1,1],[0,1,0],[0,1,0],[0,1,0],[0,1,0]],X:[[1,0,1],[1,0,1],[0,1,0],[1,0,1],[1,0,1]],
- ' ':[[0],[0],[0],[0],[0]]};
- const lignes=['LE COMPLEXE','FESTIF'];
- lignes.forEach((mot,n)=>{
-   let lg=0;for(const ch of mot)lg+=(A2[ch]?A2[ch][0].length:1)+1;
-   let px=cx-(lg-1)/2;
-   for(const ch of mot){const G=A2[ch]||A2[' '];
-     for(let r=0;r<5;r++)for(let c=0;c<G[0].length;c++)if(G[r][c]){
-       R(px+c,ey+1+n*6+r+0.5,1,1,'#7a0a10');
-       R(px+c,ey+1+n*6+r,1,1,'#ffe49a');}
-     px+=G[0].length+1;}});}
-}
 for(let y=XP.quaiY;y<MONDE_H;y++){
 const k=(y-XP.quaiY)/(MONDE_H-XP.quaiY);
 for(let x=XP.bassinO;x<XP.bassinE;x+=2){
@@ -457,8 +399,6 @@ R(0,XP.maisonsY-2,MONDE_L,8,'rgba(60,40,20,.12)');
    d'une meme serie, et l'on ne savait plus lequel on regardait.
    Le bleu de l'est contre le coucher de soleil de l'ouest : on reconnait
    son bout de quai d'un coup d'oeil. La ferme ne bouge pas. */
-graverLAffiche(g,Math.round((XP.finVille+MONDE_L)/2),XP.maisonsY-4,'email','LA FORÊT',1);
-graverLAffiche(g,Math.round(XP.debutVille/2),XP.maisonsY-4,'peinte_ferme','LA FERME',-1);
 /* ================= PLUS DE GARDE-CORPS AU BOUT =================
    Une balustrade fermait les deux esplanades. Elle expliquait pourquoi on
    ne monte pas au coteau, mais elle barrait la vue d'un mur clair en
@@ -2255,15 +2195,6 @@ function semerDecorExtramar(){
 DECOR=[];
 const P=(t,x,y,o)=>DECOR.push(Object.assign({t,x,y,gr:0},o||{}));
 for(let k=0;k<10;k++){
-if(k===4)continue;                                                  /* la ruelle du casino (plus de panneau en bois) */
-if(k===0){XCAL['x_fonfon0']=restoFonfon('bordeaux');CALQUES_DECO['x_fonfon']=XCAL['x_fonfon0'];P('x_fonfon',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'bouillabaisse'});continue;}   /* Chez Fonfon, le restaurant de bouillabaisse. IL TIENT LE BOUT OUEST DU QUAI (k=0, ancien k=1) : l'est est tenu par la Capitainerie, les deux esplanades sont donc bordees d'une devanture et les deux immeubles vides sont rentres dans la rangee. */
-if(k===9){XCAL['x_presse0']=graverLaPresse();CALQUES_DECO['x_presse']=XCAL['x_presse0'];P('x_presse',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'presse'});continue;}   /* la maison de la presse */
-if(k===2){XCAL['x_facPeche0']=graverLaBoutiquePeche();CALQUES_DECO['x_facPeche']=XCAL['x_facPeche0'];P('x_facPeche',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'peche'});continue;}   /* Pêche & Marine */
-if(k===6){XCAL['x_facPoisson0']=graverLaPoissonnerie();CALQUES_DECO['x_facPoisson']=XCAL['x_facPoisson0'];P('x_facPoisson',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'poissonnerie'});continue;}   /* la poissonnerie */
-if(k===3){XCAL['x_bar0']=graverLeBar();CALQUES_DECO['x_bar']=XCAL['x_bar0'];P('x_bar',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'bar'});
-continue;}   /* le bar-tabac PMU (sans terrasse) */
-if(k===5){XCAL['x_peigne0']=graverLePeigne();CALQUES_DECO['x_peigne']=XCAL['x_peigne0'];P('x_peigne',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'salon'});continue;}   /* le salon de coiffure */
-if(k===7){XCAL['x_crousti0']=graverCroustiPort();CALQUES_DECO['x_crousti']=XCAL['x_crousti0'];P('x_crousti',XP.rangX0+k*140,XP.maisonsY,{col:[70,24],bati:true,demi:56,ouvre:'crousti'});continue;}   /* le fast-food du quai */
 P('x_maison',XP.rangX0+k*140,XP.maisonsY,{v:k,col:[70,24]});
 }
 /* LES DEUX PLATANES DU QUAI, chacun avec son banc. Celui de l'ouest avait
@@ -2273,16 +2204,6 @@ P('x_maison',XP.rangX0+k*140,XP.maisonsY,{v:k,col:[70,24]});
    quai, devant les facades, et non sur l'esplanade qui reste nue des deux
    cotes. */
 [390,1370].forEach((x,k)=>{P('x_belArbre',x,XP.maisonsY+60,{v:k,col:[8,4]});P('bancP',x+30,XP.maisonsY+72);});
-/* LA STATION DE TOKYO, sous le Pecheur Heureux (facade k=2) : c'est la que le train part. */
-P('x_metroM',XP.rangX0+2*140,XP.maisonsY+88,{col:[44,16],bati:true,demi:50,ouvre:'tokyo'});
-/* LE TABLEAU DU PORT, DEVANT LE CENTRE DES ESCALIERS. Il etait decale de
-   58 px a l'ouest pour ne jamais gener la montee ; on le remet dans l'axe,
-   face aux marches, ou le regard tombe dessus en arrivant.
-   ON PASSE TOUJOURS : sa boite de collision fait 16 de demi-largeur, soit
-   32 px barres au milieu d'une ruelle qui en fait 76. Il reste 22 px de
-   chaque cote dans la ruelle, et tout le quai en dessous — la montee ne
-   commence qu'au-dessus de maisonsY+6, le tableau est 46 px plus bas. */
-P('x_tableau',XP.ruelle.x,XP.maisonsY+52,{col:[16,12]});
 let nv=0;
 [360,620,880].forEach(px=>{                     /* on compte aussi l'ancien ponton du milieu : les autres voiliers gardent leur allure */
 const la=XP.pontons.includes(px);
@@ -2308,7 +2229,7 @@ P('x_bitte',x,XP.quaiY-3,{col:[4,3]});
 /* LA LANGUE DE TERRE DU SUD-OUEST EST SOUS L'EAU : avec elle partent les
    quatre platanes, les deux bancs et les quatre boulistes qui s'y
    tenaient. Les boulistes de Notre-Dame-de-la-Garde, eux, ne bougent pas. */
-STATIONS_VELO.forEach(([x,y])=>P('x_stationVelo',x,y,{col:[40,5]}));
+
 
 DECOR.forEach(o=>{if(o.t.slice(0,2)==='x_')graverX(o.t,o.v);});
 DECOR.sort((a,b)=>a.y-b.y);invaliderGrille();

@@ -1,8 +1,8 @@
 /* CARRIÈRE LIBRE — le pont entre l'ancien moteur et le jeu d'aujourd'hui.
    L'ancien code ne reçoit qu'un FAUX client : il lit le pseudo, il n'écrit rien au serveur. */
 (function(){
-  const vrai=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98');
   const f=window.fetch.bind(window);
+  const vrai=supabase.createClient('https://zpfkekiavlfphialvphi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZmtla2lhdmxmcGhpYWx2cGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3Mjc4MzIsImV4cCI6MjEwMTMwMzgzMn0.ORa4y_AMjuWbxboKm3o6Jn7ryYjkOm4mSgLa2Schv98',{global:{fetch:(u,o)=>f(u,o)}});   /* le compte, lui, parle vraiment au serveur */
   window.fetch=(u,o)=>String(u&&u.url||u).includes('supabase.co')?Promise.resolve(new Response('[]',{headers:{'content-type':'application/json'}})):f(u,o);
   const compte=vrai.auth.getSession().then(r=>{
     const u=r.data.session&&r.data.session.user;
