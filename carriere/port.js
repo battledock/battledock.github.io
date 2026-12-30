@@ -456,10 +456,12 @@ R(x,y,13,20,V.p);for(let s=1;s<20;s+=2)R(x,y+s,13,1,V.o);R(x+6,y,1,20,V.o);R(x,y
 [[x-7,6],[x+14,6]].forEach(([vx,w])=>{R(vx,y,w,20,V.p);for(let s=1;s<20;s+=2)R(vx,y+s,w,1,V.o);
 R(vx,y,w,1,V.h);R(vx+(vx<x?w-1:0),y,1,20,V.o);});
 }
+if(window.BRUIT){window.BRUIT.ombre(g,x,y,13,7,.55,1);window.BRUIT.ombre(g,x-7,y+23,27,6,.30,1);}
 R(x-4,y+20,21,3,PI_X.c);R(x-4,y+20,21,1,PI_X.e);R(x-3,y+23,19,1,'rgba(40,25,10,.3)');
 }
 function balconM(R,x,y,w){
 R(x,y,w,3,PI_X.p);R(x,y,w,1,PI_X.e);R(x+1,y+3,w-2,2,'rgba(40,25,10,.35)');
+if(window.BRUIT&&R.g)window.BRUIT.ombre(R.g,x+1,y+3,w-2,16,.46,1);
 R(x,y-11,w,1,'#1f2224');R(x,y-1,w,1,'#1f2224');
 for(let k=0;k<w;k+=3)R(x+k,y-11,1,11,'#2a2e30');
 for(let k=1;k<w-2;k+=6){R(x+k,y-7,3,1,'#2a2e30');R(x+k+1,y-8,1,3,'#2a2e30');}
@@ -474,7 +476,7 @@ const c=document.createElement('canvas');
 const D=Math.max(2,Math.min(3,Math.ceil(window.devicePixelRatio||2)));
 c.width=W*D;c.height=Ht*D;
 const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.imageSmoothingEnabled=false;
-const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,Math.max(1,w|0),Math.max(1,h|0));};
+const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,Math.max(1,w|0),Math.max(1,h|0));};R.g=g;
 const E=ENDUITS[v%4], V=VOLETS[(v*3+1)%4];
 const BL=138, x0=cx-BL/2, rez=40, etage=34, murH=rez+etage*2+8, basToit=sol-murH;
 g.fillStyle='rgba(40,30,18,.26)';g.beginPath();g.ellipse(cx+4,sol+3,BL*0.55,8,0,0,7);g.fill();
@@ -501,6 +503,7 @@ g.strokeStyle='rgba(60,60,60,.6)';g.lineWidth=.5;g.beginPath();g.moveTo(x0+34,yF
 [['#f2efe4',38],['#6a9ad0',48],['#d9576b',58]].forEach(([col,lx])=>{R(x0+lx,yF+6,7,9,col);R(x0+lx,yF+6,7,1,'rgba(0,0,0,.15)');});
 }
 }
+if(window.BRUIT){window.BRUIT.ombre(g,x0,basToit+12,BL,18,.55,1);}
 const yR=sol-rez;
 for(let y=yR;y<sol;y+=6){const d=((y-yR)/6)%2?10:0;R(x0,y,BL,6,PI_X.p);R(x0,y,BL,1,PI_X.h);
 for(let x=x0+d;x<x0+BL;x+=20)R(x,y,1,6,PI_X.s);}
@@ -561,6 +564,7 @@ R(cx,yR+6,1,rez-6,bois.o);for(let y=yR+14;y<sol;y+=6)for(let x=cx-10;x<cx+11;x+=
 R(cx-4,yR+26,3,3,'#c9a24a');R(cx+2,yR+26,3,3,'#c9a24a');
 [x0+16,x0+BL-40].forEach(vx=>{R(vx,yR+10,24,20,PI_X.c);R(vx+2,yR+12,20,16,'#26303a');for(let k=3;k<20;k+=4)R(vx+2+k,yR+12,1,16,'#1f2224');});
 }
+if(window.BRUIT){window.BRUIT.ombre(g,x0,yR+1,BL,11,.45,1);window.BRUIT.ombre(g,x0,sol-13,BL,13,.42,-1);}
 R(x0+BL-6,basToit+12,2,murH-12,'#8a867a');R(x0+BL-7,basToit+12,1,murH-12,'#b9b4a2');   /* la descente d'eau */
 const n2=document.createElement('canvas');n2.width=W*D;n2.height=Ht*D;
 const h2=n2.getContext('2d');h2.setTransform(D,0,0,D,0,0);
@@ -824,9 +828,9 @@ const A=(i)=>alea(i*2.17+0.9);
 /* ELLES MONTENT VERS L'EST. Une crete qui descend en s'eloignant dirait
    que la terre s'arrete par la ; c'est l'inverse qu'on veut faire sentir. */
 const PLANS=[
-  {dy:98, amp:20, monte:30, col:'#7f98a2', cime:'#8fa8b0', voile:0.52, pins:0, pas:0},
-  {dy:70, amp:24, monte:38, col:'#5f7f6c', cime:'#6d8d77', voile:0.30, pins:1, pas:17},
-  {dy:40, amp:18, monte:34, col:'#44664f', cime:'#4f7459', voile:0.12, pins:1, pas:13}];
+  {dy:62, amp:12, monte:16, col:'#7f98a2', cime:'#8fa8b0', voile:0.52, pins:0, pas:0},
+  {dy:46, amp:14, monte:22, col:'#5f7f6c', cime:'#6d8d77', voile:0.30, pins:1, pas:17},
+  {dy:28, amp:11, monte:18, col:'#44664f', cime:'#4f7459', voile:0.12, pins:1, pas:13}];
 PLANS.forEach((P,n)=>{
   const crete=[];
   for(let x=x0;x<=x1;x++){
@@ -1512,6 +1516,7 @@ return {x:FERRY.xe-(FERRY.xe-FERRY.xo)*lisse(k),sens:-1,v:Math.sin(Math.PI*k)};
 const BANCS=[[360,506],[620,508],[880,506],[250,378],[760,376],[1000,378],[500,380]];
 function eauVivante(g,camX,camY){
 const T=Date.now()/1000;
+if(window.BRUIT)window.BRUIT.contacts(g,camX,camY,DECOR,XP.quaiY,VW,VH);
 if(window.BRUIT)window.BRUIT.mer(g,camX,camY,XP.quaiY,MONDE_H,VW,XP.pontons,XP.pontonL,XP.pontonFin);
 g.save();
 for(const o of DECOR){
@@ -2368,7 +2373,7 @@ g.fillStyle=fond;g.fillRect(XP.bassinO,XP.quaiY,XP.bassinE-XP.bassinO,eauH);
 /* la margelle reprend sa lumière par-dessus l'eau */
 R(XP.bassinO-4,XP.quaiY-4,XP.bassinE-XP.bassinO+8,0.5,'rgba(255,248,226,.40)');
 g.setTransform(1,0,0,1,0,0);
-if(window.BRUIT)window.BRUIT.sol(c,XP.maisonsY-2,XP.quaiY-4);
+if(window.BRUIT)window.BRUIT.sol(c,XP.maisonsY-2,XP.quaiY-4,XP.debutVille,XP.finVille);
 return c;
 }
 ;({XP,CARGO_X,PAV,CABANON,STATIONS_VELO,surPonton,dansLeBassin,bloqueExtramar,GX,bloqueGarde,construireSolGarde,graverLaBasilique,graverLaLongueVue,semerDecorGarde,panoramaGarde,construireSolExtramar,TU_M,ENDUITS,PI_X,toitCanal,enduit,chaine,fenetreM,balconM,VOLETS,graverImmeuble,graverLaGarde,graverLesToitsDuFond,graverBelArbre,graverLaCriee,graverLeCabanon,graverLaStationVelo,POISSONS_MARMITE,RECETTE,ouvrirLeCabanon,dessinerLeCabanon,cuisinerLaBouillabaisse,graverPavillon,graverArbuste,CANNES,ACCESSOIRES,APPATS,chargerLEquipement,illustrerArticle,ouvrirLaBoutiqueDePeche,fermerLeCatalogue,afficherPecheMarine,acheterALaBoutique,FERRY,positionDuFerry,BANCS,eauVivante,semerDecorExtramar,affinerLeSolExtramar});

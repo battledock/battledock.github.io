@@ -11,14 +11,44 @@ function pixels(c,y0,y1,fn){const g=c.getContext('2d'),w=c.width,d=g.getImageDat
   g.putImageData(d,0,y0)}
 const mul=(p,i,k,chaud)=>{p[i]*=k+chaud;p[i+1]*=k;p[i+2]*=k-chaud};
 
+/* LE CIEL HDRI : lumière calculée en linéaire (le soleil vaut bien plus
+   que 1), nuages éclairés par leur face au soleil, puis courbe filmique. */
+const SOLEIL={x:150,y:64};
+const film=v=>{v*=.85;const k=(v*(2.51*v+.03))/(v*(2.43*v+.59)+.14);return 255*Math.pow(Math.max(0,Math.min(1,k)),1/2.2)};
+const densite=(X,Y)=>{const d=fbm(X/95+fbm(X/44,Y/22,3)*.9,Y/22,5);return Math.max(0,Math.min(1,(d-.47)*3.4))};
+function ciel(X,Y){
+  const t=Math.max(0,Math.min(1,(Y-40)/60)),dx=SOLEIL.x-X,dy=SOLEIL.y-Y,d=Math.hypot(dx,dy)||1;
+  let r=.055+t*.50,v=.19+t*.45,b=.56+t*.22;                 /* zénith profond, horizon laiteux */
+  const halo=Math.exp(-d/55)*.75+Math.exp(-d/13)*2.6+(d<7?14:d<8?6:0);
+  r+=halo;v+=halo*.72;b+=halo*.36;
+  const n=densite(X,Y);
+  if(n>0){const vers=densite(X+dx/d*9,Y+dy/d*6),ecl=Math.max(0,1-vers*.85),pres=Math.exp(-d/110);
+    const cr=.34+ecl*(.85+pres*1.9),cv=.38+ecl*(.78+pres*1.2),cb=.50+ecl*(.68+pres*.6),k=n*.94;
+    r+=(cr-r)*k;v+=(cv-v)*k;b+=(cb-b)*k;}
+  return[film(r),film(v),film(b)];
+}
+/* L'OCCLUSION AMBIANTE : une ombre douce là où deux surfaces se touchent */
+function ombre(g,x,y,w,h,a,sens){                            /* dégradé : sens 1 vers le bas, -1 vers le haut */
+  const d=g.createLinearGradient(0,sens>0?y:y+h,0,sens>0?y+h:y);
+  d.addColorStop(0,'rgba(30,18,28,'+a+')');d.addColorStop(.4,'rgba(30,18,28,'+a*.42+')');d.addColorStop(1,'rgba(30,18,28,0)');
+  g.fillStyle=d;g.fillRect(x,y,w,h);
+}
+function contacts(g,camX,camY,objets,quai,vw,vh){
+  for(const o of objets){
+    if(o.y>quai)continue;
+    const x=o.x-camX,y=o.y-camY;if(x<-70||x>vw+70||y<-30||y>vh+40)continue;
+    const r=o.col?Math.max(9,o.col[0]*.62):10,f=g.createRadialGradient(0,0,0,0,0,r);
+    f.addColorStop(0,'rgba(34,22,30,.46)');f.addColorStop(.55,'rgba(34,22,30,.22)');f.addColorStop(1,'rgba(34,22,30,0)');
+    g.save();g.translate(x,y);g.scale(1,.4);g.fillStyle=f;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore();
+  }
+}
+
 /* le sol au double : ciel nuageux, collines feuillues, quai patiné */
-function sol(c,haut,bas){
+function sol(c,haut,bas,ouest,est){
   pixels(c,0,haut*2,(p,i,x,y)=>{const X=x/2,Y=y/2,cr=crete[x>>1];
     if(cr===undefined)return;                               /* derrière les immeubles */
-    if(Y<cr-5){                                             /* le ciel : bleu, puis les nuages */
-      const t=Y/haut,n=fbm(X/120+fbm(X/50,Y/30,3)*.7,Y/34,5),k=Math.max(0,Math.min(1,(n-.48)*3.2));
-      const r=138+t*62,v=180+t*36,b=214+t*14;
-      p[i]=r+(250-r)*k;p[i+1]=v+(246-v)*k;p[i+2]=b+(238-b)*k;
+    if(Y<cr-7){                                             /* le ciel HDRI */
+      const c=ciel(X,Y);p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];
     }else{                                                  /* la pinède */
       const n=fbm(X/8,Y/6,4),m=fbm(X/70,Y/40,3);const f=p[i+2]>p[i+1]-6?.35:1;              /* le lointain reste voilé */
       mul(p,i,1+((n-.5)*.36+(m-.5)*.20)*f,(m-.5)*.07*f);
@@ -30,6 +60,11 @@ function sol(c,haut,bas){
     const fissure=Math.abs(fbm(X/26+31,Y/26+7,4)-.5);
     if(fissure<.004&&fbm(X/80,Y/80+3,2)>.6)k-=.12;
     mul(p,i,k,(fbm(X/130+5,Y/90,3)-.5)*.09);});
+  /* au pied des façades et contre la margelle */
+  const g=c.getContext('2d');g.save();g.setTransform(2,0,0,2,0,0);
+  ombre(g,ouest,haut+2,est-ouest,34,.34,1);
+  ombre(g,0,bas-16,c.width/2,16,.26,-1);
+  g.restore();
 }
 /* les façades : l'enduit qui vieillit, les coulures sous les corniches */
 function mur(c,D){
@@ -55,5 +90,5 @@ function mer(g,camX,camY,quai,fond,vw,pontons,demi,bout){
   g.restore();
 }
 const crete=[];
-window.BRUIT={sol,mur,mer,crete};
+window.BRUIT={sol,mur,mer,crete,ombre,contacts};
 })();
