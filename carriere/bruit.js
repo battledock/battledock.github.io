@@ -90,5 +90,40 @@ function mer(g,camX,camY,quai,fond,vw,pontons,demi,bout){
   g.restore();
 }
 const crete=[];
-window.BRUIT={sol,mur,mer,crete,ombre,contacts};
+/* LUMIÈRE VOLUMÉTRIQUE : deux faisceaux précalculés (bruit sur l'angle),
+   ajoutés en lumière, qui respirent l'un contre l'autre ; puis l'ÉTALONNAGE. */
+let fx=null;
+function faisceaux(w,h,dec){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h),p=d.data;
+  const ox=w*.2,oy=-h*.04,L=Math.hypot(w,h);                  /* la source, au bord haut */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.atan2(y-oy,x-ox),r=Math.hypot(x-ox,y-oy)/L,i=(y*w+x)*4;
+    const n=fbm(a*9+dec,dec,3),rai=Math.pow(Math.max(0,Math.min(1,(n-.42)*3.4)),1.4);
+    const cone=Math.max(0,1-Math.abs(a-1.05)/.75),loin=Math.pow(Math.max(0,1-r),1.3)*Math.min(1,r*7);
+    const al=rai*cone*loin*(.85+h_(x,y)*.3);
+    p[i]=255;p[i+1]=218;p[i+2]=150;p[i+3]=Math.round(Math.min(1,al)*150);}
+  g.putImageData(d,0,0);return c}
+const h_=h;
+function lumiere(g,camX,camY,vw,vh){
+  const w=Math.ceil(vw),hh=Math.ceil(vh);
+  if(!fx||fx.w!==w||fx.h!==hh)fx={w,h:hh,a:faisceaux(w,hh,2.3),b:faisceaux(w,hh,17.9)};
+  if(!g.canvas.dataset.etalon){g.canvas.dataset.etalon=1;g.canvas.style.filter='contrast(1.09) saturate(1.13) brightness(.98)';}
+  const t=Date.now()/1000;
+  g.save();g.imageSmoothingEnabled=true;
+  g.globalCompositeOperation='lighter';
+  g.globalAlpha=.44+.18*Math.sin(t*.45);g.drawImage(fx.a,0,0);
+  g.globalAlpha=.38+.18*Math.sin(t*.31+2.4);g.drawImage(fx.b,Math.round(Math.sin(t*.12)*6),0);
+  for(let i=0;i<26;i++){                                       /* la poussière dans la lumière */
+    const x=(((h_(i,1)*w*1.4+t*(2+h_(i,2)*4)-camX*.6)%w)+w)%w, y=(h_(i,3)*hh*.8+Math.sin(t*.6+i)*6+hh*.05);
+    g.globalAlpha=Math.max(0,Math.sin(t*1.1+i*2.1))*.55;g.fillStyle='#ffe8b0';g.fillRect(x,y,.7,.7);}
+  /* étalonnage : hautes lumières dorées, ombres bleu canard, bords retenus */
+  g.globalCompositeOperation='soft-light';g.globalAlpha=1;
+  let d=g.createLinearGradient(0,0,w*.6,hh);
+  d.addColorStop(0,'rgba(255,170,70,.42)');d.addColorStop(.5,'rgba(255,200,140,.12)');d.addColorStop(1,'rgba(10,90,120,.55)');
+  g.fillStyle=d;g.fillRect(0,0,w,hh);
+  g.globalCompositeOperation='multiply';
+  d=g.createRadialGradient(w/2,hh*.46,Math.min(w,hh)*.42,w/2,hh*.46,Math.hypot(w,hh)*.6);
+  d.addColorStop(0,'rgba(255,255,255,1)');d.addColorStop(1,'rgba(150,140,175,1)');
+  g.fillStyle=d;g.fillRect(0,0,w,hh);
+  g.restore();
+}
+window.BRUIT={sol,mur,mer,crete,ombre,contacts,lumiere};
 })();
