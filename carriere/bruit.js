@@ -79,9 +79,6 @@ function sol(c,haut,bas,ouest,est){
     const fissure=Math.abs(fbm(X/26+31,Y/26+7,4)-.5);
     if(fissure<.004&&fbm(X/80,Y/80+3,2)>.6)k-=.12;
     mul(p,i,k,(fbm(X/130+5,Y/90,3)-.5)*.09);});
-  /* la pierre du quai : mate au fond, mouillée et luisante près du bord */
-  pbr(c,haut*2,bas*2,2,2.3,(X,Y)=>{const bord=Math.max(0,(Y-(bas-44))/44),flaque=Math.max(0,fbm(X/46+3,Y/26+8,4)-.56)*5;
-    return Math.max(.22,.78-bord*.3-Math.min(1,flaque)*.4);});
   /* au pied des façades et contre la margelle */
   const g=c.getContext('2d');g.save();g.setTransform(2,0,0,2,0,0);
   ombre(g,ouest,haut+2,est-ouest,34,.34,1);
