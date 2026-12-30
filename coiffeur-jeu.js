@@ -156,7 +156,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
 addEventListener('resize',()=>{if(c)cadrer()});
 window.Salon={etat:()=>({etat,c,but,vue,client,jauge,mesures,outil}),styler:()=>{reprendre(but);noter()}};
 (async()=>{try{R=C.rendu(cv);await charger();
- const noms=CLIENTS.flatMap(x=>[x.id,x.id+'-content']);const[fond,...ims]=await Promise.all([image('assets/coiffeur/salon.webp?v=1'),...noms.map(n=>image(`assets/coiffeur/${n}.webp?v=1`))]);
+ const noms=CLIENTS.flatMap(x=>[x.id,x.id+'-content']);const[fond,...ims]=await Promise.all([image('assets/coiffeur/salon.webp?v=2'),...noms.map(n=>image(`assets/coiffeur/${n}.webp?v=2`))]);
  fondTex=R.tex(fond);noms.forEach((n,i)=>tetes[n]=R.tex(ims[i]));
  c=C.creer();c.dx0=c.dx.slice();c.dy0=c.dy.slice();num=(P().n||0)%CLIENTS.length;accueillir();requestAnimationFrame(image_);document.body.classList.add('pret')}
  catch(e){console.error(e);$('charge').textContent='Le salon ne peut pas ouvrir sur ce téléphone.'}})();

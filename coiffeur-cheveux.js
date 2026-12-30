@@ -1,4 +1,4 @@
-/* Les cheveux (mèches simulées en Verlet) et leur rendu WebGL avec décor, ombre, bloom et rayons de lumière. */
+/* Les cheveux (mèches simulées en Verlet) et leur rendu WebGL : décor, visage, ombre, mèches. */
 'use strict';
 window.Cheveux=(()=>{
 const MAX=24,SL=9,TEINTES=[null,[.93,.74,.38],[.66,.25,.08],[.95,.36,.62],[.16,.42,.9],[.5,.2,.75],[.035,.03,.04]];
@@ -26,7 +26,7 @@ function forme(c,i){const h=c.m[i],o=i*MAX,len=c.len[i],boucle=c.boucle[i],vol=c
  for(let k=1;k<MAX;k++){const w=borne((k-2.5)/3,0,1)*lourd;let ax=c.dx[i]*(1-w)+ex*w,ay=c.dy[i]*(1-w)+w;
   if(vol>0){const nx=h.x/80,ny=(h.y+25)/97;ax+=nx*vol*.8*(1-w);ay+=ny*vol*.8*(1-w)}
   const d=Math.hypot(ax,ay)||1;ax/=d;ay/=d;let X=x+ax*SL,Y=y+ay*SL;
-  if(!h.fond&&Y>-62&&Y<104){const larg=Y<-30?70:76;const lim=haie(X);if(Y>lim&&Math.abs(X)<larg&&len>5){X=(h.zone==='cote'?(h.x<0?-1:1):cx)*(larg+h.g*5);if(Y>y+SL)Y=y+SL}}
+  if(!h.fond&&Y>-62&&Y<104){const larg=Y<-30?70:76;const lim=haie(X);if(Y>lim&&Math.abs(X)<larg&&len>5){const cote=h.zone==='cote'?(h.x<0?-1:1):cx;X=x+cote*SL;Y=Math.min(y,-58)}}
   let ox=0,oy=0;if(boucle>0){const a=boucle*Math.min(1,k/3),t=k*1.45+h.phase;ox=(Math.sin(t)*7.5)*a;oy=(Math.cos(t)-1)*3*a}
   c.rx[o+k]=X+ox-h.x;c.ry[o+k]=Y+oy-h.y;x=X;y=Y}
  c.actif=90}
@@ -52,54 +52,36 @@ function rendu(cv){const gl=cv.getContext('webgl',{alpha:false,antialias:false,p
   void main(){float a=1.-smoothstep(.45,1.,abs(S));
    if(ombre>0.){vec2 uv=(h+vec2(200,170))/vec2(400,460);a*=texture2D(tete,uv).a*ombre;gl_FragColor=vec4(.08,.02,.01,1)*a;return;}
    float g=fract(sin(dot(C.rg,vec2(91.7,47.3))+floor(S*2.)*3.1)*437.5);vec3 t=normalize(vec3(T,.25*(g-.5)));vec3 L=normalize(vec3(-.55,-.65,.55)),H=normalize(L+vec3(0,0,1));
-   float th=dot(t,H),s1=pow(max(0.,1.-pow(th+.08*(g-.5),2.)),60.),s2=pow(max(0.,1.-pow(th-.22,2.)),14.),dif=sqrt(max(0.,1.-pow(dot(t,L),2.)));
+   float th=dot(t,H),s2=pow(max(0.,1.-pow(th-.22,2.)),14.),dif=sqrt(max(0.,1.-pow(dot(t,L),2.)));
    float rond=.7+.3*sqrt(max(0.,1.-S*S)),jour=clamp(.95-h.x*.0022-h.y*.0016,.6,1.25);
-   vec3 col=C*(.35+.75*dif)*rond*jour+vec3(1.,.82,.6)*s1*.09*jour+(C*2.2+.02)*s2*.12;
-   col+=vec3(1.,.5,.2)*.16*smoothstep(30.,95.,h.x)*dif;
+   vec3 col=C*(.35+.75*dif)*rond*jour+vec3(1.,.82,.6)*s2*C*.35;
+   
    gl_FragColor=vec4(col*a,a);}`);
- const plein='attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p*2.-1.,0,1);}';
- const clair=prog(plein,'uniform sampler2D t;uniform vec2 px;varying vec2 uv;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++){vec2 o=vec2(mod(float(i),2.)-.5,floor(float(i)/2.)-.5)*px*2.;c+=texture2D(t,uv+o).rgb;}c/=4.;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.86,1.,l),1);}');
- const flou=prog(plein,'uniform sampler2D t;uniform vec2 d;varying vec2 uv;void main(){vec3 c=texture2D(t,uv).rgb*.227;c+=(texture2D(t,uv+d*1.385).rgb+texture2D(t,uv-d*1.385).rgb)*.316;c+=(texture2D(t,uv+d*3.23).rgb+texture2D(t,uv-d*3.23).rgb)*.07;gl_FragColor=vec4(c,1);}');
- const final=prog(plein,`uniform sampler2D t,b;uniform vec2 src,V;uniform float temps;varying vec2 uv;
-  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-  void main(){vec3 c=texture2D(t,uv).rgb;c+=texture2D(b,uv).rgb*.34;
-   /* rayons : on remonte vers la fenêtre et on accumule la lumière */
-   vec2 d=(src-uv)/22.,q=uv+d*h(uv*V);vec3 r=vec3(0);float k=1.;for(int i=0;i<22;i++){r+=texture2D(b,q).rgb*k;q+=d;k*=.93;}
-   vec2 v=(uv-src)*vec2(V.x/V.y,1.);float ang=atan(v.y,v.x);float lames=.55+.45*sin(ang*17.+temps*.25)*sin(ang*7.-temps*.17);
-   c+=r*vec3(1.,.72,.45)*.018*(.6+lames)+vec3(1.,.66,.36)*lames*lames*.035*exp(-length(v)*2.6);
-   /* poussière dans la lumière */
-   for(int i=0;i<3;i++){float f=float(i);vec2 g=uv*V/(38.+f*23.)+vec2(sin(temps*.13+f),temps*(.09+f*.04));vec2 id=floor(g),o=fract(g)-.5-.6*(vec2(h(id),h(id+7.))-.5);float e=step(.72,h(id+f*3.));c+=vec3(1.,.8,.55)*e*smoothstep(.09,0.,length(o))*.16*exp(-length(v)*1.6);}
-   c=clamp(c,0.,1.);c=c*c*(3.-2.*c)*.3+c*.7;c*=1.-.35*smoothstep(.86,1.,uv.y);c*=vec3(1.03,.995,.97);c*=1.-.28*pow(length((uv-.5)*vec2(1.,1.15))*1.35,3.);
-   gl_FragColor=vec4(c+(h(uv*V+temps)-.5)/255.,1);}`);
  const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),gl.STATIC_DRAW);
  const tex=img=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);for(const[p,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t};
- const cadre=()=>({t:gl.createTexture(),f:gl.createFramebuffer(),w:0,h:0});
- const tailler=(c,w,h)=>{if(c.w===w&&c.h===h)return;c.w=w;c.h=h;gl.bindTexture(gl.TEXTURE_2D,c.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[p,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);gl.bindFramebuffer(gl.FRAMEBUFFER,c.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.t,0)};
- const scene=cadre(),b1=cadre(),b2=cadre();
- const bufF=gl.createBuffer(),bufA=gl.createBuffer();let data=new Float32Array(8*200000),nF=0,nA=0;
+ const bufF=gl.createBuffer(),bufA=gl.createBuffer();let data=new Float32Array(8*300000),nF=0,nA=0;
  /* les rubans : deux filaments par mèche, affinés vers la pointe */
  function tisser(c,fond,chutes){let v=0;const X=[],Y=[],K=[];
   const somme=(x,y,tx,ty,s,r,g,b)=>{data[v++]=x;data[v++]=y;data[v++]=tx;data[v++]=ty;data[v++]=s;data[v++]=r;data[v++]=g;data[v++]=b};
   const ruban=(n,larg,dec,base,c0,sombre)=>{for(let k=0;k<=n;k++){const a=k?k-1:0,b=k<n?k+1:n;let tx=X[b]-X[a],ty=Y[b]-Y[a];const d=Math.hypot(tx,ty)||1;tx/=d;ty/=d;const f=k/n,w=larg*(k===n?.15:1-.35*f),e=dec*Math.min(1,f*1.6),nx=-ty,ny=tx,x=X[k]+nx*e,y=Y[k]+ny*e,col=K[k]||c0,m=sombre*(.62+.45*Math.min(1,k/4+f*.4));
      if(!k){somme(x+nx*w,y+ny*w,tx,ty,1,col[0]*m,col[1]*m,col[2]*m)}somme(x+nx*w,y+ny*w,tx,ty,1,col[0]*m,col[1]*m,col[2]*m);somme(x-nx*w,y-ny*w,tx,ty,-1,col[0]*m,col[1]*m,col[2]*m);if(k===n)somme(x-nx*w,y-ny*w,tx,ty,-1,col[0]*m,col[1]*m,col[2]*m)}};
+  /* la racine : couvre le crâne sous les mèches, disparaît avec le rasoir */
+  if(!fond)for(let i=0;i<c.N;i++){const h=c.m[i],len=c.len[i];if(len<1.5)continue;K.length=0;const t=c.col[i*MAX],nx=h.x/80,ny=(h.y+25)/97,bord=nx*nx+ny*ny>.62,ux=bord?nx:c.dx[i],uy=bord?ny:c.dy[i];X[0]=h.x-ux*2;Y[0]=h.y-uy*2;X[1]=h.x+ux*4;Y[1]=h.y+uy*4;X[2]=h.x+ux*9;Y[2]=h.y+uy*9;ruban(2,3.6,0,0,t?TEINTES[t]:c.naturel,.85)}
   for(let i=0;i<c.N;i++){const h=c.m[i];if(!!h.fond!==fond)continue;const len=c.len[i];if(len<=0)continue;const o=i*MAX,plein=Math.floor(len),reste=len-plein;let n=0;K.length=0;
    const teinte=k=>{const t=c.col[o+k];return t?TEINTES[t]:c.naturel};
    for(let k=0;k<=plein&&k<MAX;k++){X[n]=c.px[o+k];Y[n]=c.py[o+k];K[n]=teinte(k);n++}
    if(reste>.04&&plein<MAX-1){const j=o+plein,f=len<.6?Math.max(reste,.28):reste;X[n]=c.px[j]+(c.px[j+1]-c.px[j])*f;Y[n]=c.py[j]+(c.py[j+1]-c.py[j])*f;K[n]=teinte(plein+1);n++}
    if(n<2)continue;const m=(fond?.62:1)*(.78+.45*h.ton),larg=len<1?.95:fond?3.2:1.6;
-   ruban(n-1,larg,0,o,c.naturel,m);if(len>1.5&&!fond){ruban(n-1,larg*.45,(h.g-.5)*10,o,c.naturel,m*1.35);ruban(n-1,larg*.3,(h.ton-.5)*16,o,c.naturel,m*.9)}}
+   ruban(n-1,larg,0,o,c.naturel,m);if(len>1.5&&!fond){ruban(n-1,larg*.45,(h.g-.5)*10,o,c.naturel,m*1.18);ruban(n-1,larg*.3,(h.ton-.5)*16,o,c.naturel,m*.9)}}
   if(chutes&&!fond)for(const p of chutes){const n=p.x.length-1;K.length=0;for(let k=0;k<=n;k++){X[k]=p.x[k]+p.ox;Y[k]=p.y[k]+p.oy}ruban(n,1.6,0,0,p.col,1)}
   return v/8}
  function poil(buf,n,w,dec,ombre,t){gl.useProgram(meche.P);gl.bindBuffer(gl.ARRAY_BUFFER,buf);const a=meche.a;for(const[k,nb,o]of[['p',2,0],['tg',2,8],['s',1,16],['c',3,20]]){gl.enableVertexAttribArray(a[k]);gl.vertexAttribPointer(a[k],nb,gl.FLOAT,false,32,o)}
   gl.uniform4f(meche.u.w,w.x,w.y,w.k,0);gl.uniform2f(meche.u.V,w.W,w.H);gl.uniform2f(meche.u.d,dec[0],dec[1]);gl.uniform1f(meche.u.ombre,ombre);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(meche.u.tete,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,n);for(const k in a)gl.disableVertexAttribArray(a[k])}
  function carre(P){gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(P.a.p);gl.vertexAttribPointer(P.a.p,2,gl.FLOAT,false,0,0)}
  function img(t,x,y,w,h,V){gl.useProgram(image.P);carre(image);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(image.u.t,0);gl.uniform4f(image.u.r,x,y,w,h);gl.uniform2f(image.u.V,V.W,V.H);gl.uniform1f(image.u.k,1);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(image.a.p)}
- function passe(P,cible,set){gl.bindFramebuffer(gl.FRAMEBUFFER,cible?cible.f:null);gl.viewport(0,0,cible?cible.w:cv.width,cible?cible.h:cv.height);gl.useProgram(P.P);carre(P);set(P.u);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(P.a.p)}
- const lie=(u,n,t)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,n)};
  /* vue : {W,H,x,y,k} position et échelle de la tête à l’écran (pixels CSS) */
  function dessiner(c,vue,fondTex,teteTex,temps,chutes){const W=cv.width,H=cv.height;if(!W||!H)return;
-  tailler(scene,W,H);tailler(b1,W>>2,H>>2);tailler(b2,W>>2,H>>2);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,scene.f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);
   /* le miroir du décor (515,930 dans l’image 1030×2150) se cale sur la tête */
   let s=Math.max(vue.k/2.25,vue.W/1030,vue.H/2150);const bx=Math.min(0,Math.max(vue.W-1030*s,vue.x-515*s)),by=Math.min(0,Math.max(vue.H-2150*s,vue.y-930*s));
   img(fondTex,bx,by,1030*s,2150*s,vue);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -108,10 +90,6 @@ function rendu(cv){const gl=cv.getContext('webgl',{alpha:false,antialias:false,p
   img(teteTex,vue.x-200*vue.k,vue.y-170*vue.k,400*vue.k,460*vue.k,vue);
   nF=tisser(c,false,chutes);gl.bindBuffer(gl.ARRAY_BUFFER,bufF);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,nF*8),gl.DYNAMIC_DRAW);
   if(nF){poil(bufF,nF,vue,[4,8],.2,teteTex);poil(bufF,nF,vue,[0,0],0,teteTex)}
-  gl.disable(gl.BLEND);
-  passe(clair,b1,u=>{lie(u.t,0,scene.t);gl.uniform2f(u.px,1/W,1/H)});
-  for(const e of[1,2.2]){passe(flou,b2,u=>{lie(u.t,0,b1.t);gl.uniform2f(u.d,e/b1.w,0)});passe(flou,b1,u=>{lie(u.t,0,b2.t);gl.uniform2f(u.d,0,e/b1.h)})}
-  const fx=(bx+270*s)/vue.W,fy=1-(by+920*s)/vue.H;
-  passe(final,null,u=>{lie(u.t,0,scene.t);lie(u.b,1,b1.t);gl.uniform2f(u.src,fx,fy);gl.uniform2f(u.V,vue.W,vue.H);gl.uniform1f(u.temps,temps%600)})}
+  gl.disable(gl.BLEND)}
  return{gl,tex,dessiner}}
 return{MAX,SL,TEINTES,creer,forme,poser,pas,rendu,haie}})();
