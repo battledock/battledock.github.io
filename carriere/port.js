@@ -573,6 +573,7 @@ h2.fillStyle='rgba(120,70,20,.5)';h2.fillRect(fx+6,yF,1,20);}}
 if(sorte!=='porte'){h2.fillStyle='#ffcf7a';[x0+15,x0+BL-57].forEach(vx=>h2.fillRect(vx,yR+19,42,rez-24));
 const l=h2.createRadialGradient(cx,sol,4,cx,sol,60);l.addColorStop(0,'rgba(255,200,110,.45)');l.addColorStop(1,'rgba(255,200,110,0)');
 h2.fillStyle=l;h2.fillRect(cx-60,sol-60,120,68);}
+if(window.BRUIT)window.BRUIT.mur(c,D);
 return {toile:c,W,H:Ht,sol,nuit:n2};
 }
 function graverLaGarde(){
@@ -838,6 +839,7 @@ PLANS.forEach((P,n)=>{
             -Math.sin(t*2.4+n*1.9)*P.amp-Math.sin(t*6.7+n*0.7)*P.amp*0.34
             -Math.sin(t*13.1+n)*P.amp*0.12;
     crete[x]=Math.round(y);
+    if(!n&&window.BRUIT&&(x<XP.debutVille+72||x>XP.finVille-72))window.BRUIT.crete[x]=crete[x];
     R(x,crete[x],1,bas-crete[x]+2,P.col);
     R(x,crete[x],1,2,P.cime);
   }
@@ -1510,6 +1512,7 @@ return {x:FERRY.xe-(FERRY.xe-FERRY.xo)*lisse(k),sens:-1,v:Math.sin(Math.PI*k)};
 const BANCS=[[360,506],[620,508],[880,506],[250,378],[760,376],[1000,378],[500,380]];
 function eauVivante(g,camX,camY){
 const T=Date.now()/1000;
+if(window.BRUIT)window.BRUIT.mer(g,camX,camY,XP.quaiY,MONDE_H,VW,XP.pontons,XP.pontonL,XP.pontonFin);
 g.save();
 for(const o of DECOR){
 if(o.t!=='x_voilier'&&o.t!=='x_barque'&&o.t!=='x_caboteur'&&o.t!=='x_ferry')continue;
@@ -2365,6 +2368,7 @@ g.fillStyle=fond;g.fillRect(XP.bassinO,XP.quaiY,XP.bassinE-XP.bassinO,eauH);
 /* la margelle reprend sa lumière par-dessus l'eau */
 R(XP.bassinO-4,XP.quaiY-4,XP.bassinE-XP.bassinO+8,0.5,'rgba(255,248,226,.40)');
 g.setTransform(1,0,0,1,0,0);
+if(window.BRUIT)window.BRUIT.sol(c,XP.maisonsY-2,XP.quaiY-4);
 return c;
 }
 ;({XP,CARGO_X,PAV,CABANON,STATIONS_VELO,surPonton,dansLeBassin,bloqueExtramar,GX,bloqueGarde,construireSolGarde,graverLaBasilique,graverLaLongueVue,semerDecorGarde,panoramaGarde,construireSolExtramar,TU_M,ENDUITS,PI_X,toitCanal,enduit,chaine,fenetreM,balconM,VOLETS,graverImmeuble,graverLaGarde,graverLesToitsDuFond,graverBelArbre,graverLaCriee,graverLeCabanon,graverLaStationVelo,POISSONS_MARMITE,RECETTE,ouvrirLeCabanon,dessinerLeCabanon,cuisinerLaBouillabaisse,graverPavillon,graverArbuste,CANNES,ACCESSOIRES,APPATS,chargerLEquipement,illustrerArticle,ouvrirLaBoutiqueDePeche,fermerLeCatalogue,afficherPecheMarine,acheterALaBoutique,FERRY,positionDuFerry,BANCS,eauVivante,semerDecorExtramar,affinerLeSolExtramar});

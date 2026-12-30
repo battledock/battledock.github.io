@@ -1,0 +1,59 @@
+/* BRUIT PROCÉDURAL DU PORT — bruit de valeur + fbm. Fichier à part :
+   sans lui (window.BRUIT absent), le port se dessine comme avant. */
+(function(){
+const h=(x,y)=>{let n=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295};
+const val=(x,y,px,py)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
+  const m=(k,p)=>p?((k%p)+p)%p:k,x0=m(i,px),x1=m(i+1,px),y0=m(j,py),y1=m(j+1,py);
+  const p=h(x0,y0),q=h(x1,y0),r=h(x0,y1),s=h(x1,y1);return p+(q-p)*a+(r-p)*b+(p-q-r+s)*a*b};
+const fbm=(x,y,o,px,py)=>{let t=0,a=.5,s=0;for(let k=0;k<o;k++){const f=1<<k;t+=a*val(x*f,y*f,px&&px*f,py&&py*f);s+=a;a*=.5}return t/s};
+function pixels(c,y0,y1,fn){const g=c.getContext('2d'),w=c.width,d=g.getImageData(0,y0,w,y1-y0),p=d.data;
+  for(let y=0;y<y1-y0;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(p[i+3])fn(p,i,x,y+y0)}
+  g.putImageData(d,0,y0)}
+const mul=(p,i,k,chaud)=>{p[i]*=k+chaud;p[i+1]*=k;p[i+2]*=k-chaud};
+
+/* le sol au double : ciel nuageux, collines feuillues, quai patiné */
+function sol(c,haut,bas){
+  pixels(c,0,haut*2,(p,i,x,y)=>{const X=x/2,Y=y/2,cr=crete[x>>1];
+    if(cr===undefined)return;                               /* derrière les immeubles */
+    if(Y<cr-5){                                             /* le ciel : bleu, puis les nuages */
+      const t=Y/haut,n=fbm(X/120+fbm(X/50,Y/30,3)*.7,Y/34,5),k=Math.max(0,Math.min(1,(n-.48)*3.2));
+      const r=138+t*62,v=180+t*36,b=214+t*14;
+      p[i]=r+(250-r)*k;p[i+1]=v+(246-v)*k;p[i+2]=b+(238-b)*k;
+    }else{                                                  /* la pinède */
+      const n=fbm(X/8,Y/6,4),m=fbm(X/70,Y/40,3);const f=p[i+2]>p[i+1]-6?.35:1;              /* le lointain reste voilé */
+      mul(p,i,1+((n-.5)*.36+(m-.5)*.20)*f,(m-.5)*.07*f);
+    }});
+  pixels(c,haut*2,bas*2,(p,i,x,y)=>{const X=x/2,Y=y/2;
+    const tache=fbm(X/90,Y/60,4),moyen=fbm(X/14,Y/11,3),grain=h(x,y);
+    let k=1+(tache-.5)*.30+(moyen-.5)*.16+(grain-.5)*.07;
+    if(fbm(X/34+9,Y/22+4,4)>.66)k-=.05;                     /* les taches d'humidité */
+    const fissure=Math.abs(fbm(X/26+31,Y/26+7,4)-.5);
+    if(fissure<.004&&fbm(X/80,Y/80+3,2)>.6)k-=.12;
+    mul(p,i,k,(fbm(X/130+5,Y/90,3)-.5)*.09);});
+}
+/* les façades : l'enduit qui vieillit, les coulures sous les corniches */
+function mur(c,D){
+  pixels(c,0,c.height,(p,i,x,y)=>{const X=x/D,Y=y/D;
+    const n=fbm(X/22,Y/18,4),g=fbm(X/3,Y/3,2),coule=fbm(X/4,Y/55,3);
+    mul(p,i,1+(n-.5)*.24+(g-.5)*.10-Math.max(0,coule-.62)*.45,(n-.5)*.05);});
+}
+/* la mer : deux nappes de bruit raccordables qui glissent l'une sur l'autre */
+const T=256,H=128;let nappes=null;
+function nappe(dec,clair){const c=document.createElement('canvas');c.width=T;c.height=H;const g=c.getContext('2d'),d=g.createImageData(T,H),p=d.data;
+  for(let y=0;y<H;y++)for(let x=0;x<T;x++){const n=fbm(x/32+dec,y/10.66+dec,4,8,12),r=1-Math.min(1,Math.abs(n-.5)*(clair?11:5)),i=(y*T+x)*4;
+    p[i]=clair?205:6;p[i+1]=clair?246:44;p[i+2]=clair?250:74;p[i+3]=Math.round(r*r*(clair?105:80));}
+  g.putImageData(d,0,0);return c}
+function mer(g,camX,camY,quai,fond,vw,pontons,demi,bout){
+  nappes=nappes||[nappe(3.7,false),nappe(11.2,true)];
+  const t=Date.now()/1000,y0=Math.round(quai+10-camY),y1=fond-camY;
+  g.save();g.beginPath();g.rect(0,y0,vw,y1-y0);
+  pontons.forEach(px=>g.rect(px-demi-camX,y0,demi*2,bout+2-camY-y0));      /* pas d'eau sur les pontons */
+  g.clip('evenodd');
+  [[nappes[0],-7,1.5],[nappes[1],11,-.8]].forEach(([n,vx,vy])=>{
+    const dx=-((((camX+t*vx)%T)+T)%T),dy=Math.round(Math.sin(t*.35*vy)*5);
+    for(let x=dx;x<vw;x+=T)for(let y=y0-8+dy;y<y1;y+=H)g.drawImage(n,Math.round(x),y)});
+  g.restore();
+}
+const crete=[];
+window.BRUIT={sol,mur,mer,crete};
+})();
