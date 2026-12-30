@@ -43,6 +43,25 @@ function contacts(g,camX,camY,objets,quai,vw,vh){
   }
 }
 
+/* PBR : un relief tiré de l'image (les joints se creusent, le grain ressort),
+   une normale par pixel, puis lumière diffuse et reflet spéculaire GGX sous
+   le même soleil que le ciel. `rugosite(x,y,r,v,b)` choisit la matière. */
+function pbr(c,y0,y1,D,force,rugosite){
+  const g=c.getContext('2d'),w=c.width,ht=y1-y0,d=g.getImageData(0,y0,w,ht),p=d.data,H=new Float32Array(w*ht),B=new Float32Array(w*ht);
+  for(let y=0;y<ht;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4,X=x/D,Y=(y+y0)/D;
+    H[i]=(p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255+fbm(X/2.6,Y/2.6,3)*.16;}
+  for(let y=0;y<ht;y++)for(let x=0;x<w;x++){const i=y*w+x;               /* un léger flou : des chanfreins, pas des marches */
+    B[i]=(H[i]*2+H[y?i-w:i]+H[y<ht-1?i+w:i]+H[x?i-1:i]+H[x<w-1?i+1:i])/6;}
+  const l=[-.52,-.56,.645],m=[l[0],l[1],l[2]+1],nm=Math.hypot(...m),h=m.map(v=>v/nm);
+  for(let y=1;y<ht-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,k=i*4;if(!p[k+3])continue;
+    let nx=(B[i-1]-B[i+1])*force,ny=(B[i-w]-B[i+w])*force;const n=Math.hypot(nx,ny,1);nx/=n;ny/=n;const nz=1/n;
+    const nl=Math.max(0,nx*l[0]+ny*l[1]+nz*l[2]),nh=Math.max(0,nx*h[0]+ny*h[1]+nz*h[2]);
+    const r=rugosite(x/D,(y+y0)/D,p[k],p[k+1],p[k+2]),a2=r*r*r*r,q=nh*nh*(a2-1)+1;
+    const spec=Math.min(1.6,a2/(q*q)*.04)*nl*255,diff=.42+.9*nl;               /* plat = 1 */
+    p[k]=p[k]*diff+spec;p[k+1]=p[k+1]*diff+spec*.9;p[k+2]=p[k+2]*(diff+(1-nl)*.05)+spec*.72;}
+  g.putImageData(d,0,y0);
+}
+
 /* le sol au double : ciel nuageux, collines feuillues, quai patiné */
 function sol(c,haut,bas,ouest,est){
   pixels(c,0,haut*2,(p,i,x,y)=>{const X=x/2,Y=y/2,cr=crete[x>>1];
@@ -60,6 +79,9 @@ function sol(c,haut,bas,ouest,est){
     const fissure=Math.abs(fbm(X/26+31,Y/26+7,4)-.5);
     if(fissure<.004&&fbm(X/80,Y/80+3,2)>.6)k-=.12;
     mul(p,i,k,(fbm(X/130+5,Y/90,3)-.5)*.09);});
+  /* la pierre du quai : mate au fond, mouillée et luisante près du bord */
+  pbr(c,haut*2,bas*2,2,2.3,(X,Y)=>{const bord=Math.max(0,(Y-(bas-44))/44),flaque=Math.max(0,fbm(X/46+3,Y/26+8,4)-.56)*5;
+    return Math.max(.22,.78-bord*.3-Math.min(1,flaque)*.4);});
   /* au pied des façades et contre la margelle */
   const g=c.getContext('2d');g.save();g.setTransform(2,0,0,2,0,0);
   ombre(g,ouest,haut+2,est-ouest,34,.34,1);
@@ -71,6 +93,8 @@ function mur(c,D){
   pixels(c,0,c.height,(p,i,x,y)=>{const X=x/D,Y=y/D;
     const n=fbm(X/22,Y/18,4),g=fbm(X/3,Y/3,2),coule=fbm(X/4,Y/55,3);
     mul(p,i,1+(n-.5)*.24+(g-.5)*.10-Math.max(0,coule-.62)*.45,(n-.5)*.05);});
+  /* la tuile vernie et les vitres brillent, l'enduit reste mat */
+  pbr(c,0,c.height,D,2.1,(x,y,r,v,b)=>b>r+8?.2:(r>v*1.45?.42:.82));
 }
 /* la mer : deux nappes de bruit raccordables qui glissent l'une sur l'autre */
 const T=256,H=128;let nappes=null;
@@ -78,12 +102,20 @@ function nappe(dec,clair){const c=document.createElement('canvas');c.width=T;c.h
   for(let y=0;y<H;y++)for(let x=0;x<T;x++){const n=fbm(x/32+dec,y/10.66+dec,4,8,12),r=1-Math.min(1,Math.abs(n-.5)*(clair?11:5)),i=(y*T+x)*4;
     p[i]=clair?205:6;p[i+1]=clair?246:44;p[i+2]=clair?250:74;p[i+3]=Math.round(r*r*(clair?105:80));}
   g.putImageData(d,0,0);return c}
+/* LA MER DE LA GRANDE SORTIE (../mer.js, calculée par la puce graphique).
+   ECH_MER règle la taille des vagues. Sans WebGL, les nappes reprennent. */
+const ECH_MER=4;let large;
 function mer(g,camX,camY,quai,fond,vw,pontons,demi,bout){
   nappes=nappes||[nappe(3.7,false),nappe(11.2,true)];
   const t=Date.now()/1000,y0=Math.round(quai+10-camY),y1=fond-camY;
   g.save();g.beginPath();g.rect(0,y0,vw,y1-y0);
   pontons.forEach(px=>g.rect(px-demi-camX,y0,demi*2,bout+2-camY-y0));      /* pas d'eau sur les pontons */
   g.clip('evenodd');
+  if(large===undefined)large=(window.Mer&&window.Mer.creer())||null;
+  if(large){const hh=y1-y0,img=large.rendre(camX*ECH_MER,(y0+camY)*ECH_MER,vw*ECH_MER,hh*ECH_MER,.9,t,0,0);
+    if(img){g.imageSmoothingEnabled=true;g.drawImage(img,0,y0,vw,hh);
+      g.globalCompositeOperation='screen';g.fillStyle='rgb(14,84,92)';g.fillRect(0,y0,vw,hh);   /* l'eau claire d'un port */
+      g.restore();return;}}
   [[nappes[0],-7,1.5],[nappes[1],11,-.8]].forEach(([n,vx,vy])=>{
     const dx=-((((camX+t*vx)%T)+T)%T),dy=Math.round(Math.sin(t*.35*vy)*5);
     for(let x=dx;x<vw;x+=T)for(let y=y0-8+dy;y<y1;y+=H)g.drawImage(n,Math.round(x),y)});
@@ -117,7 +149,7 @@ function lumiere(g,camX,camY,vw,vh){
   /* étalonnage : hautes lumières dorées, ombres bleu canard, bords retenus */
   g.globalCompositeOperation='soft-light';g.globalAlpha=1;
   let d=g.createLinearGradient(0,0,w*.6,hh);
-  d.addColorStop(0,'rgba(255,170,70,.42)');d.addColorStop(.5,'rgba(255,200,140,.12)');d.addColorStop(1,'rgba(10,90,120,.55)');
+  d.addColorStop(0,'rgba(255,170,70,.42)');d.addColorStop(.5,'rgba(255,200,140,.12)');d.addColorStop(1,'rgba(30,110,140,.3)');
   g.fillStyle=d;g.fillRect(0,0,w,hh);
   g.globalCompositeOperation='multiply';
   d=g.createRadialGradient(w/2,hh*.46,Math.min(w,hh)*.42,w/2,hh*.46,Math.hypot(w,hh)*.6);
