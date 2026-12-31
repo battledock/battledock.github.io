@@ -11,6 +11,10 @@
     const frais=await sb.auth.getUser().catch(()=>null),user=frais&&frais.data&&frais.data.user||u;
     uid=user.id;C.jeu=recent((user.user_metadata||{}).jeu,lire('bd_jeu_'+uid));
   })().catch(e=>console.warn('compte',e));
+  /* le classement de la semaine : le serveur vérifie et range */
+  const appel=async(f,a)=>{try{if(!uid)return null;const r=await Promise.race([sb.rpc(f,a),new Promise(k=>setTimeout(k,9000,{}))]);return r.data||null}catch(e){return null}};
+  C.classer=(poste,paie,reste)=>appel('carriere_classer',{p_poste:poste,p_paie:Math.round(paie),p_reste:reste});
+  C.classement=(poste,tout)=>appel('carriere_classement',{p_poste:poste,p_tout:!!tout});
   /* on repart toujours de la dernière bourse connue, pour ne rien écraser */
   C.payer=(paie,docker)=>{
     if(uid)C.jeu=recent(C.jeu,lire('bd_jeu_'+uid));
