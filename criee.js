@@ -58,13 +58,13 @@ function salle(){const c=$('fond'),W=innerWidth,H=innerHeight,D=Math.min(2,devic
  bois(g,0,sol,W,H-sol,'#8a5a32','#4a2c16','rgba(40,20,5,.45)');g.fillStyle='#d9b36a';g.fillRect(0,sol-4,W,7)}
 
 /* ---------- le cadran ---------- */
-function cadran(){let t='';for(let i=0;i<60;i++){const a=i*6,l=i%5?5:12;t+=`<line x1="0" y1="-96" x2="0" y2="${-96+l}" stroke="${i%5?'#a89878':'#14283a'}" stroke-width="${i%5?1:2.4}" transform="rotate(${a})"/>`}
+function cadran(){let t='';for(let i=0;i<60;i++){const a=i*6,l=i%5?5:12;t+=`<line x1="0" y1="-96" x2="0" y2="${-96+l}" stroke="${i%5?'#a89878':'#2a1a12'}" stroke-width="${i%5?1:2.4}" transform="rotate(${a})"/>`}
  $('cadran').innerHTML=`<svg viewBox="-120 -120 240 240"><defs><linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e0a0"/><stop offset=".5" stop-color="#a87820"/><stop offset="1" stop-color="#f0cc78"/></linearGradient></defs>
- <circle r="117" fill="url(#or)"/><circle r="106" fill="#14283a"/><circle r="100" fill="#fffaf0"/>${t}
+ <circle r="117" fill="url(#or)"/><circle r="106" fill="#2a1a12"/><circle r="100" fill="#fffaf0"/>${t}
  <circle r="74" fill="none" stroke="rgba(20,40,58,.1)" stroke-width="7"/><circle id="arc" r="74" fill="none" stroke="#e99a45" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/>
  <line id="aiguille" x1="0" y1="-64" x2="0" y2="-97" stroke="#c4382c" stroke-width="3.4" stroke-linecap="round"/>
  <text id="t1" y="-30" text-anchor="middle" font-family="Oswald" font-weight="300" font-size="11" letter-spacing="2.4" fill="#76756b"></text>
- <text id="t2" y="15" text-anchor="middle" font-family="PF" font-weight="900" font-size="42" fill="#14283a"></text>
+ <text id="t2" y="15" text-anchor="middle" font-family="PF" font-weight="900" font-size="42" fill="#2a1a12"></text>
  <text id="t3" y="40" text-anchor="middle" font-family="Oswald" font-weight="300" font-size="11" letter-spacing="2.4" fill="#2f8a4c"></text></svg>`}
 function afficher(haut,prix,bas,q,couleur='#2f8a4c'){$('t1').textContent=haut;const t=$('t2');t.textContent=prix;t.setAttribute('font-size',prix.length>8?30:prix.length>6?36:42);$('t3').textContent=bas;$('t3').setAttribute('fill',couleur);
  $('arc').setAttribute('stroke-dasharray',Math.max(0,Math.min(100,q*100))+' 100');$('aiguille').setAttribute('transform',`rotate(${q*360})`)}

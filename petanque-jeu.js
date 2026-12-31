@@ -49,7 +49,7 @@ function tableauMondial(t){const c=CONCOURS[2],[mi,to,an]=GENS.map(a=>a.nom),[a,
  ${bloc('QUARTS',q.map((m,i)=>match(m,t>0?gq[i]:null,t===0&&i===0)).join(''))}
  ${bloc('DEMI-FINALES',t>0?s.map((m,i)=>match(m,t>1?f[i]:null,t===1&&i===0)).join(''):match(['?','?'])+match(['?','?']))}
  ${bloc('FINALE',t>1?match(f,t>2?n:null,t===2):match(['?','?']))}
- ${t<3?`<button class="entrer" data-lance="${t}" ${t===0&&jeu.sous<c.entree?'disabled':''}>${t===0?'INSCRIPTION · '+c.entree+' €':t===1?'JOUER LA DEMIE':'JOUER LA FINALE'}</button>`:''}</div>`}
+ ${t<3?`<button class="entrer" data-lance="${t}" ${t===0&&jeu.sous<c.entree?'disabled':''}>${t===0?'INSCRIPTION · '+c.entree+' €':t===1?'Jouer LA DEMIE':'JOUER LA FINALE'}</button>`:''}</div>`}
 
 /* ---------- l'accueil ---------- */
 let onglet=null;
@@ -61,7 +61,7 @@ const NOMS={defi:'Défis',concours:'Concours',boules:'Boules',terrains:'Terrains
 const suivant=p=>GENS.find(a=>!p.battus.includes(a.id))||GENS[GENS.length-1];
 function menu(p,rang){const a=suivant(p),e=$('accueil');e.classList.add('menu');
  e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil">‹</a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
- <h1>Le Boulodrome</h1><div class="vide"></div><button class="jouer" data-rapide>JOUER</button><small class="contre">contre ${a.nom} · ${a.niveau.toLowerCase()}</small>
+ <h1>Le Boulodrome</h1><div class="vide"></div><small class="contre">Contre ${a.nom}, ${a.niveau.toLowerCase()}</small><button class="jouer" data-rapide>Jouer</button>
  <nav>${Object.keys(NOMS).map(k=>`<button data-onglet="${k}"><u><svg viewBox="0 0 64 64"><defs><radialGradient id="ac" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab4c8"/><stop offset="1" stop-color="#3b4256"/></radialGradient></defs>${ICONES[k]}</svg></u>${NOMS[k]}</button>`).join('')}</nav></div>`}
 /* venu du Vallon défier quelqu'un : on y retourne après la partie */
 const DEFI=new URLSearchParams(location.search),VALLON=DEFI.get('contre');let defie=false;
