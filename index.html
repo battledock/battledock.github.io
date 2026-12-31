@@ -17,9 +17,7 @@ html,body{height:100%;overflow:hidden;background:#1a2a33;color:#fff6e6;font-fami
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
 #decor{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
-#decor i{position:absolute;inset:0;background:center 38%/cover no-repeat;transform-origin:50% 38%;animation:respire 26s ease-in-out infinite alternate}
-#decor b{position:absolute;left:-130%;top:-70%;width:120%;height:90%;background:radial-gradient(closest-side,rgba(8,20,34,.24),rgba(8,20,34,.14) 45%,transparent);animation:nuage 34s linear infinite}
-@keyframes respire{to{transform:scale(1.035)}}@keyframes nuage{to{transform:translate(210%,140%)}}
+#decor i{position:absolute;inset:0;background:center 38%/cover no-repeat}
 #pied{position:fixed;left:0;right:0;bottom:0;padding:90px 20px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(transparent,rgba(10,26,34,.62));transition:opacity .25s,transform .25s}
 #pied>*{max-width:420px;margin-inline:auto}
 .grand{display:flex;align-items:center;justify-content:center;width:100%;height:60px;border-radius:30px;background:#b5452f;color:#fff6e6;font:700 23px Oswald,sans-serif;box-shadow:0 6px 22px rgba(20,8,4,.30)}.grand:active{background:#96361f}.grand:disabled{opacity:.65}
@@ -39,20 +37,21 @@ input::placeholder{color:#7a5a44;opacity:1}input:focus{border-color:#b5452f;back
 button:focus-visible{outline:3px solid #ffe2a8;outline-offset:2px}#feuille button:focus-visible{outline-color:#2f6b62}
 @media(max-height:600px) and (orientation:portrait){.grand{height:54px;font-size:21px}#deja{height:46px}#pied{padding-top:60px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}}
 @media(orientation:landscape) and (max-height:560px){#decor{width:60%}#decor i{background-position:center 36%}#pied{left:60%;top:0;padding:0 24px;background:#1a2a33;display:flex;flex-direction:column;justify-content:center}#feuille{left:auto;right:0;top:0;width:46%;border-radius:26px 0 0 26px;transform:translateX(105%);padding-right:calc(env(safe-area-inset-right) + 20px)}input{height:46px}#voir{height:40px}#go{height:50px;margin-top:10px}#tete{margin-bottom:6px}}
-@media(prefers-reduced-motion:reduce){#decor i,#decor b{animation:none}#decor b{display:none}#feuille,#pied{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#feuille,#pied{transition:none!important}}
 </style>
 </head>
 <body>
 <h1>BattleDock</h1>
-<div id="decor"><i></i><b></b></div>
+<div id="decor"><i></i></div>
 <script>
 /* l'heure de Marseille choisit la lumière, avant le premier affichage */
 {const p={};for(const x of new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hourCycle:'h23',month:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(new Date()))p[x.type]=+x.value;
 const h=p.hour+p.minute/60,e=Math.cos((p.month-6.7)/12*6.283),lever=7.2-e*.8,coucher=19.3+e*2.1,q=new URLSearchParams(location.search).get('m');
-document.querySelector('#decor i').style.backgroundImage='url(assets/index/quai-'+(/^(jour|soir|nuit)$/.test(q)?q:h<lever-.6||h>coucher+.7?'nuit':h<lever+1.2||h>coucher-1.4?'soir':'jour')+'.webp?v=1)';
+const m=/^(jour|soir|nuit)$/.test(q)?q:h<lever-.6||h>coucher+.7?'nuit':h<lever+1.2||h>coucher-1.4?'soir':'jour';window.MOMENT=m;document.querySelector('#decor i').style.backgroundImage='url(assets/index/vide-'+m+'.webp?v=1)';
 /* le clavier qui s'ouvre ne doit pas bouger le décor */
 const d=document.getElementById('decor');let l=0;const t=()=>{if(innerWidth!==l){l=innerWidth;d.style.height=innerHeight+'px'}};t();addEventListener('resize',t)}
 </script>
+<script src="index-quai.js?v=1"></script><script>QUAI(document.getElementById('decor'),MOMENT)</script>
 <div id="pied"><button class="grand" id="jouer">Commencer</button><button id="deja">J’ai déjà un compte</button></div>
 <div id="feuille" role="dialog" aria-labelledby="titre">
 <div id="tete"><h2 id="titre">Crée ton compte</h2><button id="fermer" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
