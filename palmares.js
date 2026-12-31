@@ -67,14 +67,14 @@ function disposer(){
 function peindreFond(){
  fond=document.createElement('canvas');fond.width=c.width;fond.height=c.height;const vrai=g;g=fond.getContext('2d');g.setTransform(D,0,0,D,0,0);
  const {x,y,w,a,hz,cx,rs}=A;papier(W,H);
- R(0,0,W,zone.hero.y-4,'#14415c');R(0,zone.hero.y-4,W,4,'#c4563a');
+ R(0,0,W,zone.hero.y-4,'#3a2418');R(0,zone.hero.y-4,W,4,'#c4563a');
  g.save();g.beginPath();g.rect(x,y,w,a);g.clip();
  R(x,y,w,a,lin(0,y,0,hz,'#e9774a','#f4a75a','#fbdc9c'));
  const sy=hz-rs*.55;for(let k=4;k>0;k--)E(cx,sy,rs*(1+k*.28),rs*(1+k*.28),'rgba(255,236,170,.13)');
  E(cx,sy,rs,rs,'#fff0c2');for(let k=0;k<6;k++)R(cx-rs,sy+rs*(.02+k*.14),rs*2,rs*(.015+k*.012),'#f6bf74');
  P('#a85f62',[x,hz,x,hz-a*.16,x+w*.1,hz-a*.21,x+w*.19,hz-a*.11,x+w*.27,hz-a*.14,x+w*.4,hz]);
  P('#7c4a5e',[x+w*.66,hz,x+w*.78,hz-a*.09,x+w*.88,hz-a*.07,x+w,hz-a*.15,x+w,hz]);
- {const px=x+w*.87,py=hz-a*.07,ph=a*.2,pl=ph*.11;P('#fdf4dc',[px-pl,py,px-pl*.62,py-ph,px+pl*.62,py-ph,px+pl,py]);for(const q of[.18,.56])P('#c4402f',[px-pl*(1-q*.4),py-ph*q,px-pl*(1-(q+.18)*.4),py-ph*(q+.18),px+pl*(1-(q+.18)*.4),py-ph*(q+.18),px+pl*(1-q*.4),py-ph*q]);R(px-pl*.8,py-ph-pl*1.1,pl*1.6,pl*1.1,'#14415c');P('#c4402f',[px-pl,py-ph-pl*1.1,px,py-ph-pl*2.4,px+pl,py-ph-pl*1.1])}
+ {const px=x+w*.87,py=hz-a*.07,ph=a*.2,pl=ph*.11;P('#fdf4dc',[px-pl,py,px-pl*.62,py-ph,px+pl*.62,py-ph,px+pl,py]);for(const q of[.18,.56])P('#c4402f',[px-pl*(1-q*.4),py-ph*q,px-pl*(1-(q+.18)*.4),py-ph*(q+.18),px+pl*(1-(q+.18)*.4),py-ph*(q+.18),px+pl*(1-q*.4),py-ph*q]);R(px-pl*.8,py-ph-pl*1.1,pl*1.6,pl*1.1,'#3a2418');P('#c4402f',[px-pl,py-ph-pl*1.1,px,py-ph-pl*2.4,px+pl,py-ph-pl*1.1])}
  R(x,hz,w,y+a-hz,lin(0,hz,0,y+a,'#3f9a9c','#1c6c7e','#0f4660'));
  graine=23;for(let k=0;k<90;k++){const t=al(),yy=hz+4+t*(y+a-hz);R(U(x,x+w),yy,U(8,30)*(t+.3),1+t*1.4,al()<.5?'rgba(255,255,255,.16)':'rgba(8,40,60,.25)')}
  g.restore();g=vrai}
@@ -90,11 +90,11 @@ function affiche(ms){
  g.save();g.translate(cx,eau+houle);g.rotate(roulis);barque(vu,0,0,lb);g.restore();
  for(let k=0;k<16;k++)E(cx+U(-.48,.48)*lb+Math.sin(s*1.6+k)*3,eau+U(-2,3),U(.03,.12)*lb,U(.8,1.8),'rgba(255,250,235,.8)');
  R(x,y+a-a*.26,w,a*.26,lin(0,y+a*.74,0,y+a,'rgba(9,36,54,0)','rgba(9,36,54,.92)','rgba(9,36,54,.96)'));
- const t=TRIS[tri],titre=!joueurs?'…':n?n.pseudo.toUpperCase():'À QUI LE TOUR ?',dessous=!joueurs?'LE PORT COMPTE SES PÊCHEURS':n?t.sous+'  ·  '+t.dit(t.val(n)):'LA PLACE DE N° 1 EST LIBRE';
+ const t=TRIS[tri],titre=!joueurs?'…':n?n.pseudo:'À qui le tour ?',dessous=!joueurs?'Le port compte ses pêcheurs':n?t.sous+'  ·  '+t.dit(t.val(n)):'La place de n° 1 est libre';
  T(x+w/2,y+a*.875,titre,Math.min(52,a*.12),'#fff1cf',{f:PF9,e:n?5:1,m:w-26});
  T(x+w/2,y+a*.953,dessous,Math.max(9,Math.min(15,a*.038)),'#ffc96e',{e:2,m:w-20});
  g.restore();
- g.strokeStyle='#14415c';g.lineWidth=3;g.strokeRect(x,y,w,a);g.strokeStyle='rgba(255,241,207,.7)';g.lineWidth=1.2;g.strokeRect(x+5,y+5,w-10,a-10)}
+ g.strokeStyle='#3a2418';g.lineWidth=3;g.strokeRect(x,y,w,a);g.strokeStyle='rgba(255,241,207,.7)';g.lineWidth=1.2;g.strokeRect(x+5,y+5,w-10,a-10)}
 
 /* ---------- la liste ---------- */
 function liste(){
@@ -108,8 +108,8 @@ function liste(){
   g.globalAlpha=j?1:.38;
   T(rh*.46,yy+1,String(rang),rh*.5,me?'#fff1cf':'#c4563a',{f:PF9,m:rh*.8});
   if(j)barque(j,rh*1.35,yy+rh*.4,rh*.9);
-  const val=j?t.dit(t.val(j)):'',pw=j?T(l.w-8,yy+1,val,Math.min(18*gr,rh*.39),me?'#fff1cf':'#14415c',{a:'right',m:l.w*.34}):0;
-  const nw=T(rh*2,yy+1,j?j.pseudo:joueurs?'Place à prendre':'',Math.min(21*gr,rh*.45),me?'#fff':'#14415c',{a:'left',f:PFI,m:l.w-rh*2-pw-(j?30:12)});
+  const val=j?t.dit(t.val(j)):'',pw=j?T(l.w-8,yy+1,val,Math.min(18*gr,rh*.39),me?'#fff1cf':'#3a2418',{a:'right',m:l.w*.34}):0;
+  const nw=T(rh*2,yy+1,j?j.pseudo:joueurs?'Place à prendre':'',Math.min(21*gr,rh*.45),me?'#fff':'#3a2418',{a:'left',f:PFI,m:l.w-rh*2-pw-(j?30:12)});
   if(j){g.fillStyle=me?'rgba(255,241,207,.7)':'rgba(20,65,92,.4)';for(let px=rh*2+nw+9;px<l.w-pw-16;px+=7)g.fillRect(px,yy+rh*.12,2,2)}
   g.globalAlpha=1;
   if(k<total-1&&!me)R(4,dy+(k+1)*rh,l.w-8,.7,'rgba(20,65,92,.14)')}

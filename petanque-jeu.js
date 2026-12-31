@@ -44,7 +44,7 @@ function tableauMondial(t){const c=CONCOURS[2],[mi,to,an]=GENS.map(a=>a.nom),[a,
  const match=(m,g,actif)=>`<div class="match${actif?' actif':''}">${m.map(x=>`<span class="${x===n?'moi':''}${g&&x!==g?' out':''}">${x}</span>`).join('')}</div>`;
  const bloc=(titre,h)=>`<h2>${titre}</h2><div class="tour">${h}</div>`;
  const ec=$('accueil');ec.hidden=false;ec.scrollTop=0;
- ec.innerHTML=`<div class="tableau" data-tour="${t}"><div class="entete"><button class="pilule rond" data-sortir aria-label="Retour">‹</button><div class="pilule" style="padding:8px 18px">${euros(jeu.sous)}</div></div>
+ ec.innerHTML=`<div class="tableau" data-tour="${t}"><div class="entete"><button class="pilule rond" data-sortir aria-label="Retour"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pilule" style="padding:8px 18px">${euros(jeu.sous)}</div></div>
  <h1>MONDIAL<br>DE LA RADE</h1>
  ${bloc('QUARTS',q.map((m,i)=>match(m,t>0?gq[i]:null,t===0&&i===0)).join(''))}
  ${bloc('DEMI-FINALES',t>0?s.map((m,i)=>match(m,t>1?f[i]:null,t===1&&i===0)).join(''):match(['?','?'])+match(['?','?']))}
@@ -60,7 +60,7 @@ const ICONES={defi:'<circle cx="22" cy="36" r="14" fill="url(#ac)"/><circle cx="
 const NOMS={defi:'Défis',concours:'Concours',boules:'Boules',terrains:'Terrains'};
 const suivant=p=>GENS.find(a=>!p.battus.includes(a.id))||GENS[GENS.length-1];
 function menu(p,rang){const a=suivant(p),e=$('accueil');e.classList.add('menu');
- e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil">‹</a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
+ e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M15 5l-7 7 7 7"/></svg></a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
  <h1>Le Boulodrome</h1><div class="vide"></div><small class="contre">Contre ${a.nom}, ${a.niveau.toLowerCase()}</small><button class="jouer" data-rapide>Jouer</button>
  <nav>${Object.keys(NOMS).map(k=>`<button data-onglet="${k}"><u><svg viewBox="0 0 64 64"><defs><radialGradient id="ac" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab4c8"/><stop offset="1" stop-color="#3b4256"/></radialGradient></defs>${ICONES[k]}</svg></u>${NOMS[k]}</button>`).join('')}</nav></div>`}
 /* venu du Vallon défier quelqu'un : on y retourne après la partie */
@@ -72,11 +72,11 @@ function accueil(){if(defie){location.replace('carriere/jeu.html');return}const 
  let l='';
  if(onglet==='defi')l=GENS.map((a,i)=>{const ouvert=i===0||p.battus.includes(GENS[i-1].id),paie=jeu.sous>=a.mise;return`<div class="carte"><img class="visage" src="${visage(a)}" alt=""><div class="t"><b>${a.nom}${p.battus.includes(a.id)?' ✓':''}</b><em>${a.niveau}</em><small>${ouvert?a.titre:'Bats '+GENS[i-1].nom+' d’abord.'}</small></div>
   <div style="display:flex;flex-direction:column;gap:6px"><button class="pilule" data-jouer="${a.id}" data-mise="0" ${ouvert?'':'disabled'}>Amical</button><button class="pilule or" data-jouer="${a.id}" data-mise="${a.mise}" ${ouvert&&paie?'':'disabled'}>Miser ${a.mise} €</button></div></div>`}).join('');
- if(onglet==='concours')l=CONCOURS.map(c=>c.id==='rade'?carteMondial(p,c):`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · 🏆 ×'+p.coupes[c.id]:''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
- const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':euros(x.prix)}</button></div>`}).join('');
+ if(onglet==='concours')l=CONCOURS.map(c=>c.id==='rade'?carteMondial(p,c):`<div class="carte"><div class="t"><b>${c.nom}${p.coupes[c.id]?' · '+p.coupes[c.id]+(p.coupes[c.id]>1?' coupes':' coupe'):''}</b><small>${c.qui.length===2?'Deux':'Trois'} parties d’affilée. À gagner : ${euros(c.prix)}.<br>${c.qui.map(q=>GENS.find(a=>a.id===q).nom).join(', ')}</small></div><button class="pilule or" data-concours="${c.id}" ${jeu.sous>=c.entree?'':'disabled'}>Inscription<br>${c.entree} €</button></div>`).join('');
+ const magasin=(liste,cle,choisi,ligne)=>liste.map(x=>{const a=p[cle].includes(x.id),pris=p[choisi]===x.id;return`<div class="carte">${ligne(x)}<button class="pilule ${a?'':'or'}" data-${choisi}="${x.id}" ${pris||(!a&&jeu.sous<x.prix)?'disabled':''}>${pris?'Choisi':a?'Prendre':x.prix?euros(x.prix):'Gratuit'}</button></div>`}).join('');
  if(onglet==='boules')l=magasin(BOULES.map(([id,nom,desc,prix,t])=>({id,nom,desc,prix,t})),'boules','boule',x=>`<img class="bille" src="assets/boules/${x.id}.webp?v=1" alt=""><div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
  if(onglet==='terrains')l=magasin(TERRAINS,'terrains','terrain',x=>`<div class="t"><b>${x.nom}</b><small>${x.desc}</small></div>`);
- e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au menu">‹</button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
+ e.innerHTML=`<div><div class="entete"><button class="pilule rond" id="retour" aria-label="Retour au menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pilule" style="padding:8px 18px;font:600 17px EBG">${euros(jeu.sous)}</div></div>
  <h1>Pétanque</h1><p>${rang} · ${p.v} victoire${p.v>1?'s':''}, ${p.d} défaite${p.d>1?'s':''}</p>
  <div class="onglets">${[['defi','Défis'],['concours','Concours'],['boules','Boules'],['terrains','Terrains']].map(([k,n])=>`<button class="pilule ${k===onglet?'pris':''}" data-onglet="${k}">${n}</button>`).join('')}</div>${l}</div>`;}
 $('accueil').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,p=P();vibre(12);
@@ -134,13 +134,13 @@ function finPartie(gagne){const p=P(),o=M.o,adv=M.adv;etat='fin';['haut','bas','
  let ligne='',bouton='';
  if(gagne){p.v++;p.points+=1+GENS.indexOf(adv);if(!p.battus.includes(adv.id))p.battus.push(adv.id);
   if(o.mise){jeu.sous+=o.mise*2;ligne='+'+euros(o.mise)}
-  if(o.concours){const k=o.concours;if(k.i<k.c.qui.length-1){const mondial=k.c.id==='rade';ligne=mondial?['Quart gagné','Demie gagnée'][k.i]:'Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">'+(mondial?'VOIR LE TABLEAU':'TOUR SUIVANT')+'</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
+  if(o.concours){const k=o.concours;if(k.i<k.c.qui.length-1){const mondial=k.c.id==='rade';ligne=mondial?['Quart gagné','Demie gagnée'][k.i]:'Tour '+(k.i+1)+' passé';bouton='<button class="pilule" id="suivant">'+(mondial?'VOIR LE TABLEAU':'Tour suivant')+'</button>';M.suivant={c:k.c,i:k.i+1}}else{jeu.sous+=k.c.prix;p.coupes[k.c.id]=(p.coupes[k.c.id]||0)+1;p.points+=10;ligne='Coupe gagnée · +'+euros(k.c.prix)}}}
  else{p.d++;if(o.mise)ligne='−'+euros(o.mise);if(o.concours)ligne='Éliminé du concours'}
  sauver();const e=$('fin');e.hidden=false;
  /* le bouquet : une gerbe pour une victoire, un grand spectacle pour la coupe */
  const coupe=gagne&&o.concours&&!bouton;e.classList.toggle('nuit',gagne);
  if(gagne){Fete.feux(coupe?14:o.concours?6:3.5);Fete.confettis(innerWidth,innerHeight,coupe?220:90);vibre([60,60,60,60,120]);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>son(f,.35,.12),i*130))}
- e.innerHTML=`<div class="fin">${coupe?COUPE:''}<h1>${coupe&&o.concours.c.id==='rade'?'Champion<br>du monde':coupe?'Champion !':gagne?'Gagné !':'Perdu'}</h1><p>${M.score[0]} – ${M.score[1]}${ligne?' · '+ligne:''}<br><i>« ${adv.dit[gagne?'perd':'gagne']} »</i></p>${bouton}<button class="pilule" id="ok">CONTINUER</button></div>`;
+ e.innerHTML=`<div class="fin">${coupe?COUPE:''}<h1>${coupe&&o.concours.c.id==='rade'?'Champion<br>du monde':coupe?'Champion !':gagne?'Gagné !':'Perdu'}</h1><p>${M.score[0]} – ${M.score[1]}${ligne?' · '+ligne:''}<br><i>« ${adv.dit[gagne?'perd':'gagne']} »</i></p>${bouton}<button class="pilule" id="ok">Continuer</button></div>`;
  $('ok').onclick=()=>{Fete.stop();accueil()};if(bouton)$('suivant').onclick=()=>{Fete.stop();if(M.suivant.c.id==='rade'){$('fin').hidden=true;tableauMondial(M.suivant.i)}else tour(M.suivant)}}
 $('quitter').onclick=()=>{if(M&&(M.o.mise||M.o.concours)&&!confirm('Quitter ? La mise est perdue.'))return;if(M){if(M.o.mise){P().d++;sauver()}}attente=[];accueil()};
 $('vue').onclick=()=>{haut=!haut;vibre(10)};

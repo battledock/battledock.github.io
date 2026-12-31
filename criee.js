@@ -63,9 +63,9 @@ function cadran(){let t='';for(let i=0;i<60;i++){const a=i*6,l=i%5?5:12;t+=`<lin
  <circle r="117" fill="url(#or)"/><circle r="106" fill="#2a1a12"/><circle r="100" fill="#fffaf0"/>${t}
  <circle r="74" fill="none" stroke="rgba(20,40,58,.1)" stroke-width="7"/><circle id="arc" r="74" fill="none" stroke="#e99a45" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/>
  <line id="aiguille" x1="0" y1="-64" x2="0" y2="-97" stroke="#c4382c" stroke-width="3.4" stroke-linecap="round"/>
- <text id="t1" y="-30" text-anchor="middle" font-family="Oswald" font-weight="300" font-size="11" letter-spacing="2.4" fill="#76756b"></text>
+ <text id="t1" y="-30" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="13" fill="#76756b"></text>
  <text id="t2" y="15" text-anchor="middle" font-family="PF" font-weight="900" font-size="42" fill="#2a1a12"></text>
- <text id="t3" y="40" text-anchor="middle" font-family="Oswald" font-weight="300" font-size="11" letter-spacing="2.4" fill="#2f8a4c"></text></svg>`}
+ <text id="t3" y="40" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="13" fill="#2f8a4c"></text></svg>`}
 function afficher(haut,prix,bas,q,couleur='#2f8a4c'){$('t1').textContent=haut;const t=$('t2');t.textContent=prix;t.setAttribute('font-size',prix.length>8?30:prix.length>6?36:42);$('t3').textContent=bas;$('t3').setAttribute('fill',couleur);
  $('arc').setAttribute('stroke-dasharray',Math.max(0,Math.min(100,q*100))+' 100');$('aiguille').setAttribute('transform',`rotate(${q*360})`)}
 
@@ -90,11 +90,11 @@ function monter(){const c=vente;c.n++;c.prix+=c.pas;
  const autres=la.filter(a=>a!==c.mene&&!a.doute),m=autres.length?autres[Math.random()*autres.length|0]:la[Math.random()*la.length|0];
  c.mene=m;m.mise=c.prix;if(!m.doute)m.dit='mise';
  SON.tic(Math.min(1,c.prix/c.v/1.6));peindreAcheteurs();
- afficher('LOT '+rang+' SUR '+total,euros(c.prix),'▲ ÇA MONTE',c.prix/c.v/1.8);
+ afficher('Lot '+rang+' sur '+total,euros(c.prix),'Ça monte',c.prix/c.v/1.8);
  $('go').textContent='Adjugé ! · '+euros(c.prix)}
 function commencer(){const l=lots();if(!l.length){fin();return}
  rang++;vente=preparer(l[0]);etat='vente';$('tampon')&&$('tampon').remove();montrerLot(l[0]);
- vente.mene=null;peindreAcheteurs();afficher('LOT '+rang+' SUR '+total,euros(vente.prix),'MISE À PRIX',vente.prix/vente.v/1.8);
+ vente.mene=null;peindreAcheteurs();afficher('Lot '+rang+' sur '+total,euros(vente.prix),'Mise à prix',vente.prix/vente.v/1.8);
  $('go').className='btn adj';$('go').textContent='Adjugé ! · '+euros(vente.prix);$('tout').classList.add('vide');vente.debut=performance.now();vente.t=-.5}
 function montrerLot([id,cm]){const e=E[id];$('nom').textContent=e.n.split(',')[0]+' · '+cm+' cm';etal(id)}
 function retirer(prix){jeu.criee=lots().slice(1);jeu.sous=Math.round((jeu.sous||0)+prix);encaisse+=prix;sauver();$('sous').textContent=Math.round(jeu.sous).toLocaleString('fr-FR')}
@@ -118,7 +118,7 @@ function fin(){etat='fin';vente=null;$('tampon')&&$('tampon').remove();etal(null
  peindreAcheteurs();afficher('LA CRIÉE',rien?'0 €':euros(encaisse),rien?'PAS DE LOT':'ENCAISSÉ',rien?0:1,'#76756b');
  $('go').hidden=true;$('pecher').hidden=false;$('tout').classList.add('vide')}
 function repos(){const l=lots();if(!l.length){fin();return}
- etat='attente';montrerLot(l[0]);peindreAcheteurs();afficher(l.length+(l.length>1?' LOTS':' LOT'),euros(l.reduce((a,x)=>a+x[2],0)),'PRIX DE BASE',0,'#76756b');majTout()}
+ etat='attente';montrerLot(l[0]);peindreAcheteurs();afficher(l.length+(l.length>1?' lots':' lot'),euros(l.reduce((a,x)=>a+x[2],0)),'Prix de base',0,'#76756b');majTout()}
 
 $('go').addEventListener('click',()=>{if(etat==='vente')adjuger();else if(etat==='attente'||etat==='apres')commencer()});
 $('tout').addEventListener('click',toutVendre);
