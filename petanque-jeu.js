@@ -63,7 +63,10 @@ function menu(p,rang){const a=suivant(p),e=$('accueil');e.classList.add('menu');
  e.innerHTML=`<div class="vitrine"><div class="entete"><a class="pilule rond" href="hub.html" aria-label="Retour à l’accueil">‹</a><div class="qui"><b>${moi.nom}</b><small>${rang}</small></div><div class="pilule argent">${euros(jeu.sous)}</div></div>
  <h1>Le Boulodrome</h1><div class="vide"></div><button class="jouer" data-rapide>JOUER</button><small class="contre">contre ${a.nom} · ${a.niveau.toLowerCase()}</small>
  <nav>${Object.keys(NOMS).map(k=>`<button data-onglet="${k}"><u><svg viewBox="0 0 64 64"><defs><radialGradient id="ac" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab4c8"/><stop offset="1" stop-color="#3b4256"/></radialGradient></defs>${ICONES[k]}</svg></u>${NOMS[k]}</button>`).join('')}</nav></div>`}
-function accueil(){const p=P();document.body.classList.remove('mondial');etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
+/* venu du Vallon défier quelqu'un : on y retourne après la partie */
+const DEFI=new URLSearchParams(location.search),VALLON=DEFI.get('contre');let defie=false;
+function duVallon(){const a=GENS.find(x=>x.id===VALLON);if(!a)return false;defie=true;const p=P(),mise=DEFI.get('mise')==='1'&&jeu.sous>=a.mise?a.mise:0;history.replaceState(null,'','petanque.html');if(mise){jeu.sous-=mise;sauver()}partie(a,{mise,terrain:p.terrain,but:7});return true}
+function accueil(){if(defie){location.replace('carriere/jeu.html');return}const p=P();document.body.classList.remove('mondial');etat='menu';M=null;['haut','bas','bulle','fin'].forEach(i=>$(i).hidden=true);const e=$('accueil');e.hidden=false;
  const rang=p.points>=60?'Légende du quartier':p.points>=30?'Terreur des platanes':p.points>=12?'Pointeur reconnu':'Touriste';
  if(!onglet)return menu(p,rang);e.classList.remove('menu');
  let l='';
@@ -209,5 +212,5 @@ window.Petanque={etat:()=>({etat,M,jeu})};
 (async()=>{vue3d=Terrain3D(cv);taille();
  if(!vue3d){$('accueil').innerHTML='<div class="fin"><h1>Pétanque</h1><p>Ce téléphone ne sait pas dessiner le terrain en 3D.</p><a href="hub.html">Retour à l’accueil</a></div>';return}
  if(!await charger()){$('accueil').innerHTML='<div class="fin"><p>Pas de connexion.</p><a href="hub.html">Retour à l’accueil</a></div>';return}
- T3.lieu=TERRAINS.find(t=>t.id===P().terrain).lieu;accueil();requestAnimationFrame(boucle)})();
+ T3.lieu=TERRAINS.find(t=>t.id===P().terrain).lieu;if(!duVallon())accueil();requestAnimationFrame(boucle)})();
 })();

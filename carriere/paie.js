@@ -15,6 +15,8 @@
   const appel=async(f,a)=>{try{if(!uid)return null;const r=await Promise.race([sb.rpc(f,a),new Promise(k=>setTimeout(k,9000,{}))]);return r.data||null}catch(e){return null}};
   C.classer=(poste,paie,reste)=>appel('carriere_classer',{p_poste:poste,p_paie:Math.round(paie),p_reste:reste});
   C.classement=(poste,tout)=>appel('carriere_classement',{p_poste:poste,p_tout:!!tout});
+  /* un achat, une vente, un réglage : on relit, on change, on enregistre */
+  C.changer=f=>{if(uid)C.jeu=recent(C.jeu,lire('bd_jeu_'+uid));const r=f(C.jeu);C.jeu.sous=Math.max(0,Math.round(C.jeu.sous||0));C.jeu.maj=Date.now();if(uid){ecrire('bd_jeu_'+uid,C.jeu);const d=JSON.parse(JSON.stringify({jeu:C.jeu}));envoi=envoi.then(()=>sb.auth.updateUser({data:d})).catch(()=>{})}return r};
   /* on repart toujours de la dernière bourse connue, pour ne rien écraser */
   C.payer=(paie,docker)=>{
     if(uid)C.jeu=recent(C.jeu,lire('bd_jeu_'+uid));
