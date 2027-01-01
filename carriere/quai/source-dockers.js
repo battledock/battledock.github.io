@@ -1,0 +1,19 @@
+// Les dockers en gilet jaune : un corps, un squelette de 23 os, trois gestes enregistres (repos, marche, travail). Un seul dessin par homme.
+import {Bone,Skeleton,SkinnedMesh,BufferGeometry,BufferAttribute,MeshLambertMaterial,TextureLoader,SRGBColorSpace,Quaternion,Vector3,Group,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,Matrix4} from 'three';
+import INFO from './dockers_info.json';
+const Q1=new Quaternion,Q2=new Quaternion,Q3=new Quaternion,V1=new Vector3,V2=new Vector3,NB=INFO.os.length,PAS=NB*4+4,IX=Object.fromEntries(INFO.os.map((e,i)=>[e[0],i]));
+export const chargeDockers=async()=>{const[b,a,c]=await Promise.all([fetch('quai/dockers.bin?v=1').then(r=>{if(!r.ok)throw Error('dockers');return r.arrayBuffer()}),...[1,2].map(n=>new TextureLoader().loadAsync('quai/docker'+n+'.webp?v=1'))]);for(const t of[a,c]){t.colorSpace=SRGBColorSpace;t.anisotropy=2}return{b,t:[a,c],g:new Int16Array(b.slice(INFO.g))}};
+let ombreT=null;export const tache=(w,h,o)=>{if(!ombreT){const c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d'),r=k.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(.45,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=r;k.fillRect(0,0,64,64);ombreT=new CanvasTexture(c)}const m=new Mesh(new PlaneGeometry(w,h).rotateX(-Math.PI/2),new MeshBasicMaterial({map:ombreT,color:0,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.renderOrder=12;return m};
+export function creerDocker(D,k,{mat,cube}){
+ const[n,ni,o]=INFO.m[k],P=new Int16Array(D.b.slice(o,o+n*6)),U=new Uint16Array(D.b.slice(o+n*6,o+n*10)),I=new Uint16Array(D.b.slice(o+n*10,o+n*10+ni*2)),o8=o+n*10+ni*2,g=new BufferGeometry,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=P[i]/150;
+ g.setAttribute('position',new BufferAttribute(p,3));g.setAttribute('uv',new BufferAttribute(U,2,true));g.setAttribute('normal',new BufferAttribute(new Int8Array(D.b.slice(o8,o8+n*4)),4,true));g.setAttribute('skinIndex',new BufferAttribute(new Uint8Array(D.b.slice(o8+n*4,o8+n*8)),4));g.setAttribute('skinWeight',new BufferAttribute(new Uint8Array(D.b.slice(o8+n*8,o8+n*12)),4,true));g.setIndex(new BufferAttribute(I,1));
+ const os=INFO.os.map(([nom,,x,q])=>{const b=new Bone;b.name=nom;b.position.fromArray(x);b.quaternion.fromArray(q);return b});INFO.os.forEach(([,pa],i)=>{if(pa)os[IX[pa]].add(os[i])});
+ const m=new MeshLambertMaterial({map:D.t[k]});m.onBeforeCompile=s=>mat(s,cube);const c=new SkinnedMesh(g,m);c.add(os[0]);c.updateMatrixWorld(true);c.bind(new Skeleton(os));c.frustumCulled=false;c.receiveShadow=true;
+ const G=new Group;c.scale.setScalar(.01);G.add(c);const om=tache(1.15,1.15,.55);om.position.y=.022;G.add(om);
+ const lit=(clip,t,i,q)=>{const[d,F,deb]=INFO.C[clip],u=((t/d)%1+1)%1*F,f=u|0,a=deb+f*PAS,b=deb+(f+1)%F*PAS,j=i*4,e=D.g;q.set(e[a+j],e[a+j+1],e[a+j+2],e[a+j+3]).normalize();Q3.set(e[b+j],e[b+j+1],e[b+j+2],e[b+j+3]).normalize();return q.slerp(Q3,u-f)},lp=(clip,t,c)=>{const[d,F,deb]=INFO.C[clip],u=((t/d)%1+1)%1*F,f=u|0,e=D.g;return(e[deb+f*PAS+NB*4+c]*(1-u+f)+e[deb+(f+1)%F*PAS+NB*4+c]*(u-f))/100};
+ return{G,os:IX,mesh:c,bone:n=>os[IX[n]],
+  // melange deux gestes : (a,ta) puis (b,tb) au poids w
+  pose(a,ta,b,tb,w){for(let i=0;i<NB;i++){lit(b,tb,i,Q1);if(w<1){lit(a,ta,i,Q2);Q1.copy(Q2.slerp(Q1,w))}os[i].quaternion.copy(Q1)}for(let c=0;c<3;c++){const v=lp(b,tb,c),x=w<1?lp(a,ta,c)*(1-w)+v*w:v;os[0].position.setComponent(c,x)}},
+  plie(nom,z){os[IX[nom]].quaternion.multiply(Q1.setFromAxisAngle(V1.set(0,0,1),z))},
+  // oriente un os vers une direction du monde, au poids w
+  vise(nom,dx,dy,dz,w=1){if(w<=0)return;const b=os[IX[nom]];G.updateMatrixWorld(true);b.getWorldQuaternion(Q1);V1.set(1,0,0).applyQuaternion(Q1);Q2.setFromUnitVectors(V1,V2.set(dx,dy,dz).normalize());Q2.slerp(Q3.identity(),1-w);Q2.multiply(Q1);b.parent.getWorldQuaternion(Q1);b.quaternion.copy(Q1.invert().multiply(Q2))}}}

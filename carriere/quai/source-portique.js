@@ -45,7 +45,7 @@ export async function creerPortique({mat,cube,temps,pile,outils}){
  B(22.2,170,-.02,.012,Z2-.16,Z2+.16,'#1d1b19',9);B(22.2,170,.0,.045,Z2-.035,Z2+.035,'#8b8a86',5);for(const z of[Z1,Z2]){B(22.3,22.75,0,1.25,z-.45,z+.45,'#000000',16);T([22.75,1.,z],[23.0,1.,z],.16,NO,9,12);B(21.5,22.4,0,.5,z-.35,z+.35,BE,17)}
  const XD=21;for(let z=1.;z<33;z+=2.06){if(z>10.1&&z<16.2)continue;const n=L.length;profil(z,z+1.98,XD);P.push(...L.splice(n))}
  {const z=10.;B(XD-.22,XD+.22,0,1.05,z-.22,z+.18,'#a8690f',13);B(XD-.25,XD+.25,1.05,1.12,z-.25,z+.21,NO,13);for(let i=0;i<13;i++)B(XD-.04,XD+.04,.90,1.02,z+.25+i*.48,z+.25+(i+1)*.48,i%2?'#9d978a':'#8a1c10',13);T([XD,0,z+6.5],[XD,.9,z+6.5],.035,'#2b3134',5)}
- for(const z of[17.,19.9,26.6,28.9])T([XD+.02,0,z],[XD+.02,3.3,z],.045,'#7b8080',5,8);
+ for(const z of[3.3,5.3,26.6,28.9])T([XD+.02,0,z],[XD+.02,3.3,z],.045,'#7b8080',5,8);
  // ---- au fond : piles de conteneurs et deuxieme portique, fleche levee
  {const C=[];for(let r=0;r<2;r++)for(let k=0;k<2;k++)for(let h=0;h<[[4,3],[3,4]][r][k];h++)C.push([88+r*2.62,h*2.602,12+k*12.8,-Math.PI/2]);G.add(pile(C))}
  charpente(118,true,false,'#5f6c72','#525e63');
@@ -80,7 +80,7 @@ float ro=-.35*sg;transformed.xy=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*transform
  // ---- panneaux
  const pan=(w,h,x,y,z,ry,f)=>{const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const k=c.getContext('2d');f(k,c.width,c.height,(t,x,y,s,co)=>{k.fillStyle=co;k.font=`700 ${s}px Oswald`;k.letterSpacing='4px';k.textAlign='center';k.textBaseline='middle';k.fillText(t,x,y)});const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.anisotropy=4;const m=new MeshLambertMaterial({map:t,color:'#c4c4c4',alphaTest:.5});m.onBeforeCompile=s=>mat(s,cube);const o=new Mesh(new PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.y=ry;o.receiveShadow=true;G.add(o)};
  const J='#b7962e',N='#1b1d1f',I='#e6dfcc';
- pan(3.3,1.35,XD-.05,2.55,18.45,-Math.PI/2,(k,w,h,t)=>{k.fillStyle=J;k.fillRect(0,0,w,h);k.strokeStyle=N;k.lineWidth=14;k.strokeRect(18,18,w-36,h-36);t('ZONE DE LEVAGE',w/2,h*.36,122,N);t('ON NE PASSE PAS SOUS LA CHARGE',w/2,h*.72,56,N)});
+ pan(2.5,1.02,XD-.05,2.2,4.3,-Math.PI/2,(k,w,h,t)=>{k.fillStyle=J;k.fillRect(0,0,w,h);k.strokeStyle=N;k.lineWidth=14;k.strokeRect(18,18,w-36,h-36);t('ZONE DE LEVAGE',w/2,h*.36,122,N);t('ON NE PASSE PAS SOUS LA CHARGE',w/2,h*.72,56,N)});
  pan(9,1.1,X-E-.56,13.35,(Z1+Z2)/2,-Math.PI/2,(k,w,h,t)=>{k.fillStyle=JA;k.clearRect(0,0,w,h);t('PORTIQUE 3',w*.36,h*.53,96,'#1b1d1f');t('45 T',w*.80,h*.53,96,'#1b1d1f')});
  pan(2.7,1.9,XD-.05,2.25,27.75,-Math.PI/2,(k,w,h,t)=>{k.fillStyle='#d8d2c0';k.fillRect(0,0,w,h);k.fillStyle='#1f5a45';k.fillRect(0,0,w,h*.24);k.strokeStyle='#1f5a45';k.lineWidth=14;k.strokeRect(7,7,w-14,h-14);t('SÉCURITÉ',w/2,h*.13,118,I);t('JOURS SANS ACCIDENT',w*.36,h*.39,62,N);t('RECORD À BATTRE',w*.36,h*.62,62,N);t('JOURS SANS PASTIS',w*.36,h*.84,62,N);[['3',.39],['4',.62],['0',.84]].forEach(([a,y])=>{k.fillStyle='#1b1d1f';k.fillRect(w*.74,h*(y-.095),w*.17,h*.19);t(a,w*.825,h*y,110,'#e8c23a')})});
  G.userData.allege=()=>tas.forEach(o=>tailler(o));
