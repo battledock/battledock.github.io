@@ -126,6 +126,6 @@ else{float A=texture2D(map,q*1.3).r,B=texture2D(map,q*.19+.3).r;float b=step(.5,
  const ph=new MeshBasicMaterial({color:new Color(.25,1,.55),transparent:true,depthWrite:false,blending:AdditiveBlending,toneMapped:false,fog:false});ph.onBeforeCompile=s=>{s.uniforms.lu=phareLum;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 uH;').replace('#include <begin_vertex>','#include <begin_vertex>\nuH=uv*2.-1.;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 uH;uniform float lu;').replace('#include <color_fragment>','float r=length(uH);if(r>1.)discard;diffuseColor.a=lu*(.55*pow(1.-r,3.)+.9*exp(-r*r*120.));')};
  const ha=new Mesh(new PlaneGeometry(6,6),ph);ha.position.set(DIGUE[2][0],8.75,DIGUE[2][1]);ha.renderOrder=17;G.add(ha);
  // les barques dansent a peine ; le feu tourne : un eclat toutes les cinq secondes
- G.userData.allege=()=>tas.forEach(o=>tailler(o));
+ G.userData.allege=()=>tas.forEach(o=>tailler(o));G.userData.outils={L,met,bo,tige,M,MP,tracteur,ROUES,formeRoue,profil};
  G.userData.vit=(t,cam)=>{ha.quaternion.copy(cam.quaternion);const k=(t%4)/4;phareLum.value=.22+1.1*Math.exp(-Math.pow((k-.5)*9,2))};
  return G}
