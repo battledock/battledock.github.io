@@ -10,4 +10,5 @@ export function sonPlaceur(){let ac=null,v=null,mo=null,fm=null,re=null,bip=0,ou
   moteur(w,rec,pr){if(!ac||ac.state!=='running')return;const t=ac.currentTime;mo.gain.setTargetAtTime((.07+.13*Math.min(1,w))*(.45+.55*pr),t,.3);fm.frequency.setTargetAtTime(200+260*Math.min(1.4,w),t,.3);for(const[o,k]of re)o.frequency.setTargetAtTime(k*(1+.28*Math.min(1.4,w)),t,.5);if(rec&&t>bip){bip=t+1.15;note(587,.32,.020*(.5+.5*pr),t,'sine')}},
   siffle(o){if(!ac||ac.state!=='running')return;if(o==='stop')note(880,.26,.05,undefined,'sine',840);else note(660,.14,.035,undefined,'sine',760)},
   choc(){if(ac&&ac.state==='running'){note(92,.45,.30,undefined,'triangle',58);note(210,.22,.06,undefined,'triangle',140)}},
-  pose(){if(ac&&ac.state==='running'){const t=ac.currentTime;note(392,.5,.05,t+.1);note(494,.5,.05,t+.28);note(587,.8,.05,t+.46)}}}}
+  tic(e){if(ac&&ac.state==='running')note(e<.5?620:520,.07,.035)},
+  pose(k=0){if(ac&&ac.state==='running'){const t=ac.currentTime;const h=Math.pow(1.0595,Math.min(7,k*2));note(392*h,.4,.05,t+.05);note(494*h,.4,.05,t+.18);note(587*h,.8,.05,t+.31)}}}}
