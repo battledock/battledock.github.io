@@ -1,12 +1,12 @@
 // Couche « pins » : pins parasols du trottoir d'en face. Troncs courbes, charpente de branches, touffes d'aiguilles eclairees, leger vent.
-import {Group,Mesh,InstancedMesh,BufferGeometry,BufferAttribute,BoxGeometry,PlaneGeometry,CylinderGeometry,MeshStandardMaterial,MeshBasicMaterial,Matrix4,Quaternion,Vector3,CatmullRomCurve3,TextureLoader,SRGBColorSpace,RepeatWrapping,Color} from 'three';
+import {Group,Mesh,InstancedMesh,BufferGeometry,BufferAttribute,BoxGeometry,PlaneGeometry,CylinderGeometry,MeshStandardMaterial,MeshLambertMaterial,MeshBasicMaterial,Matrix4,Quaternion,Vector3,CatmullRomCurve3,TextureLoader,SRGBColorSpace,RepeatWrapping,Color} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 // x, z, dessin, taille, rotation
 export const PINS=[[-45,59.4,0,1.02,.4],[-30.4,59.2,1,.94,2.1],[-15.6,59.5,2,1.06,.2],[1.6,59.2,0,.90,3.5],[16.8,59.5,1,1.04,5.2],[32.6,59.3,2,.96,2.6],[46,59.4,0,1.0,1.3]];
-export async function creerPins({leger,cube,brume,grain,temps}){
+export async function creerPins({mat,leger,cube,brume,grain,temps}){
  const G=new Group,T=(n,r)=>new Promise((o,k)=>new TextureLoader().load('quai/'+n+'.webp?v=2',t=>{t.colorSpace=SRGBColorSpace;if(r)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=r?2:1;o(t)},0,k)),[ai,ec]=await Promise.all([T('aiguilles'),T('ecorce',1)]);
- const mb=new MeshStandardMaterial({map:ec,roughness:.95});mb.onBeforeCompile=s=>{leger(s,cube);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float om;varying float oM;').replace('#include <begin_vertex>','#include <begin_vertex>\noM=om;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float oM;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vec3(.40,.42,.43)*oM;');brume(s,60000)};
- const mf=new MeshStandardMaterial({map:ai,roughness:.8,alphaTest:.36,side:2});mf.alphaToCoverage=true;mf.onBeforeCompile=s=>{leger(s,cube);s.fragmentShader=s.fragmentShader.replace('radiance+=cube_(rm)*.3183','radiance+=cube_(rm)*.03');s.uniforms.tps=temps;
+ const mb=new MeshLambertMaterial({map:ec});mb.onBeforeCompile=s=>{mat(s,cube);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float om;varying float oM;').replace('#include <begin_vertex>','#include <begin_vertex>\noM=om;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float oM;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vec3(.40,.42,.43)*oM;');brume(s,60000)};
+ const mf=new MeshLambertMaterial({map:ai,alphaTest:.36,side:2});mf.alphaToCoverage=true;mf.onBeforeCompile=s=>{mat(s,cube);s.uniforms.tps=temps;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float om;uniform float tps;varying float oM;varying vec3 nF;').replace('#include <begin_vertex>',`#include <begin_vertex>
 oM=om;vec3 imo=(instanceMatrix*vec4(position,1.)).xyz;float ph=imo.x*.35+imo.z*.5;transformed.x+=(sin(tps*.8+ph)*.05+sin(tps*2.1+ph*3.1)*.016)*smoothstep(4.,10.,position.y);transformed.y+=sin(tps*1.5+ph*2.3)*.018;`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float oM;')

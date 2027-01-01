@@ -1,7 +1,7 @@
 // Derriere le quai : a) grillage, portail, route et ville  b) mur de port ferme
 import {Group,Mesh,BufferGeometry,BufferAttribute,BoxGeometry,CylinderGeometry,PlaneGeometry,IcosahedronGeometry,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,SRGBColorSpace,NoColorSpace,MirroredRepeatWrapping,Color,Vector2,Vector3,Quaternion,TextureLoader,DoubleSide} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture,sansRoute,sansPins}){
+export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture,sansRoute,sansPins,sansVille}){
  const G=new Group,L=[],V=[],cc=new Color;let gr=11;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
  const teint=(ge,c)=>{const n=ge.attributes.position.count,a=new Float32Array(n*3);cc.set(c);for(let i=0;i<n;i++)a.set([cc.r,cc.g,cc.b],i*3);ge.setAttribute('color',new BufferAttribute(a,3));ge.deleteAttribute('uv');return ge.index?ge.toNonIndexed():ge};
  const bx=(x0,x1,y0,y1,z0,z1,c,l=L)=>{const b=new BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);l.push(teint(b,c))};
@@ -26,7 +26,7 @@ float fe=bo_(f,vec2(.31,.14),vec2(.69,.80),w),vg=bo_(f,vec2(.13,.13),vec2(.30,.8
 vec3 e=mix(b,b*1.18,ca);e=mix(e,mix(vec3(.035,.045,.055),vo,cl),fe);e=mix(e,vo*.9,vg);float li=step(.60,h)*step(h,.72)*fe;feu=vec3(1.,.58,.24)*li*.55;
 float bd=smoothstep(.06,.0,abs(f.y-.985))*.5;e*=1.-bd*.45;vec3 rc=mix(b*.72,vec3(.05,.05,.05),bo_(fract(uF/vec2(3.8,3.05)),vec2(.14,.02),vec2(.86,.78),w));diffuseColor.rgb=mix(e,rc,rz);}
 else if(gS<-.6){diffuseColor.rgb*=.80+.20*sin(uF.x*9.)*smoothstep(1.,.2,fwidth(uF.x)*6.);}`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=feu;');leger(s,cube);brume(s,46000)};
- const ville=new Mesh(gv,mv);G.add(ville);
+ const ville=new Mesh(gv,mv);if(!sansVille)G.add(ville);
  // colline et basilique en silhouette
  {const p=[],ix=[],n=120,hc=x=>62*Math.exp(-Math.pow((x+70)/85,2))+36*Math.exp(-Math.pow((x-190)/120,2))+30*Math.exp(-Math.pow((x+330)/130,2))+5*Math.sin(x*.045)+2.6*Math.sin(x*.13+1)+14;for(let i=0;i<=n;i++){const x=-520+1040*i/n;p.push(x,-2,232,x,hc(x)*.55,262,x,hc(x),310)}for(let i=0;i<n;i++)for(let j=0;j<2;j++){const a=i*3+j;ix.push(a,a+1,a+3,a+3,a+1,a+4)}const g=new BufferGeometry;g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setIndex(ix);g.computeVertexNormals();const k=[];k.push(teint(g,'#5d6147'));const B=(x0,x1,y0,y1,z0,z1,c)=>bx(x0,x1,y0,y1,z0,z1,c,k),X=-70,Y=78;B(X-16,X+16,Y-8,Y+1,300,318,'#7d7263');B(X-5,X+12,Y,Y+11,303,313,'#8f8474');B(X-11,X-5,Y,Y+27,304,312,'#948977');const t=new CylinderGeometry(.6,3.1,5,10);t.translate(X-8,Y+29.5,308);k.push(teint(t,'#c9b48c'));B(X-8.7,X-7.3,Y+32,Y+38,307.3,308.7,'#d9a441');const d=new IcosahedronGeometry(5.2,2);d.scale(1,1.1,1);d.translate(X+7,Y+11,308);k.push(teint(d,'#a9a79c'));
   const m=new MeshStandardMaterial({vertexColors:true,roughness:1,side:DoubleSide});m.onBeforeCompile=s=>{leger(s,cube);brume(s,120000)};G.add(new Mesh(mergeGeometries(k),m))}

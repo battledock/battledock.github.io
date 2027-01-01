@@ -12,6 +12,9 @@ function demi(x,y){const v=Math.min(1,Math.max(0,(y-EAU)/9.)),L=21-9*v,u=Math.mi
 const SOL_=(c=>{const k=c.indexOf('getDirectionalLightInfo(');return c.slice(0,k)+c.slice(k).replace('( directLight.visible && receiveShadow ) ? getShadow(','( directLight.visible && receiveShadow && dot(geometryNormal,directLight.direction)>0. ) ? getShadow(').replace('RE_Direct( directLight,','if(dot(geometryNormal,directLight.direction)>0.)RE_Direct( directLight,')})(ShaderChunk.lights_fragment_begin);
 export const leger=(s,cube)=>{s.uniforms.cub={value:cube};s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 cub[6];vec3 cube_(vec3 n){vec3 q=n*n;return q.x*(n.x>0.?cub[0]:cub[1])+q.y*(n.y>0.?cub[2]:cub[3])+q.z*(n.z>0.?cub[4]:cub[5]);}`).replace('#include <lights_fragment_begin>',SOL_).replace('#include <lights_fragment_maps>','{vec3 nm=inverseTransformDirection(geometryNormal,viewMatrix),rm=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);irradiance+=cube_(nm);radiance+=cube_(rm)*.3183;}')};
+// version encore plus simple pour les surfaces mates et lointaines : pas de reflet du tout
+export const mat=(s,cube)=>{s.uniforms.cub={value:cube};s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 cub[6];vec3 cube_(vec3 n){vec3 q=n*n;return q.x*(n.x>0.?cub[0]:cub[1])+q.y*(n.y>0.?cub[2]:cub[3])+q.z*(n.z>0.?cub[4]:cub[5]);}`).replace('#include <lights_fragment_begin>',SOL_).replace('#include <lights_fragment_maps>','irradiance+=cube_(inverseTransformDirection(geometryNormal,viewMatrix));')};
 export async function creerBateau(gl,soleil,opt={}){
  const ch=new TextureLoader(),T=n=>new Promise((o,k)=>ch.load('quai/'+n+'.webp?v=1',t=>{t.colorSpace=NoColorSpace;t.anisotropy=Math.min(n.endsWith('_r')?1:4,gl.capabilities.getMaxAnisotropy());o(t)},0,k));
  const[cq,cqr,bo,bor]=await Promise.all(['coque','coque_r','boite','boite_r'].map(T)),G=new Group;
