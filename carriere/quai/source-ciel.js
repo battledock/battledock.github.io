@@ -45,7 +45,7 @@ void main(){vec3 v=normalize(d);float e=asin(clamp(v.y,0.,1.));vec2 u=vec2(atan(
  gl_FragColor=vec4(k,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-gl_FragColor.rgb+=(hs(gl_FragCoord.xy)-.5)/255.;}`}),voute=new Mesh(new SphereGeometry(500,64,32),dome);voute.frustumCulled=false;voute.renderOrder=-1;
+gl_FragColor.rgb+=(hs(gl_FragCoord.xy)-.5)/255.;}`}),voute=new Mesh(new SphereGeometry(500,64,32),dome);voute.frustumCulled=false;voute.renderOrder=10;
  function carreau(){const i=k%NX,j=k/NX|0,w=L/NX,h=H/NY,p=gl.getRenderTarget(),ac=gl.autoClear;gl.autoClear=false;B.scissorTest=true;B.scissor.set(i*w,j*h,w,h);B.viewport.set(0,0,L,H);m.uniforms.av.value=A.texture;m.uniforms.t.value=tc;m.uniforms.gr.value=cyc%8;m.uniforms.mel.value=cyc?.34:1;gl.setRenderTarget(B);gl.render(s,o);gl.setRenderTarget(p);gl.autoClear=ac;if(++k===NX*NY){k=0;cyc++;const q=P;P=cyc>1?A:B;A=B;B=q;if(cyc===1){P=rt()}tc=temps;dome.uniforms.b.value=A.texture;dome.uniforms.a.value=cyc>1?P.texture:A.texture;dome.uniforms.f.value=0;return true}dome.uniforms.f.value=k/(NX*NY);return false}
  // fondu entre deux versions completes : on ne voit jamais un carreau changer
  let C=null;return{voute,dome,m,carreau,get carte(){return A.texture},get cible(){return A},get cycles(){return cyc},avance(dt){temps+=dt},temps(v){temps=tc=v},total:NX*NY}}
