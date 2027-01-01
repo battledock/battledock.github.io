@@ -1,6 +1,7 @@
 // Couche « facades » : premier rang en relief (trois-fenetres marseillais), rangs suivants dessines par calcul. Independante des autres couches.
 import {Group,Mesh,BufferGeometry,BufferAttribute,MeshLambertMaterial,CanvasTexture,SRGBColorSpace,NoColorSpace,RepeatWrapping,MirroredRepeatWrapping,Color,TextureLoader,Vector4} from 'three';
 import {PINS} from './pins.js';
+import {elague} from './elague.js';
 const ZF=66;
 export async function creerFacades({mat,cube,brume,grain}){
  const G=new Group;let gr=97;const al=()=>(gr=(gr*16807)%2147483647)/2147483647,r2=()=>al()*2-1,un=a=>a[al()*a.length|0],cc=new Color;
@@ -52,9 +53,8 @@ export async function creerFacades({mat,cube,brume,grain}){
  const loin=(x,z,w,d,h,y0)=>{const co=cc.set(un(MU)).multiplyScalar(.9+.25*al()).getStyle(),se=1+(al()*97|0),x1=x+w,y=y0+h;mur(x,x1,y0,y,z,co,20,se,rc(w,h));face([x,y0,z],[x,y0,z+d],[x,y,z+d],[x,y,z],[-1,0,0],rc(d,h),co,20,se+7);face([x1,y0,z+d],[x1,y0,z],[x1,y,z],[x1,y,z+d],[1,0,0],rc(d,h),co,20,se+3);const r=1.2+d*.11,m=z+d/2;if(al()<.8){face([x1+.2,y-.1,z-.5],[x-.2,y-.1,z-.5],[x-.2,y+r,m],[x1+.2,y+r,m],[0,.95,-.31],rc(w,d*.55),'#ffffff',5,se);mur(x-.2,x1+.2,y-.3,y-.08,z-.45,'#7a4330',6);for(const s of[x,x1])face([s,y,z],[s,y,z+d],[s,y+r,m],[s,y+r,m],[s===x?-1:1,0,0],rc(1,1),co,0,se)}else{bo(x,x1,y,y+.9,z,z+.25,co,0,se);if(al()<.6)bo(x+w*.3,x+w*.55,y,y+2.5,z+3,z+6,co,0,se)}if(al()<.8){const a=x+w*(.15+.6*al()),h2=1.2+al();bo(a,a+1,y+r*.5,y+r+h2*.6,m-.8,m-.2,'#7b5a48',0,se)}if(al()<.5){const a=x+w*al();mur(a-.03,a+.03,y+r*.7,y+r+2,m,FE,4);mur(a-.6,a+.6,y+r+1.8,y+r+1.86,m,FE,4)}};
  for(const[z,y0,hm,a,b]of[[66,0,13,-175,-63],[66,0,13,63,175]]){let x=a;while(x<b){const w=7+al()*5;loin(x,z,Math.min(w,b-x)-.03,12,hm*(.8+.35*al()),y0);x+=w}}
  for(const[z,y0,hm,n]of[[88,3,16.5,1],[112,8,16,1.05],[144,15,15,1.15],[184,24,14,1.3]]){let x=-z*1.5;while(x<z*1.5){const w=(7+al()*8)*n;if(al()>.05)loin(x,z+al()*4,w-.05,11,hm*(.72+.5*al()),y0);x+=w}}
- const g=new BufferGeometry;for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',U,2],['teinte',C,3],['genre',K,2]])g.setAttribute(k,new BufferAttribute(new Float32Array(a),n));{// du plus proche au plus loin : ce qui est cache n'est jamais calcule
-  const t=[];for(let i=0;i<I.length;i+=3)t.push([I[i],I[i+1],I[i+2],Math.min(P[I[i]*3+2],P[I[i+1]*3+2],P[I[i+2]*3+2])]);t.sort((a,b)=>a[3]-b[3]);I.length=0;for(const[a,b,c]of t)I.push(a,b,c)}
- g.setIndex(I);
+ elague(P,I,[[P,3],[N,3],[U,2],[C,3],[K,2]],80);
+ const g=new BufferGeometry;for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',U,2],['teinte',C,3],['genre',K,2]])g.setAttribute(k,new BufferAttribute(new Float32Array(a),n));g.setIndex(I);
  // ombres des pins sur les murs : le soleil bas les pousse de 3 m sur la droite
  const om=PINS.map(([x,z,v,s])=>{const H=[11.2,10.,12.1][v]*s,d=(ZF-z)/.9;return new Vector4(x+d*.40+[.9,-1.3,.5][v]*.9*s,H*.915-d*.15,[5.2,4.7,5.7][v]*s*.93,x+d*.40)});
  const m=new MeshLambertMaterial({map:tu});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{mur:{value:mu},gra:{value:grain},ens:{value:en},omb:{value:om}});
