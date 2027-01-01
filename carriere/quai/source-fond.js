@@ -1,7 +1,7 @@
 // Derriere le quai : a) grillage, portail, route et ville  b) mur de port ferme
 import {Group,Mesh,BufferGeometry,BufferAttribute,BoxGeometry,CylinderGeometry,PlaneGeometry,IcosahedronGeometry,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,SRGBColorSpace,NoColorSpace,MirroredRepeatWrapping,Color,Vector2,Vector3,Quaternion,TextureLoader,DoubleSide} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture,sansRoute}){
+export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture,sansRoute,sansPins}){
  const G=new Group,L=[],V=[],cc=new Color;let gr=11;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
  const teint=(ge,c)=>{const n=ge.attributes.position.count,a=new Float32Array(n*3);cc.set(c);for(let i=0;i<n;i++)a.set([cc.r,cc.g,cc.b],i*3);ge.setAttribute('color',new BufferAttribute(a,3));ge.deleteAttribute('uv');return ge.index?ge.toNonIndexed():ge};
  const bx=(x0,x1,y0,y1,z0,z1,c,l=L)=>{const b=new BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);l.push(teint(b,c))};
@@ -52,7 +52,7 @@ c=mix(vec3(.19,.165,.14)*(.5+K.r)*(.6+.8*K2.r),c,tro);c=mix(c,vec3(.20,.175,.15)
   }
   // pins parasols et voitures au loin
   const pin=(x,z,h)=>{tige([x,0,z],[x+.5,h*.72,z],.20,'#4b3a2c',7,.13);for(let i=0;i<4;i++){const A=i*1.57+al();tige([x+.5,h*.68,z],[x+.5+Math.cos(A)*1.7,h*.9,z+Math.sin(A)*1.5],.07,'#4b3a2c',5,.04)}for(let i=0;i<34;i++){const r=.45+al()*.65,g=new IcosahedronGeometry(r,1),p=g.attributes.position,nn=g.attributes.normal;for(let k=0;k<p.count;k++){const a=Math.round(p.getX(k)/r*9),b=Math.round(p.getY(k)/r*9),c=Math.round(p.getZ(k)/r*9),f=.72+.5*Math.abs(Math.sin(a*1.7+b*3.1+c*2.3+i)),l=Math.hypot(a,b,c)||1;p.setXYZ(k,p.getX(k)*f,p.getY(k)*f*.55,p.getZ(k)*f);nn.setXYZ(k,a/l,b/l+.25,c/l)}const A=al()*6.28,R=Math.sqrt(al())*2.9;g.translate(x+.5+Math.cos(A)*R,h*.95+al()*.75-R*.13,z+Math.sin(A)*R);L.push(teint(g,['#2b361f','#38442a','#434c2c','#323c22'][al()*4|0]))}};
-  pin(-29,58.6,9);pin(-17.5,59,10.5);pin(8.5,58.7,9.6);pin(13.5,60,8.4);pin(29,58.8,10.2);pin(-44,59,9);pin(44,59,9.6);
+if(!sansPins){  pin(-29,58.6,9);pin(-17.5,59,10.5);pin(8.5,58.7,9.6);pin(13.5,60,8.4);pin(29,58.8,10.2);pin(-44,59,9);pin(44,59,9.6);}
  }else{
   const T=n=>new Promise((o,k)=>new TextureLoader().load('quai/'+n+'.webp?v=1',t=>{t.colorSpace=NoColorSpace;t.wrapS=MirroredRepeatWrapping;t.anisotropy=4;o(t)},0,k)),[mu,mr]=await Promise.all([T('mur'),T('mur_r')]);
   const w=160,H=4.6,PO=[-11.4,-4.2],pl=[];for(const[a,b,y0]of[[-80,PO[0],0],[PO[1],80,0],[PO[0],PO[1],3.55]]){const g=new PlaneGeometry(b-a,H-y0);g.rotateY(Math.PI);const u=g.attributes.uv;g.translate((a+b)/2,(H+y0)/2,ZG);for(let i=0;i<u.count;i++)u.setXY(i,(-g.attributes.position.getX(i)+80)/18,g.attributes.position.getY(i)/H);pl.push(g)}
@@ -66,7 +66,7 @@ c=mix(vec3(.19,.165,.14)*(.5+K.r)*(.6+.8*K2.r),c,tro);c=mix(c,vec3(.20,.175,.15)
   tige([10.9,0,ZG-.09],[10.9,4.5,ZG-.09],.06,'#5d4a3a',8);tige([-19.,0,ZG-.09],[-19.,4.5,ZG-.09],.06,'#5d4a3a',8);
   const pal=(x,z,n)=>{for(let i=0;i<n;i++){const y=i*.15,o=(al()-.5)*.08;for(let k=0;k<6;k++)bx(x+o+k*.205,x+o+k*.205+.15,y+.12,y+.145,z,z+.8,'#8a6a45');for(const d of[0,.36,.7])bx(x+o,x+o+1.18,y+.02,y+.12,z+d,z+d+.09,'#6f5435')}};pal(2.2,32.55,7);pal(3.6,32.5,4);
  }
- const pm=pieces.clone();pm.onBeforeCompile=pieces.onBeforeCompile;const pc=new Mesh(mergeGeometries(L),pm);pc.castShadow=pc.receiveShadow=true;G.add(pc);
+ const pm=pieces.clone();pm.onBeforeCompile=pieces.onBeforeCompile;const pc=new Mesh(mergeGeometries(L.length?L:[teint(new BoxGeometry(.01,.01,.01),'#000')]),pm);pc.castShadow=pc.receiveShadow=true;G.add(pc);
  if(V.length){const m=new MeshStandardMaterial({color:'#0c1114',roughness:.12,emissive:'#ffb060',emissiveIntensity:.05});m.onBeforeCompile=s=>leger(s,cube);G.add(new Mesh(mergeGeometries(V),m))}
  if(lueur.length){const k=lueur.map(([x,y,z])=>{const g=new IcosahedronGeometry(genre==='a'?.16:.10,1);g.scale(1,.45,1);g.translate(x,y,z);return teint(g.index?g:g,'#ffffff')});G.add(new Mesh(mergeGeometries(k),new MeshBasicMaterial({color:new Color(6,3.6,1.5)})))}
  G.children.forEach(o=>{if(o.material.isMeshStandardMaterial&&o!==ville)o.receiveShadow=true});ville.renderOrder=2;return G}
