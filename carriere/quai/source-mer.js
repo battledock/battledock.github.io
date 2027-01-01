@@ -2,7 +2,7 @@
 import {DataArrayTexture,RGBAFormat,UnsignedByteType,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,ShaderMaterial,BufferGeometry,BufferAttribute,Mesh,Vector3,Vector2,Color} from 'three';
 const KS=4.627578119180662,NIV=-1.25;
 export const MERS={calme:{a:[.010,.022,.0016],prof:[.010,.040,.046],clair:[.05,.17,.15],ecume:0,voir:.0,bord:.45,vit:.8},
- clapot:{a:[.023,.028,.0024],prof:[.006,.034,.034],clair:[.05,.20,.15],ecume:.0,voir:0,bord:.5,vit:.5},
+ clapot:{a:[.009,.013,.0012],prof:[.006,.034,.034],clair:[.05,.20,.15],ecume:.0,voir:0,bord:.3,vit:.28},
  mistral:{a:[.070,.20,.0070],prof:[.005,.026,.050],clair:[.05,.21,.23],ecume:1,voir:0,bord:1.5,vit:1.25},
  calanque:{a:[.018,.03,.0022],prof:[.006,.080,.100],clair:[.06,.34,.32],ecume:0,voir:1,bord:.35,vit:.85}};
 const VA=`uniform sampler2DArray W;uniform float t,vit;uniform vec3 am;
@@ -30,15 +30,15 @@ void main(){vec3 V=cameraPosition-w;float D=length(V);V/=D;vec2 p=w.xz;
  // soleil : la pente exacte de pres, la statistique des vagues au loin
  vec3 H=normalize(V+sol);float nh=max(dot(N,H),0.),a2=max(al*al,.0030),q=nh*nh*(a2-1.)+1.;float G=a2/(3.1416*q*q);float fh=.02+.98*pow(1.-max(dot(V,H),0.),5.);vec3 so=vec3(1.,.52,.20)*2.6*min(G*fh/(4.*nv+.16),5.);
  // corps de l'eau : sombre en profondeur, verte et lumineuse dans les cretes traversees par le soleil
- float h=a.z+b.z,cr=clamp(.5+h/(2.6*(am.x+am.y)),0.,1.),dos=pow(max(dot(-V,normalize(vec3(sol.x,.0,sol.z)))*.5+.5,0.),2.);vec3 co=mix(prof,clair,cr*cr*(.16+.5*dos)*smoothstep(.0,.10,am.x+am.y*.4)+.05);float ba=smoothstep(-7.,-.2,w.z);
+ float h=a.z+b.z,cr=clamp(.5+h/(2.6*(am.x+am.y)),0.,1.),dos=pow(max(dot(-V,normalize(vec3(sol.x,.0,sol.z)))*.5+.5,0.),2.);vec3 co=mix(prof,clair,cr*cr*(.16+.5*dos)*smoothstep(.0,.10,max(.034,am.x+am.y*.4))+.05);float ba=smoothstep(-7.,-.2,w.z);
  if(voir>.01){float pr=mix(1.4,7.5,smoothstep(0.,-16.,w.z))+ .5*sin(p.x*.35)*cos(p.y*.5);vec3 rf=refract(-V,N,.75);vec2 f=p+rf.xz/max(.25,-rf.y)*pr;vec3 z=texture(W,vec3(f*.021,3.)).xyz,z2=texture(W,vec3(f*.085+.3,9.)).xyz;float ro=smoothstep(.44,.60,z.z+.35*(z2.z-.5));vec3 fo=mix(vec3(.40,.37,.27),vec3(.07,.085,.055),ro)*(.75+.6*z2.z);vec3 k1=texture(W,vec3(f*.16+t*.010,mod(floor(t*5.),24.))).xyz,k2=texture(W,vec3(f*.19-t*.012,mod(floor(t*5.)+7.,24.))).xyz;float cau=pow(1.-abs(k1.z-k2.z)*2.2,9.);fo*=.62+1.5*cau*exp(-pr*.16);vec3 ab=exp(-pr*(1.+1./max(.3,-rf.y))*vec3(.34,.060,.072));co=mix(co,fo*ab*.85+clair*.30*(1.-ab),voir);}
  vec3 col=co*(1.-F)*1.15+r*F+so;
  // moutons et lisere d'ecume contre la pierre
  vec3 e1=texture(W,vec3(p*.11+t*.006,5.)).xyz,e2=texture(W,vec3(p*.43-t*.01,14.)).xyz;float mo=e1.z*.55+e2.z*.45;
  if(ecume>0.){float cs=(a.z/am.x*.55+b.z/am.y*.6)+ (e2.z-.5)*3.2+(e1.z-.5)*2.;float m=smoothstep(1.75,2.9,cs);float tr=smoothstep(.55,.72,mo)*smoothstep(.6,2.2,cs)*.35;col=mix(col,vec3(.86,.80,.74)*.95,clamp(m*.9+tr,0.,1.)*ecume*(1.-.5*per));}
- float lz=-w.z-.05-.16*bord*(.5+.5*sin(t*1.1+p.x*.7+2.*sin(p.x*.23)))-h*1.2;float li=smoothstep(.42*bord,.0,lz+ (mo-.5)*1.5*bord);col=mix(col,vec3(.72,.68,.60),li*(.35+.5*step(.5,mo))*min(1.,bord));col*=mix(1.,.72,ba*.5);
+ float lz=-w.z-.05-.16*bord*(.5+.5*sin(t*.5+p.x*.7+2.*sin(p.x*.23)))-h*1.2;float li=smoothstep(.42*bord,.0,lz+ (mo-.5)*1.5*bord);col=mix(col,vec3(.72,.68,.60),li*(.35+.5*step(.5,mo))*min(1.,bord));col*=mix(1.,.72,ba*.5);
  // fondu dans l'air de l'horizon : pas de ligne dure
- vec3 ho=ci(normalize(vec3(-V.x,.004,-V.z)));col=mix(col,ho,1.-exp(-D*D/(1500.*1500.)));
+ vec3 ho=ci(normalize(vec3(-V.x,.004,-V.z)));col=mix(col,ho,1.-exp(-D*D/(420.*420.)));
  gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

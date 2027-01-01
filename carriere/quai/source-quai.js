@@ -11,8 +11,12 @@ const irr={value:new Vector3(.5,.5,.5)};let ciel=null,mer=null;async function le
 function ambiance(){const e=new Scene(),d=new ShaderMaterial({side:BackSide,depthWrite:false,vertexShader:ciel.dome.vertexShader,fragmentShader:ciel.dome.fragmentShader,uniforms:{a:{},b:{},f:{value:1},s:{value:SOL}}});d.defines={SANS_SOLEIL:1};d.uniforms.a.value=d.uniforms.b.value=ciel.carte;const m=new Mesh(ciel.voute.geometry,d);e.add(m);const a=gl.toneMapping;gl.toneMapping=0;const p=new PMREMGenerator(gl),r=p.fromScene(e,0,.1,900,{size:512});gl.toneMapping=a;sc.environment=r.texture;p.dispose();
 // lumiere moyenne du ciel recue par un sol plat
 const E=new Vector3(),b=new Uint16Array(2560*4),n=10;for(let i=0;i<n;i++){const v=(i+.5)/n,el=v*v*Math.PI/2,w=Math.sin(el)*Math.cos(el)*v*Math.PI/n*2*Math.PI/160;gl.readRenderTargetPixels(ciel.cible,0,Math.floor(v*896),2560,1,b);for(let x=0;x<2560;x+=16){E.x+=DataUtils.fromHalfFloat(b[x*4])*w;E.y+=DataUtils.fromHalfFloat(b[x*4+1])*w;E.z+=DataUtils.fromHalfFloat(b[x*4+2])*w}}irr.value.copy(E).multiplyScalar(sc.environmentIntensity);window.__irr=E}
+// le sol file jusqu'a l'horizon et se fond dans la meme brume que la mer : aucune marche au bout du quai
+const ca={get value(){return ciel?ciel.dome.uniforms.a.value:null}},cb={get value(){return ciel?ciel.dome.uniforms.b.value:null}},cf={get value(){return ciel?ciel.dome.uniforms.f.value:0}};
+const brume=s=>{Object.assign(s.uniforms,{ca,cb,cf});s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D ca,cb;uniform float cf;').replace('#include <tonemapping_fragment>',`{float D=length(vViewPosition);vec3 v=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz);vec2 u=vec2(atan(v.x,-v.z)/6.2831853+.5,.05);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(texture2D(ca,u),texture2D(cb,u),cf).rgb,1.-exp(-D*D/48000.));}
+#include <tonemapping_fragment>`).replace('#include <fog_fragment>','')};
 async function sol(){const[a,r,m,gb,gc]=await Promise.all([T('sol',1,MirroredRepeatWrapping),T('relief',0,MirroredRepeatWrapping),T('masque',0,MirroredRepeatWrapping),T('grain_b',0,RepeatWrapping),T('grain_c',0,RepeatWrapping)]);
-const g=new PlaneGeometry(200,120);g.rotateX(-Math.PI/2);g.translate(0,0,60);const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)+20)/40,1-p.getZ(i)/33);
+const g=new PlaneGeometry(3000,1500);g.rotateX(-Math.PI/2);g.translate(0,0,750);const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)+20)/40,1-p.getZ(i)/33);
 const M=new MeshStandardMaterial({map:a,roughness:.9,metalness:0});M.onBeforeCompile=s=>{Object.assign(s.uniforms,{tR:{value:r},tM:{value:m},tB:{value:gb},tC:{value:gc},tps:temps,uIrr:irr});
 s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;');
 s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -32,9 +36,9 @@ vec2 n=R.gb*2.-1.;n=sign(n)*n*n*.62*(1.-eau_);vec2 d=(G.gb-.5)*2.*mix(1.25,.85,K
 nW=normalize(vec3(n.y+d.y+on.x,1.,n.x+d.x+on.y));
 float oc=mix(1.,smoothstep(.0,.55,G.r+.12),.55*pl*pres);diffuseColor.rgb=c*mix(.72,1.,oc);}`)
 .replace('#include <lights_fragment_maps>','irradiance+=uIrr;if(roughnessFactor<.62)radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);else radiance+=uIrr*.36;').replace('#include <roughnessmap_fragment>','float roughnessFactor=rg_;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nW,0.)).xyz);')
-};sc.add(new Mesh(g,M));
+brume(s)};sc.add(new Mesh(g,M));
 // nez du quai : arrete adoucie puis mur qui descend
-const mur=[],ix=[],uv=[],pr=[[.0,0],[-.018,-.006],[-.034,-.022],[-.04,-.05],[-.04,-3]];for(let i=0;i<=1;i++)for(const[z,y]of pr){mur.push(i?100:-100,y,z);uv.push(((i?100:-100)+20)/40,1-Math.min(1.1,.02-y*.5)/33)}const n=pr.length;for(let j=0;j<n-1;j++)ix.push(j,j+1,n+j,n+j,j+1,n+j+1);const e=new BufferGeometry();e.setAttribute('position',new BufferAttribute(new Float32Array(mur),3));e.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));e.setIndex(ix);e.computeVertexNormals();sc.add(new Mesh(e,new MeshStandardMaterial({map:a,roughness:.85,side:2,color:'#ffffff'})));
+const mur=[],ix=[],uv=[],pr=[[.0,0],[-.018,-.006],[-.034,-.022],[-.04,-.05],[-.04,-3]];for(let i=0;i<=1;i++)for(const[z,y]of pr){mur.push(i?1500:-1500,y,z);uv.push(((i?1500:-1500)+20)/40,1-Math.min(1.1,.02-y*.5)/33)}const n=pr.length;for(let j=0;j<n-1;j++)ix.push(j,j+1,n+j,n+j,j+1,n+j+1);const e=new BufferGeometry();e.setAttribute('position',new BufferAttribute(new Float32Array(mur),3));e.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));e.setIndex(ix);e.computeVertexNormals();const MM=new MeshStandardMaterial({map:a,roughness:.85,side:2});MM.onBeforeCompile=brume;sc.add(new Mesh(e,MM));
 }
 // deplacement : pouce gauche pour marcher, pouce droit pour regarder
 const temps={value:0},J={x:0,z:28,a:0,b:-.16,vx:0,vz:0},D={};let pas=0;
