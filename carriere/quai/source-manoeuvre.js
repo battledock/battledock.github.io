@@ -41,4 +41,4 @@ export async function creerManoeuvre({X,YH,mat,cube,pile,met,bo,tige,M,chariot})
   sol.material.opacity=yB<12?.72*Math.exp(-yB/2.1):0;sol.visible=yB<12;
   for(const h of H)homme(h,t,yB);
   tws.forEach((o,k)=>{const e=H[k>>1].e,k2=k&1;o.visible=t<(k2?e.r2:e.r1)||t>(k2?e.m2:e.m1);o.position.set(boite.position.x+o.userData.c[0],yB-.05,boite.position.z+o.userData.c[1])})};
- G.userData.hommes=H;G.userData.vit(0);return G}
+ G.userData.hommes=H;G.userData.D=D;G.userData.vit(0);return G}
