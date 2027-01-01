@@ -59,7 +59,7 @@ vec2 n=R.gb*2.-1.;n=sign(n)*n*n*.62*(1.-eau_);vec2 d=(G.gb-.5)*2.*mix(1.25,.85,K
 nW=normalize(vec3(n.y+d.y+on.x,1.,n.x+d.x+on.y));
 float oc=mix(1.,smoothstep(.0,.55,G.r+.12),.55*pl*pres);diffuseColor.rgb=c*mix(.72,1.,oc);}`)
 .replace('#include <lights_fragment_maps>','float cac=cache_(wP);irradiance+=uIrr*cac;if(roughnessFactor<.62)radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);else radiance+=uIrr*.36*cac;').replace('#include <roughnessmap_fragment>','float roughnessFactor=rg_;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nW,0.)).xyz);')
-brume(s)};sc.add(new Mesh(g,M));
+brume(s)};{const o=new Mesh(g,M);o.renderOrder=7;sc.add(o)}
 // nez du quai : arrete adoucie puis mur qui descend
 const mur=[],ix=[],uv=[],pr=[[.0,0],[-.018,-.006],[-.034,-.022],[-.04,-.05],[-.04,-3]];for(let i=0;i<=1;i++)for(const[z,y]of pr){mur.push(i?1500:(GAU?-92:-1500),y,z);uv.push(((i?1500:(GAU?-92:-1500))+20)/40,1-Math.min(1.1,.02-y*.5)/33)}const n=pr.length;for(let j=0;j<n-1;j++)ix.push(j,j+1,n+j,n+j,j+1,n+j+1);const e=new BufferGeometry();e.setAttribute('position',new BufferAttribute(new Float32Array(mur),3));e.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));e.setIndex(ix);e.computeVertexNormals();const MM=new MeshStandardMaterial({map:a,roughness:.85,side:2});MM.onBeforeCompile=s=>brume(s);sc.add(new Mesh(e,MM));
 }
