@@ -1,0 +1,62 @@
+// Couche « route » : trottoirs, bordures, chaussee, lampadaires, guerite et barriere. Independante des autres couches.
+import {Group,Mesh,BufferAttribute,BufferGeometry,BoxGeometry,CylinderGeometry,PlaneGeometry,SphereGeometry,TubeGeometry,CatmullRomCurve3,MeshStandardMaterial,MeshBasicMaterial,Color,Vector2,Vector3,Quaternion,TextureLoader,NoColorSpace,MirroredRepeatWrapping,AdditiveBlending} from 'three';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+export const LAMPES=[[-45.5,1],[-29.5,1],[-13.5,1],[2.5,1],[18.5,1],[34.5,1],[-37.5,-1],[-21.5,-1],[-5.5,-1],[10.5,-1],[26.5,-1],[42.5,-1]];
+const Z0=33.75,ZB=38.9,ZR=39.2,ZF=55.4,ZH=6.9; // pied de cloture, bordure, chaussee, trottoir d'en face, hauteur des lampes
+const ZL=s=>s>0?38.35:56.15,BRAS=1.75;
+export async function creerRoute({leger,cube,brume,usure,grain}){
+ const G=new Group,M=[],V=[],cc=new Color;let gr=17;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
+ const teint=(g,c,u=0)=>{const n=g.attributes.position.count,a=new Float32Array(n*4);cc.set(c);for(let i=0;i<n;i++)a.set([cc.r,cc.g,cc.b,u],i*4);g.setAttribute('peint',new BufferAttribute(a,4));g.deleteAttribute('uv');return g.index?g.toNonIndexed():g};
+ const bx=(x0,x1,y0,y1,z0,z1,c,u=0,l=M)=>{const b=new BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);l.push(teint(b,c,u))};
+ const q=new Quaternion,up=new Vector3(0,1,0),tige=(a,b,r,c,n=8,u=0,r2=r)=>{const A=new Vector3(...a),D=new Vector3(...b).sub(A),l=D.length(),k=new CylinderGeometry(r2,r,l,n,1);k.applyQuaternion(q.setFromUnitVectors(up,D.normalize()));k.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);M.push(teint(k,c,u))};
+ const T=await new Promise((o,k)=>new TextureLoader().load('quai/route.webp?v=1',t=>{t.colorSpace=NoColorSpace;t.wrapS=t.wrapT=MirroredRepeatWrapping;t.anisotropy=4;o(t)},0,k));
+ // ---- sol : un seul grand plan, tout est decide par la position
+ const g=new PlaneGeometry(900,110);g.rotateX(-Math.PI/2);g.translate(0,0,Z0+55);
+ const ms=new MeshStandardMaterial({map:grain,roughness:.9});ms.onBeforeCompile=s=>{s.uniforms.rou={value:T};s.uniforms.lam={value:LAMPES.map(([x,k])=>new Vector2(x,ZL(k)+k*BRAS))};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 wP;uniform sampler2D rou;uniform vec2 lam[${LAMPES.length}];float rgS;vec3 nS;float hr(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`).replace('#include <map_fragment>',`float x=wP.x,z=wP.z,D=length(vViewPosition),pr=1.-smoothstep(16.,34.,D);vec2 w=fwidth(wP.xz)+.002;
+vec3 A=texture2D(map,wP.xz*.9).rgb,B=texture2D(map,wP.xz*.083+.3).rgb,R=texture2D(rou,wP.xz/14.).rgb,R2=texture2D(rou,wP.xz/53.+.37).rgb;A=mix(vec3(.5),A,pr);
+float ro=smoothstep(${ZR.toFixed(2)},${ZR.toFixed(2)}+w.y,z)*smoothstep(${ZF.toFixed(2)}+w.y,${ZF.toFixed(2)},z),en=smoothstep(.06,-.06,abs(x+7.4)-4.2)*step(z,${ZR.toFixed(2)});
+// chaussee : enrobe use, plus clair dans les traces de roues, fissures et joints de goudron
+float zc=z-${((ZR+ZF)/2).toFixed(2)},vo=abs(abs(zc)-3.9),pn=exp(-pow((vo-.85)/.34,2.));vec3 c=vec3(.040,.039,.040)*(.45+1.1*R.r)*(.62+.76*A.r)*(.75+.5*R2.r);c=mix(c,c*1.45+.006,pn*.55);c*=1.-.30*exp(-vo*vo*6.)*R2.r;
+float gou=R.g,fis=R.b*pr;c=mix(c,vec3(.010),gou*.85);c*=1.-.72*fis;float rg=mix(.90,.52,gou);
+// caniveau sale et marquages uses
+float cnv=exp(-max(0.,z-${ZR.toFixed(2)})*3.2)+exp(-max(0.,${ZF.toFixed(2)}-z)*3.2);c=mix(c,vec3(.048,.040,.030)*(.5+A.r),clamp(cnv,0.,1.)*.7);
+#define TR(a,l,e) (smoothstep((l)+(e),(l)-(e),abs(a)))
+float ma=TR(zc,.06,w.y*.6)*TR(abs(fract(x/9.)-.5)*9.,1.5,w.x)+TR(abs(zc)-7.35,.055,w.y*.6);float pas=step(3.3,x)*step(x,7.9);ma=mix(ma,TR(abs(fract((zc+.05)/1.)-.5)*1.,.25,w.y*.6)*step(abs(zc),7.),pas);
+float us=smoothstep(.30,.62,A.r*.45+B.r*.35+R.r*.25-.22*pn+.06);c=mix(c,vec3(.34,.325,.29)*(.65+.6*A.r),clamp(ma,0.,1.)*us*(1.-.6*gou)*(1.-.5*fis));
+// trottoir : dalles de beton 1,2 m x 0,9 m, joints, entree d'engins en enrobe
+vec2 d=vec2(x/1.2+.5*mod(floor(z/.9),2.),z/.9),f=(abs(fract(d)-.5)-.5)*vec2(1.2,.9);vec2 jw=w*.7;float jo=max(smoothstep(-.011-jw.x,-.006,f.x)*min(1.,.02/w.x),smoothstep(-.011-jw.y,-.006,f.y)*min(1.,.02/w.y));float hd=hr(floor(d)+3.);
+vec3 t=vec3(.135,.125,.110)*(.72+.42*hd)*(.55+.9*A.r)*(.70+.6*B.r);t=mix(t,t*.5,smoothstep(.56,.72,B.r*.6+R2.r*.4)*.6);t=mix(t,vec3(.022,.021,.014)*(.6+A.r),jo*.9);t*=1.-.45*R.b*pr*step(.7,hd);t=mix(t,vec3(.040,.046,.020)*(.5+A.r),smoothstep(.55,.0,z-${Z0.toFixed(2)}+.5*(B.r-.5))*.8);
+vec3 e=vec3(.046,.044,.043)*(.6+.8*A.r)*(.6+.8*R.r);e=mix(e,vec3(.30,.20,.05)*(.5+A.r),step(.5,fract((x+z)*.55))*smoothstep(1.,.9,(z-${(Z0+.35).toFixed(2)})*1.9)*step(${(Z0+.35).toFixed(2)},z)*us*.8);t=mix(t,e,en);
+c=mix(t,c,ro);rgS=mix(.93,rg,ro);vec2 n=(A.gb-.5)*mix(.9,1.5,ro)*pr;n.y+=0.;nS=normalize(vec3(n.y,1.,n.x));diffuseColor.rgb=c;vec3 lu=vec3(0.);for(int i=0;i<${LAMPES.length};i++){vec2 k=wP.xz-lam[i];float r2=dot(k,k);if(r2<90.)lu+=vec3(1.,.55,.22)*pow(${(ZH*ZH).toFixed(1)}/(r2+${(ZH*ZH).toFixed(1)}),2.)*(1.-r2/90.);}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgS;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nS,0.)).xyz);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lu*1.1;');leger(s,cube);brume(s,60000)};
+ const sol=new Mesh(g,ms);G.add(sol);
+ // ---- bordures de pierre, abaissees devant le portail
+ const PI='#4f4a42',bord=(z0,z1)=>{for(let x=-90;x<90;x+=1){const por=z0<45&&x>-12&&x<-3,h=por?.035:.15;if(Math.abs(x)>46&&x%2)continue;const l=Math.abs(x)>46?2:1;bx(x+.004,x+l-.004,-.02,h+(al()-.5)*.008,z0+(al()-.5)*.012,z1,cc.set(PI).multiplyScalar(.8+.4*al()).getStyle())}};bord(ZB,ZR);bord(ZF,ZF+.3);
+ // plaques de fonte et grilles d'egout
+ const fonte=(x,z,r)=>{const k=new CylinderGeometry(r,r,.012,28);k.translate(x,.004,z);M.push(teint(k,'#1b1c1d'));const j=new CylinderGeometry(r*.82,r*.82,.004,28);j.translate(x,.012,z);M.push(teint(j,'#2c2e2f'));for(let i=-3;i<4;i++)bx(x-r*.72,x+r*.72,.012,.018,z+i*r*.2-.012,z+i*r*.2+.012,'#1a1b1c')};fonte(-1.4,43.2,.36);fonte(12.2,50.8,.36);fonte(-17,45.,.36);for(const x of[-2.2,15.5,-20.5]){bx(x,x+.75,0,.01,ZR+.02,ZR+.40,'#151617');for(let i=0;i<9;i++)bx(x+.04+i*.08,x+.065+i*.08,.008,.02,ZR+.05,ZR+.37,'#2e3031')}
+ // ---- lampadaires : mat conique, crosse, lanterne
+ const MA='#1d3a36',hal=[],amp=[];LAMPES.forEach(([x,s])=>{const z=ZL(s),y0=.0;tige([x,y0,z],[x,y0+.14,z],.17,MA,14,1,.15);tige([x,.14,z],[x,1.1,z],.105,MA,14,1,.098);tige([x,1.1,z],[x,1.16,z],.115,MA,14,1,.10);tige([x,1.16,z],[x,6.2,z],.078,MA,12,1,.05);for(const y of[2.9,6.1])tige([x,y,z],[x,y+.05,z],.082,MA,12,1);bx(x-.055,x+.055,.42,.78,z-.108*s-.012,z-.108*s+.012,'#16302c',1);
+  const c=new CatmullRomCurve3([[0,6.15],[.02,6.75],[.28,7.22],[.85,7.38],[1.45,7.28]].map(([d,y])=>new Vector3(x,y,z+s*d))),k=new TubeGeometry(c,18,.036,8);M.push(teint(k,MA,1));tige([x,6.45,z+s*.03],[x,7.24,z+s*.62],.014,MA,6,1);
+  const zz=z+s*BRAS;const a=new CylinderGeometry(.07,.23,.20,18);a.scale(.9,1,1.35);a.translate(x,7.24,zz);M.push(teint(a,MA,1));const b=new CylinderGeometry(.24,.24,.03,18);b.scale(.9,1,1.35);b.translate(x,7.13,zz);M.push(teint(b,'#12211f',1));const e=new SphereGeometry(.17,16,8);e.scale(.9,.42,1.35);e.translate(x,7.11,zz);amp.push(e);hal.push([x,7.08,zz])});
+ // ---- guerite : socle, chassis, vitrage, toit a debord, lampe allumee
+ {const x0=-1.9,x1=.9,z0=35.0,z1=37.3,C='#625c4d',B='#0a3a52';bx(x0-.12,x1+.12,0,.13,z0-.12,z1+.12,'#57524a');bx(x0,x1,.13,1.02,z0,z1,C,1);bx(x0-.02,x1+.02,1.0,1.06,z0-.03,z1+.03,'#6e6858',1);bx(x0-.015,x1+.015,.13,.36,z0-.015,z1+.015,B,1);
+  for(const x of[x0,(x0+x1)/2-.035,x1-.07])for(const z of[z0,z1-.07])bx(x,x+.07,1.06,2.3,z,z+.07,C,1);for(const x of[x0,x1-.07])bx(x,x+.07,1.06,2.3,(z0+z1)/2-.035,(z0+z1)/2+.035,C,1);bx(x0,x1,2.22,2.42,z0,z1,C,1);
+  bx(x0-.32,x1+.32,2.42,2.50,z0-.34,z1+.30,B,1);bx(x0-.26,x1+.26,2.50,2.56,z0-.28,z1+.24,'#4b4a45');for(let i=0;i<14;i++)bx(x0-.25+i*.245,x0-.20+i*.245,2.56,2.585,z0-.28,z1+.24,'#55534d');tige([x1+.03,2.42,z0-.04],[x1+.03,.15,z0-.04],.028,'#4d5558');bx(x0+.35,x0+1.0,2.58,2.9,z1-.9,z1-.35,'#77776f');
+  // interieur : mur du fond, comptoir, chaise, affiche
+  bx(x0+.02,x1-.02,1.03,2.24,z1-.06,z1-.04,'#6b6350');bx(x0+.08,x1-.08,1.0,1.05,z0+.1,z0+.62,'#4a3524');bx(x0+.5,x0+.92,1.05,1.36,z0+.30,z0+.34,'#15181a');bx(x0+.68,x0+.74,1.05,1.1,z0+.28,z0+.4,'#15181a');bx(x1-1.0,x1-.45,1.35,1.95,z1-.075,z1-.06,'#a8a08a');bx(x0+1.4,x0+1.85,1.02,1.62,z0+1.3,z0+1.36,'#3a2018');
+  for(const[a,b,c,d]of[[x0+.07,x1-.07,z0+.03,z0+.036],[x0+.07,x1-.07,z1-.036,z1-.03]])bx(a,b,1.06,2.22,c,d,'#ffffff',0,V);for(const x of[x0+.03,x1-.036])bx(x,x+.006,1.06,2.22,z0+.07,z1-.07,'#ffffff',0,V);
+  const k=new SphereGeometry(.07,10,6);k.scale(1.6,.5,1);k.translate((x0+x1)/2,2.18,(z0+z1)/2);amp.push(k)}
+ // ---- barriere levante : socle, contrepoids, lisse a bandes, support
+ {const x=-2.75,z=37.9;bx(x-.19,x+.19,0,.05,z-.19,z+.19,'#2b2e30');bx(x-.15,x+.15,.05,1.02,z-.13,z+.13,'#a3640e',1);bx(x-.17,x+.17,1.02,1.06,z-.15,z+.15,'#1f2223');bx(x-.11,x+.11,.62,.8,z-.136,z-.13,'#1f2223');bx(x-.06,x+.62,.84,1.0,z-.21,z-.15,'#1f2223',1);bx(x+.42,x+.78,.78,1.06,z-.24,z-.12,'#33383b',1);for(let i=0;i<16;i++)bx(x-.1-(i+1)*.5,x-.1-i*.5,.87,.97,z-.20,z-.16,i%2?'#a39f92':'#7d160d',1);const y=x-8.2;tige([y,0,z-.18],[y,.84,z-.18],.03,'#2b2e30');for(const s of[1,-1])tige([y,.84,z-.18],[y,1.0,z-.18+s*.07],.014,'#2b2e30')}
+ // potelets en fonte le long de la bordure
+ for(let x=-26;x<27;x+=1.9){if(x>-13&&x<-2.2||Math.abs(x-2.5)<.8||Math.abs(x+13.5)<.8||Math.abs(x-18.5)<.8)continue;tige([x,0,38.62],[x,.86,38.62],.040,'#14191b',10,1);tige([x,.86,38.62],[x,.90,38.62],.052,'#14191b',10,1);const k=new SphereGeometry(.05,10,6);k.translate(x,.92,38.62);M.push(teint(k,'#14191b',1));tige([x,.70,38.62],[x,.745,38.62],.042,'#8f8b80',10)}
+ // ---- matiere commune des pieces
+ const mm=new MeshStandardMaterial({roughness:.5});mm.onBeforeCompile=s=>{s.uniforms.usu={value:usure};s.uniforms.gra={value:grain};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 peint;varying vec4 vC;varying vec3 wP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvC=peint;wP=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vC;varying vec3 wP;uniform sampler2D usu,gra;float rgM;').replace('#include <color_fragment>',`vec2 u=vec2(wP.x+wP.z,wP.y);vec3 R=texture2D(usu,u*vec2(.061,.19)+.13).rgb,A=texture2D(gra,u*1.9).rgb,C=texture2D(gra,u*.085+.6).rgb;vec3 c=vC.rgb*(.62+.76*R.g)*(.72+.56*A.r);float e=C.r*.66+A.r*.16+R.r*.3+.12*smoothstep(.9,.05,wP.y),ec=smoothstep(.70,.75,e)*vC.a;vec3 ro=mix(vec3(.115,.042,.016),vec3(.045,.019,.011),A.r);c=mix(c,ro,ec);c*=mix(.62,1.,smoothstep(0.,.35,wP.y));rgM=mix(mix(.85,.62,vC.a),.93,ec);diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=rgM;');leger(s,cube);brume(s,60000)};
+ const piece=new Mesh(mergeGeometries(M),mm);G.add(piece);
+ const mv=new MeshStandardMaterial({color:'#05090b',roughness:.06,transparent:true,opacity:.34,depthWrite:false});mv.onBeforeCompile=s=>leger(s,cube);const vit=new Mesh(mergeGeometries(V),mv);vit.renderOrder=15;G.add(vit);
+ const plain=a=>mergeGeometries(a.map(k=>{k=k.index?k.toNonIndexed():k;k.deleteAttribute('uv');return k}));G.add(new Mesh(plain(amp),new MeshBasicMaterial({color:new Color(7,4.1,1.7)})));
+ // halos doux, toujours tournes vers le quai
+ {const a=hal.map(([x,y,z])=>{const k=new PlaneGeometry(2.6,2.6);k.rotateY(Math.PI);k.translate(x,y,z-.25);return k}),m=new MeshBasicMaterial({color:new Color(1,.5,.18),transparent:true,depthWrite:false,blending:AdditiveBlending,toneMapped:false});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 uH;').replace('#include <begin_vertex>','#include <begin_vertex>\nuH=uv*2.-1.;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 uH;').replace('#include <color_fragment>','float r=length(uH);if(r>1.)discard;diffuseColor.a=.34*pow(1.-r,2.6)+.25*exp(-r*r*90.);')};const h=new Mesh(mergeGeometries(a),m);h.renderOrder=16;G.add(h)}
+ sol.receiveShadow=piece.receiveShadow=piece.castShadow=true;return G}

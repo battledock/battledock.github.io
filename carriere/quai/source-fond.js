@@ -1,7 +1,7 @@
 // Derriere le quai : a) grillage, portail, route et ville  b) mur de port ferme
 import {Group,Mesh,BufferGeometry,BufferAttribute,BoxGeometry,CylinderGeometry,PlaneGeometry,IcosahedronGeometry,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,SRGBColorSpace,NoColorSpace,MirroredRepeatWrapping,Color,Vector2,Vector3,Quaternion,TextureLoader,DoubleSide} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture}){
+export async function creerFond(genre,{leger,cube,pieces,brume,grain,sansCloture,sansRoute}){
  const G=new Group,L=[],V=[],cc=new Color;let gr=11;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
  const teint=(ge,c)=>{const n=ge.attributes.position.count,a=new Float32Array(n*3);cc.set(c);for(let i=0;i<n;i++)a.set([cc.r,cc.g,cc.b],i*3);ge.setAttribute('color',new BufferAttribute(a,3));ge.deleteAttribute('uv');return ge.index?ge.toNonIndexed():ge};
  const bx=(x0,x1,y0,y1,z0,z1,c,l=L)=>{const b=new BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);l.push(teint(b,c))};
@@ -31,6 +31,7 @@ else if(gS<-.6){diffuseColor.rgb*=.80+.20*sin(uF.x*9.)*smoothstep(1.,.2,fwidth(u
  {const p=[],ix=[],n=120,hc=x=>62*Math.exp(-Math.pow((x+70)/85,2))+36*Math.exp(-Math.pow((x-190)/120,2))+30*Math.exp(-Math.pow((x+330)/130,2))+5*Math.sin(x*.045)+2.6*Math.sin(x*.13+1)+14;for(let i=0;i<=n;i++){const x=-520+1040*i/n;p.push(x,-2,232,x,hc(x)*.55,262,x,hc(x),310)}for(let i=0;i<n;i++)for(let j=0;j<2;j++){const a=i*3+j;ix.push(a,a+1,a+3,a+3,a+1,a+4)}const g=new BufferGeometry;g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setIndex(ix);g.computeVertexNormals();const k=[];k.push(teint(g,'#5d6147'));const B=(x0,x1,y0,y1,z0,z1,c)=>bx(x0,x1,y0,y1,z0,z1,c,k),X=-70,Y=78;B(X-16,X+16,Y-8,Y+1,300,318,'#7d7263');B(X-5,X+12,Y,Y+11,303,313,'#8f8474');B(X-11,X-5,Y,Y+27,304,312,'#948977');const t=new CylinderGeometry(.6,3.1,5,10);t.translate(X-8,Y+29.5,308);k.push(teint(t,'#c9b48c'));B(X-8.7,X-7.3,Y+32,Y+38,307.3,308.7,'#d9a441');const d=new IcosahedronGeometry(5.2,2);d.scale(1,1.1,1);d.translate(X+7,Y+11,308);k.push(teint(d,'#a9a79c'));
   const m=new MeshStandardMaterial({vertexColors:true,roughness:1,side:DoubleSide});m.onBeforeCompile=s=>{leger(s,cube);brume(s,120000)};G.add(new Mesh(mergeGeometries(k),m))}
  if(genre==='a'){
+  if(!sansRoute){
   // route, trottoir, marquages
   const g=new PlaneGeometry(420,32);g.rotateX(-Math.PI/2);g.translate(0,.012,50.2);const m=new MeshStandardMaterial({map:grain,roughness:.9});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>','#include <begin_vertex>\nwP=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 wP;').replace('#include <map_fragment>',`vec3 K=texture2D(map,wP.xz*.55).rgb,K2=texture2D(map,wP.xz*.037+.3).rgb;float z=wP.z,x=wP.x,w=fwidth(z)+.01;vec3 c=vec3(.060,.058,.057)*(.55+.9*K.r)*(.6+.8*K2.r);float tro=smoothstep(39.,39.+w,z)*1.;
 c=mix(vec3(.19,.165,.14)*(.5+K.r)*(.6+.8*K2.r),c,tro);c=mix(c,vec3(.20,.175,.15)*(.5+K.r),smoothstep(56.,56.+w,z));float li=smoothstep(.07+w,.07,abs(z-47.5))*step(.45,fract(x/6.))+smoothstep(.06+w,.06,abs(z-39.6))+smoothstep(.06+w,.06,abs(z-55.4));c=mix(c,vec3(.5,.47,.42),clamp(li,0.,1.)*(.35+.7*K2.r)*step(39.2,z));diffuseColor.rgb=c;`);leger(s,cube);brume(s,60000)};const ro=new Mesh(g,m);G.add(ro);
@@ -48,6 +49,7 @@ c=mix(vec3(.19,.165,.14)*(.5+K.r)*(.6+.8*K2.r),c,tro);c=mix(c,vec3(.20,.175,.15)
   tige([-3.2,0,37],[-3.2,1.05,37],.11,'#c9921f',10);for(let i=0;i<9;i++)tige([-3.2-i*.75,1.,37],[-3.95-i*.75,1.,37],.045,i%2?'#a52a1c':'#e9e4d8',8);tige([-9.9,0,37],[-9.9,.95,37],.05,AC);
   // lampadaires
   for(const[x,z]of[[-24,39.6],[-13,39.6],[4,39.6],[17,39.6],[30,39.6],[-34,55.2],[-6,55.2],[22,55.2]]){const s=z<45?1:-1;tige([x,0,z],[x,7.2,z],.085,'#3c4448',8,.05);tige([x,7.1,z],[x,7.5,z+s*1.5],.04,'#3c4448',6);bx(x-.14,x+.14,7.42,7.54,z+s*1.35,z+s*2.,'#3c4448');lampe(x,7.38,z+s*1.7)}
+  }
   // pins parasols et voitures au loin
   const pin=(x,z,h)=>{tige([x,0,z],[x+.5,h*.72,z],.20,'#4b3a2c',7,.13);for(let i=0;i<4;i++){const A=i*1.57+al();tige([x+.5,h*.68,z],[x+.5+Math.cos(A)*1.7,h*.9,z+Math.sin(A)*1.5],.07,'#4b3a2c',5,.04)}for(let i=0;i<34;i++){const r=.45+al()*.65,g=new IcosahedronGeometry(r,1),p=g.attributes.position,nn=g.attributes.normal;for(let k=0;k<p.count;k++){const a=Math.round(p.getX(k)/r*9),b=Math.round(p.getY(k)/r*9),c=Math.round(p.getZ(k)/r*9),f=.72+.5*Math.abs(Math.sin(a*1.7+b*3.1+c*2.3+i)),l=Math.hypot(a,b,c)||1;p.setXYZ(k,p.getX(k)*f,p.getY(k)*f*.55,p.getZ(k)*f);nn.setXYZ(k,a/l,b/l+.25,c/l)}const A=al()*6.28,R=Math.sqrt(al())*2.9;g.translate(x+.5+Math.cos(A)*R,h*.95+al()*.75-R*.13,z+Math.sin(A)*R);L.push(teint(g,['#2b361f','#38442a','#434c2c','#323c22'][al()*4|0]))}};
   pin(-29,58.6,9);pin(-17.5,59,10.5);pin(8.5,58.7,9.6);pin(13.5,60,8.4);pin(29,58.8,10.2);pin(-44,59,9);pin(44,59,9.6);
@@ -66,5 +68,5 @@ c=mix(vec3(.19,.165,.14)*(.5+K.r)*(.6+.8*K2.r),c,tro);c=mix(c,vec3(.20,.175,.15)
  }
  const pm=pieces.clone();pm.onBeforeCompile=pieces.onBeforeCompile;const pc=new Mesh(mergeGeometries(L),pm);pc.castShadow=pc.receiveShadow=true;G.add(pc);
  if(V.length){const m=new MeshStandardMaterial({color:'#0c1114',roughness:.12,emissive:'#ffb060',emissiveIntensity:.05});m.onBeforeCompile=s=>leger(s,cube);G.add(new Mesh(mergeGeometries(V),m))}
- {const k=lueur.map(([x,y,z])=>{const g=new IcosahedronGeometry(genre==='a'?.16:.10,1);g.scale(1,.45,1);g.translate(x,y,z);return teint(g.index?g:g,'#ffffff')});G.add(new Mesh(mergeGeometries(k),new MeshBasicMaterial({color:new Color(6,3.6,1.5)})))}
+ if(lueur.length){const k=lueur.map(([x,y,z])=>{const g=new IcosahedronGeometry(genre==='a'?.16:.10,1);g.scale(1,.45,1);g.translate(x,y,z);return teint(g.index?g:g,'#ffffff')});G.add(new Mesh(mergeGeometries(k),new MeshBasicMaterial({color:new Color(6,3.6,1.5)})))}
  G.children.forEach(o=>{if(o.material.isMeshStandardMaterial&&o!==ville)o.receiveShadow=true});ville.renderOrder=2;return G}
