@@ -2,6 +2,7 @@
 // Deux facons, comme au port : le fusil a la visseuse (m absent), la chaine a l'ancienne a la main puis a la barre (m:1). plat : la batterie lache.
 // Page independante, memes reperes que le placeur : x vers le bord, z vers la porte. L'oeil est dans la travee vide et regarde vers x positif.
 import {solde} from './grades.js';
+import {atout} from './matos.js';
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,InstancedMesh,Matrix4,Quaternion,Vector3,Vector2,Raycaster,Plane,TextureLoader,NoColorSpace,SRGBColorSpace,CylinderGeometry,TorusGeometry,PlaneGeometry,RingGeometry,SphereGeometry,MeshBasicMaterial,AgXToneMapping,Color} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {creerCale,LU} from './cale.js';
@@ -88,10 +89,10 @@ function debut(x,y){if(J.etat!=='jeu'||J.att>0)return;J.main={x,y,x0:x,y0:y};if(
 function suit(x,y){const m=J.main;if(!m)return;const mx=x-m.x;m.x=x;m.y=y;if(J.ph!=='tend')return;if(J.ou==='barre')return barre(-mx*C().s);if(J.ou==='v')return;const dx=x-J.der[0],dy=y-J.der[1],l=Math.hypot(dx,dy);if(l<5)return;const g=Math.atan2(dy,dx);J.der=[x,y];if(J.ang!=null){let d=g-J.ang;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;if(Math.abs(d)<1.7)tourne(d)}J.ang=g}
 const MAIN=.26;
 // la barre : on tire vers soi, on revient, on recommence. Seul l'aller serre.
-function barre(d){const S=.42*Math.min(innerWidth,460),a=J.bp;J.bp=borne(0,1,J.bp+d/S);const p=J.bp-a;if(p>0){const av=J.tr;J.tr+=p*.155*(1-.3*borne(0,1,(J.tr-.5)*2));K().tour+=p*2.1;if((J.tr*26|0)!==(av*26|0)){son&&son.tend(J.tr);tremble(8)}if(J.bp>=1&&a<1)son&&son.cran();if(J.tr>1.03)casse()}else if(J.bp<=0&&a>0)son&&son.cran()}
+function barre(d){const S=.42*Math.min(innerWidth,460),a=J.bp;J.bp=borne(0,1,J.bp+d/S);const p=J.bp-a;if(p>0){const av=J.tr;J.tr+=p*.155*(1+atout('barre'))*(1-.3*borne(0,1,(J.tr-.5)*2));K().tour+=p*2.1;if((J.tr*26|0)!==(av*26|0)){son&&son.tend(J.tr);tremble(8)}if(J.bp>=1&&a<1)son&&son.cran();if(J.tr>1.03)casse()}else if(J.bp<=0&&a>0)son&&son.cran()}
 // la visseuse : tant qu'on appuie, elle tourne ; elle force de plus en plus
-function visse(dt){const on=J.main&&!J.mort;J.vv=on?Math.min(1,J.vv+dt*3.2):Math.max(0,J.vv-dt*8);son&&son.visse(J.vv,J.tr);if(J.vv<=0)return;const c=C();J.tr+=J.vv*dt*.40*(1-.42*borne(0,1,(J.tr-.4)/.5));K().tour+=J.vv*dt*26;J.tac=(J.tac||0)-dt;if(J.tr>.42&&J.tac<=0){J.tac=.085;son&&son.tac(J.tr);tremble(6)}
- if(c.plat&&J.tr>.36&&!J.mort){J.mort=1;J.main=null;J.ou='barre';J.bp=0;J.vv=0;son&&son.visse(0,0);son&&son.casse&&son.cran();crie('Batterie à plat !',1);dit('Encore ! Qui l’a pas mise à charger ? Prends la barre.',2800)}
+function visse(dt){const on=J.main&&!J.mort;J.vv=on?Math.min(1,J.vv+dt*3.2):Math.max(0,J.vv-dt*8);son&&son.visse(J.vv,J.tr);if(J.vv<=0)return;const c=C();J.tr+=J.vv*dt*.40*(1+atout('visseuse'))*(1-.42*borne(0,1,(J.tr-.4)/.5));K().tour+=J.vv*dt*26;J.tac=(J.tac||0)-dt;if(J.tr>.42&&J.tac<=0){J.tac=.085;son&&son.tac(J.tr);tremble(6)}
+ if(c.plat&&!atout('visseuse')&&J.tr>.36&&!J.mort){J.mort=1;J.main=null;J.ou='barre';J.bp=0;J.vv=0;son&&son.visse(0,0);son&&son.casse&&son.cran();crie('Batterie à plat !',1);dit('Encore ! Qui l’a pas mise à charger ? Prends la barre.',2800)}
  if(J.tr>1.03)casse()}
 function tourne(d){if(J.ou!=='main')return;if(J.ph!=='tend')return;const dur=J.tr<.5?1:1-.45*(J.tr-.5)*2,av=J.tr;J.tr=Math.max(0,J.tr+d/6.283*.155*(d>0?Math.max(.4,dur):1));K().tour+=d*.9;if(J.tr>=MAIN){J.tr=MAIN;J.ou='barre';J.bp=0;crie('Ça résiste, à la barre');son&&son.clac();tremble(20)}if((J.tr*26|0)!==(av*26|0)){son&&son.tend(J.tr);if(J.tr>.9)tremble(12)}if(J.tr>1.03)casse()}
 function lache(){const m=J.main;J.main=null;if(!m||J.etat!=='jeu')return;if(J.ph==='haut')J.ph='prend';else if(J.ph==='bas'){const p=K().p[NP-1];let b=null,bd=.27;for(const k of[-1,0,1]){const z=ZM+C().z+k*PZ,d=Math.hypot(p.x-(T().tr*LV-BORD-ECART),p.y-.03,p.z-z);if(d<bd){bd=d;b=k}}if(b===null){J.ph='pose';return}J.pot=b;J.pz=ZM+C().z+b*PZ;J.ph='tend';J.ang=null;J.cale=0;son&&son.clac();tremble(20);if(b===C().s)crie('Bon pot');else{crie(b?'Mauvais côté':'Trop droite');dit(b?'Là, elle tire du même côté que l’autre.':'À la verticale, elle retient rien.',2400)}}}

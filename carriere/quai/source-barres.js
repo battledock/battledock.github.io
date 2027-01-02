@@ -1,6 +1,7 @@
 // LE SAISISSAGE DES CONTENEURS : barres en croix, ridoirs, spanner. Un doigt. Fabrique par barres.py.
 // Le pont derriere est une vraie vue du jeu prise depuis cet endroit : l'oeil ne bouge pas, il tourne. Oeil en (0,1.55,0), vers z negatif.
 import {solde} from './grades.js';
+import {atout} from './matos.js';
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,Vector3,Raycaster,Vector2,Plane,TextureLoader,NoColorSpace,SRGBColorSpace,RepeatWrapping,MeshBasicMaterial,MeshLambertMaterial,PlaneGeometry,CylinderGeometry,SphereGeometry,TorusGeometry,RingGeometry,AgXToneMapping,CanvasTexture,DirectionalLight,Matrix4,Quaternion} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {mat} from './bateau.js';
@@ -82,7 +83,7 @@ const bourse=()=>{const b=$('bourse');b.textContent=J.gain+' €';b.classList.re
 function accroche(){const c=J.S.cr[J.k];c.la=1;J.ph='pied0';J.main=null;J.tc=0;J.sw=.5;son&&son.clac();tremble(25);crie('Dedans !')}
 function attache(){const c=J.S.cr[J.k];c.at=1;J.te[J.k]=.26;J.main=null;son&&son.clac();tremble(18);if(J.k===0){crie('Et la croix');prepare(1)}else{crie('Au spanner');J.ph='serre';J.sel=1;J.tc=0;J.bp=0;J.cal=0}}
 // le spanner : on tire, on revient, on recommence. Serrer une barre tend un peu l'autre.
-function tire(d){if(Math.abs(J.S.d.px-J.dx)>1.1)return;const S=.40*Math.min(innerWidth,460),a=J.bp;J.bp=borne(0,1,J.bp+d/S);const p=J.bp-a,i=J.sel;if(p>0){const av=J.tr[i],g=p*.125*(1-.25*borne(0,1,(J.te[i]-.5)*2));J.te[i]+=g;J.te[1-i]+=g*.18;J.S.cr[i].tour+=p*1.9;if((J.te[i]*24|0)!==(av*24|0)){son&&son.tend(J.te[i]);tremble(8)}J.tr[i]=J.te[i];if(J.bp>=1&&a<1)son&&son.cran();
+function tire(d){if(Math.abs(J.S.d.px-J.dx)>1.1)return;const S=.40*Math.min(innerWidth,460),a=J.bp;J.bp=borne(0,1,J.bp+d/S);const p=J.bp-a,i=J.sel;if(p>0){const av=J.tr[i],g=p*.125*(1+atout('spanner'))*(1-.25*borne(0,1,(J.te[i]-.5)*2));J.te[i]+=g;J.te[1-i]+=g*.18;J.S.cr[i].tour+=p*1.9;if((J.te[i]*24|0)!==(av*24|0)){son&&son.tend(J.te[i]);tremble(8)}J.tr[i]=J.te[i];if(J.bp>=1&&a<1)son&&son.cran();
   if(J.te[i]-J.te[1-i]>.36&&!J.trav){J.trav=1;J.pen+=10;crie('Elle part de travers',1);dit('Un peu l’une, un peu l’autre !',2200)}
   if(J.te[i]>1.03){J.te[i]=.34;J.rate++;J.main=null;J.bp=0;J.secoue=.6;son&&son.casse();tremble([50,30,50]);crie('Ça a ripé !');dit(['Le spanner, pas le marteau.','Mes doigts ! Enfin, les tiens.','T’as mangé quoi ce matin ?'][J.rate%3],2300)}}else if(J.bp<=0&&a>0)son&&son.cran()}
 function finit(){const t=T(),z=t.zone,m=(z[0]+z[1])/2,l=(z[1]-z[0])/2;let p=100;for(const e of[0,1]){const x=Math.abs(J.te[e]-m)/l;p-=x<=1?x*7:7+(x-1)*26}p-=Math.max(0,Math.abs(J.te[0]-J.te[1])-.05)*60+J.rate*20+J.pen+Math.max(0,J.tt-(t.h>2?40:32))*1.1;J.p=Math.round(borne(0,100,p));J.etat='houle';J.t=0;crie('La houle !',1);son&&son.houle();tremble([40,60,40]);guide()}

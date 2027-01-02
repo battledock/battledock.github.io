@@ -2,6 +2,7 @@
 // Page independante. Le quai derriere est une vraie vue du jeu prise depuis cet endroit : l'oeil ne bouge pas, il tourne.
 // Repere : l'oeil est en (0,1.55,0) et regarde vers z negatif ; la droite est x positif.
 import {solde} from './grades.js';
+import {atout} from './matos.js';
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,Vector3,Raycaster,Vector2,Plane,TextureLoader,NoColorSpace,SRGBColorSpace,RepeatWrapping,MeshBasicMaterial,MeshLambertMaterial,PlaneGeometry,CylinderGeometry,SphereGeometry,BoxGeometry,AgXToneMapping,CanvasTexture,DirectionalLight,BufferGeometry,BufferAttribute,Points,PointsMaterial,InstancedMesh,Matrix4,Quaternion} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {mat} from './bateau.js';
@@ -104,7 +105,7 @@ function lache(x,y,t,annule){const m=J.main;J.main=null;J.d0=null;if(!m||!m.h)re
  if(v<.5){if(Math.abs(p.x-BAC[0])<.5&&p.y<1.15){lance(c,BAC[0]+(p.x-BAC[0])*.3,1);return}return}
  if(W.y>1.2&&Math.abs(W.x)<.4)return;
  // ou tomberait-il ?
- const vy=borne(-4,2.6,W.y*.55),T=(vy+Math.sqrt(vy*vy+2*9.8*Math.max(.05,p.y-HB)))/9.8,x1=p.x+borne(-4,4,W.x*.62)*T;const e=x1-BAC[0];lance(c,Math.abs(e)<.72?BAC[0]+e*.35:x1,Math.abs(e)<.72,vy)}
+ const vy=borne(-4,2.6,W.y*.55),T=(vy+Math.sqrt(vy*vy+2*9.8*Math.max(.05,p.y-HB)))/9.8,x1=p.x+borne(-4,4,W.x*.62)*T;const e=x1-BAC[0],ok=Math.abs(e)<.72+atout('gants');lance(c,ok?BAC[0]+e*.35:x1,ok,vy)}
 function lance(c,x1,bon,vy=.6){const p=c.p,T=Math.max(.22,(vy+Math.sqrt(vy*vy+2*9.8*Math.max(.05,p.y-(bon?HB-.1:.06))))/9.8);c.e='vole';c.bon=bon;c.T=T;c.t=0;c.loin=Math.abs(p.x-BAC[0])>.55;c.v=new Vector3((x1-p.x)/T,vy,((bon?BAC[1]:BAC[1]+.1)-p.z)/T);c.w=new Vector3(3+Math.random()*4,(Math.random()-.5)*5,-c.v.x*3);J.att=.0}
 let id=null;toile.addEventListener('pointerdown',e=>{e.preventDefault();reveil();if(!J||id!==null||J.etat==='bilan')return;id=e.pointerId;try{toile.setPointerCapture(id)}catch(x){}debut(e.clientX,e.clientY,e.timeStamp)});
 toile.addEventListener('pointermove',e=>{if(e.pointerId===id)suit(e.clientX,e.clientY,e.timeStamp)});
@@ -127,7 +128,7 @@ function avance(dt){tps+=dt;const S=J.S,b=B(),sort=b.sens==='sort';J.t+=dt;let v
  if(J.etat==='arrive'){if(sort){const k=borne(0,1,J.t/2.7);J.y=YT+(HAUT-YT)*Math.pow(1-k,2.6);J.yp=J.y+2.59;vt=1-k;if(k>=1){J.etat='coin';J.tc=0}}else{const k=borne(0,1,J.t/2.1);if(k<1){J.yp=2.59+(HAUT-2.59)*Math.pow(1-k,2.4);vt=1-k}else{if(!J.ac){J.ac=1;son&&son.clac()}const q=lis((J.t-2.35)/1.2);J.y=YT*q;J.yp=J.y+2.59;vt=q<1?.7:0;if(q>=1){J.etat='coin';J.tc=0;J.ac=0}}}}
  else if(J.etat==='coin'){J.tb+=dt;J.tc+=dt;const c=J.co[J.c];
   if(b.ev&&!J.ev&&J.c===1&&c.r>.25&&c.e==='mis'){J.ev=1;J.te=0;crie('Il descend tout seul ! Tape pour crier',1);tremble([30,40,30])}
-  if(J.ev===1){J.te+=dt;J.y=YT-.42*lis(J.te/3.6);vt=.5;if(J.te>3.6){J.ev=3;J.pen+=30;J.secoue=.5;tremble(80);son&&son.pose();crie('Main retirée de justesse');dit('Et ben alors, tu dors ?',2400)}}else if(J.ev===3){J.y+=(YT-J.y)*Math.min(1,dt*3);if(YT-J.y<.004){J.y=YT;J.ev=4}vt=.3}else J.y=YT;J.yp=J.y+2.59;
+  if(J.ev===1){J.te+=dt;J.y=YT-.42*lis(J.te/(3.6+atout('talkie')));vt=.5;if(J.te>3.6+atout('talkie')){J.ev=3;J.pen+=30;J.secoue=.5;tremble(80);son&&son.pose();crie('Main retirée de justesse');dit('Et ben alors, tu dors ?',2400)}}else if(J.ev===3){J.y+=(YT-J.y)*Math.min(1,dt*3);if(YT-J.y<.004){J.y=YT;J.ev=4}vt=.3}else J.y=YT;J.yp=J.y+2.59;
   if(J.att){J.att-=dt;if(J.att<=0){J.att=0;coinFini()}}}
  else if(J.etat==='signe'){if(J.bras){J.bras+=dt;if(J.bras>.55){J.etat='part';J.t=0;finit()}}}
  else if(J.etat==='part'){if(sort){const k=borne(0,1,J.t/1.25);J.y=YT*(1-lis(k));J.yp=J.y+2.59;vt=k<1?.8:0;if(k>=1&&!J.pose){J.pose=1;J.secoue=.75;tremble(45);son&&son.pose();jaillit(S.pous,0,.12,ZB,()=>{const a=(Math.random()-.5)*3;return[a*.85,0,(Math.random()-.5)*.3,a*.5,.18+Math.random()*.35,.5+Math.random()*.9]})}}else{const k=J.t/2.2;J.y=YT+Math.pow(Math.max(0,k),2.2)*HAUT*.9;J.yp=J.y+2.59;vt=1}

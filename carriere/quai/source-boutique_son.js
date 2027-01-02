@@ -1,0 +1,7 @@
+// sons de la boutique : papier qui se dechire, carte qui se retourne, petite gamme quand c'est rare
+let C=null,B=null;const ct=()=>{try{C=C||new(window.AudioContext||window.webkitAudioContext);C.state==='suspended'&&C.resume()}catch(e){}return C};
+const env=(g,t,a,d,v)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+const souffle=(d,f,q,v,r=1)=>{const c=ct();if(!c)return;if(!B){B=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=B.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;s.buffer=B;s.loop=true;s.playbackRate.value=r;b.type='bandpass';b.frequency.value=f;b.Q.value=q;env(g,t,.005,d,v);s.connect(b).connect(g).connect(c.destination);s.start(t,Math.random()*.7);s.stop(t+d+.1)};
+const note=(f,w,d,v,type='sine')=>{const c=ct();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+w;o.type=type;o.frequency.value=f;env(g,t,.012,d,v);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.1)};
+export const son={cran(){souffle(.045,3400+Math.random()*1600,1.2,.16)},dechire(){souffle(.34,2600,.7,.26);souffle(.22,5200,.8,.16,1.3)},tourne(){souffle(.10,1500,.8,.16)},achat(){note(660,0,.16,.07);note(990,.07,.26,.07)},
+ carte(r){const g=[[523,659],[523,659,784,1047],[392,523,659,784,1047,1319]][r];g.forEach((f,i)=>{note(f,i*.075,.5+.2*r,.06);note(f*2,i*.075,.3,.016,'triangle')});if(r===2){note(131,0,1.6,.10);note(196,0,1.6,.06)}}};

@@ -1,6 +1,7 @@
 // LE PLACEUR : premier poste du ro-ro. Dans la cale de La Sardine, on guide le chauffeur par gestes ; il obeit a la lettre.
 // Page independante : rien ici ne touche au quai. Reperes : z grandit vers la porte, l'ecran de droite est x negatif.
 import {solde} from './grades.js';
+import {atout} from './matos.js';
 import {Points,PointsMaterial,BufferGeometry,BufferAttribute,AdditiveBlending,CanvasTexture,MeshLambertMaterial,WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,InstancedMesh,Matrix4,Quaternion,Vector3,TextureLoader,NoColorSpace,SRGBColorSpace,RepeatWrapping,MirroredRepeatWrapping,MeshBasicMaterial,PlaneGeometry,AgXToneMapping,Color} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {mat} from './bateau.js';
@@ -90,7 +91,7 @@ function roule(T,dt){T.t+=dt;const c=T.c,m=J.main,z0=arriere(T)[1];
  if(c.ev==='tel'&&!T.ev&&z0-ZT<9.5){T.ev=1;T.sourd=1;dit('Allô ? Oui chérie, je recule, là.',60000);crie('Il est au téléphone ! Tapote pour siffler',1)}
  if(c.ev==='pieton'&&!T.ev&&z0-ZT<9){T.ev=1;const g=J.S.pi;g.G.visible=true;J.pieton={x:T.X-4.6,z:ZT+2.6,v:1.25,p:0};crie('Un collègue traverse !',1);son&&son.siffle('stop')}
  if(c.ev==='houle'&&!T.ev&&z0-ZT<17){T.ev=1;T.h0=T.t;crie('La houle !',1)}
- if(!T.sourd)T.file.push([T.t+c.delai,m?m.x:0,m?m.y:0]);while(T.file.length&&T.file[0][0]<=T.t){const f=T.file.shift();T.cmd=[f[1],f[2]]}
+ if(!T.sourd)T.file.push([T.t+c.delai*(1-atout('sifflet')),m?m.x:0,m?m.y:0]);while(T.file.length&&T.file[0][0]<=T.t){const f=T.file.shift();T.cmd=[f[1],f[2]]}
  let[x,y]=T.cmd;if(T.sourd)y=Math.max(y,.45);const vc=y>.12?c.vite*Math.pow((y-.12)/.88,1.25):y<-.2?-1.5*(-y-.2)/.8:0;T.v+=borne(-4.2*dt,2.4*dt,vc-T.v);if(!vc&&Math.abs(T.v)<.05)T.v=0;
  const k=Math.abs(x)<.1?0:Math.sign(x)*Math.pow((Math.abs(x)-.1)/.9,1.2)*(c.inverse?-1:1),sg=T.v<-.05?-1:1;T.al+=borne(-1.5*dt,1.5*dt,k*.5*sg-T.al);
  const av=[T.ax,T.az,T.psi],pas=T.v*dt;T.psi=borne(-.5,.5,T.psi+pas*Math.tan(T.al)/LW);T.ax-=Math.sin(T.psi)*pas;T.az-=Math.cos(T.psi)*pas;
@@ -105,7 +106,7 @@ const crie=(t,fort)=>{const e=$('cri');e.textContent=t;e.classList.remove('on');
 const cm=v=>Math.round(Math.abs(v)*100),met=v=>v>=3?Math.round(v)+' m':v>=1?v.toFixed(1).replace('.',',')+' m':Math.max(0,Math.round(v*100))+' cm';
 function lisMesures(T){const[x,z]=arriere(T),e=z-ZT,dx=x-T.X,ang=T.psi;const g=e<-.04?'Trop loin':met(Math.max(0,e));const pr=Math.abs(e)<=.3;let h=Math.abs(dx)<.15&&Math.abs(ang)<.05?'Dans l’axe':cm(dx)+' cm trop '+(dx>0?'à gauche':'à droite');
  if(g!==J.g){J.g=g;$('haut1').textContent=g}if(h!==J.h){J.h=h;$('haut2').textContent=h}$('haut1').classList.toggle('ok',pr);return{x:dx,e,ang}}
-function note(T,m){return Math.round(Math.max(0,100-Math.max(0,Math.abs(m.x)-.07)*95-Math.max(0,Math.abs(m.e)-.12)*70-Math.max(0,Math.abs(m.ang)-.012)*300-T.chocs*12-T.pen))}
+function note(T,m){return Math.round(Math.max(0,100-Math.max(0,Math.abs(m.x)-.07)*95-Math.max(0,Math.abs(m.e)-.12)*70-Math.max(0,Math.abs(m.ang)-.012)*300-T.chocs*12*(1-atout('batons'))-T.pen))}
 const MOTS=[[93,'Au millimètre'],[80,'Propre'],[62,'Ça rentre'],[35,'De travers'],[0,'C’est garé, on va dire']];
 function finit(T,m){const p=note(T,m);J.etat='pose';T.dep=0;J.gares.push(T);J.serie=p>=80?J.serie+1:0;const vite=T.t<9+(c=>c.d>16?4:0)(T.c)&&p>=62?2:0,sr=J.serie>1?J.serie:0,g=Math.round(p*.1+vite+sr);J.gain+=g;J.notes.push({nom:T.c.nom,p,x:cm(m.x),e:cm(m.e),chocs:T.chocs,g});
  $('haut1').textContent=MOTS.find(a=>p>=a[0])[1];$('haut1').classList.add('ok');$('haut2').textContent=p+' %';$('bourse').textContent=J.gain+' €';$('bourse').classList.remove('on');void $('bourse').offsetWidth;$('bourse').classList.add('on');crie('+ '+g+' €'+(sr?', série de '+J.serie:vite?', vite fait':''));tremble(p>=80?[25,40,25]:20);son&&son.pose(J.serie);
