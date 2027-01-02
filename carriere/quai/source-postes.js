@@ -3,7 +3,8 @@ import {Group,Vector3} from 'three';
 import {creerDocker} from './dockers.js';
 const LISTE=[{x:-21.75,z:10.9,page:'placeur.html?v=4',nom:'Placeur ro-ro',mot:'Cinq remorques à ranger dans la cale',k:1},
  {x:20.25,z:15.3,page:'twist.html?v=1',nom:'Les twists',mot:'Six boîtes sous le portique',k:0},
- {x:-21.75,z:16.9,page:'saisie.html?v=1',nom:'Saisissage',mot:'Quatre remorques à enchaîner dans la cale',k:0}];
+ {x:-21.75,z:16.9,page:'saisie.html?v=1',nom:'Saisissage',mot:'Quatre remorques à enchaîner dans la cale',k:0},
+ {x:20.25,z:8.0,page:'grue.html?v=1',nom:'Portiqueur',mot:'Cinq conteneurs, trente mètres plus bas',k:1}];
 export function creerPostes({D,mat,cube,J,cam}){
  const G=new Group,st=document.createElement('style');st.textContent=`.cible{position:fixed;left:0;top:0;font:700 17px/1.2 Oswald,sans-serif;color:#ffe2a8;text-align:center;white-space:nowrap;text-shadow:0 1px 7px rgba(20,12,8,.95);pointer-events:none;opacity:0;transition:opacity .3s;will-change:transform}.cible small{display:block;font:500 13px Oswald,sans-serif;color:#fff}.cible::after{content:"";display:block;width:9px;height:9px;margin:5px auto 0;border:solid #ffe2a8;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #prendre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 30px);width:min(330px,calc(100vw - 32px));padding:12px 18px;border:1.5px solid rgba(255,226,168,.75);border-radius:16px;background:rgba(24,17,11,.66);color:#fff;text-align:center;text-decoration:none;font:400 14px/1.4 Inter,sans-serif;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;touch-action:manipulation}#prendre b{display:block;font:700 20px/1.25 Oswald,sans-serif;color:#ffe2a8;letter-spacing:.02em}#prendre.on{opacity:1;visibility:visible}#prendre.on~#mot{visibility:hidden}`;document.head.append(st);
