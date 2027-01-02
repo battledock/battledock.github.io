@@ -2,16 +2,16 @@
 import {Group,Vector3,Vector2,Raycaster,Mesh,PlaneGeometry,BoxGeometry,CanvasTexture,SRGBColorSpace,MeshLambertMaterial,Color} from 'three';
 import {creerDocker,tache} from './dockers.js';
 import {POSTES,niveau,grade,suivant,avance,ouvert} from './grades.js';
-const CHEFS={placeur:[-21.75,10.9,1],saisie:[-21.75,16.9,0],twists:[20.25,15.3,0],grue:[20.25,8.0,1]};
+const CHEFS={placeur:[-21.75,10.9,1],saisie:[-21.75,16.9,0],twists:[20.25,15.3,0],barres:[8.4,3.3,1],grue:[20.25,8.0,1]};
 export const TAB={x:1.25,z:21.6,r:-.10};
-const W=2.15,H=2.55,Y=1.82,CW=1080,CH=1280,HY=255,HL=(CH-HY)/POSTES.length,OR='#e9c273';
+const W=2.15,H=2.95,Y=1.98,CW=1080,CH=1481,HY=255,HL=(CH-HY)/POSTES.length,OR='#e9c273';
 export function creerPostes({D,mat,cube,J,cam}){
  const G=new Group,st=document.createElement('style');st.textContent=`#prendre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 30px);width:min(330px,calc(100vw - 32px));padding:12px 18px;border:1.5px solid rgba(255,226,168,.75);border-radius:16px;background:rgba(24,17,11,.66);color:#fff;text-align:center;text-decoration:none;font:400 14px/1.4 Inter,sans-serif;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;touch-action:manipulation}#prendre b{display:block;font:700 20px/1.25 Oswald,sans-serif;color:#ffe2a8;letter-spacing:.02em}#prendre.on{opacity:1;visibility:visible}#prendre.on~#mot{visibility:hidden}#prendre.ferme{border-color:rgba(255,255,255,.32)}#prendre.ferme b{color:#fff}`;document.head.append(st);
  const mot=document.getElementById('mot'),b=document.createElement('a');b.id='prendre';document.body.insertBefore(b,mot);for(const e of['pointerdown','touchstart','pointerup','touchend'])b.addEventListener(e,x=>x.stopPropagation());
  const compte=()=>((window.COMPTE||{}).jeu||{}).docker||{},manque=p=>{const g=grade(p.et)[1].toLowerCase(),d=compte(),s=suivant(niveau(d));return s&&s[0]===p.et?'Il faut être '+g+', tu y es à '+Math.floor(avance(niveau(d))*100)+' %':'Il faut être '+g};
  // ---- le tableau
  const m=o=>{const q=new MeshLambertMaterial(o);q.onBeforeCompile=s=>mat(s,cube);q.customProgramCacheKey=()=>'tab'+!!o.map;return q},T=new Group,bois=m({color:'#3a2a1c'}),fer=m({color:'#2b3134'}),bo=(w,h,d,x,y,z,q)=>{const e=new Mesh(new BoxGeometry(w,h,d),q);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;T.add(e)};
- for(const s of[-1,1]){bo(.09,3.2,.09,s*(W/2+.02),1.6,-.05,fer);bo(.5,.05,.7,s*(W/2+.02),.025,-.05,fer)}bo(W+.16,H+.16,.07,0,Y,-.02,bois);bo(W+.42,.06,.46,0,Y+H/2+.17,.10,fer);
+ for(const s of[-1,1]){bo(.09,3.52,.09,s*(W/2+.02),1.76,-.05,fer);bo(.5,.05,.7,s*(W/2+.02),.025,-.05,fer)}bo(W+.16,H+.16,.07,0,Y,-.02,bois);bo(W+.42,.06,.46,0,Y+H/2+.17,.10,fer);
  const c=document.createElement('canvas');c.width=CW;c.height=CH;const tx=new CanvasTexture(c);tx.colorSpace=SRGBColorSpace;tx.anisotropy=8;const face=new Mesh(new PlaneGeometry(W,H),m({map:tx,color:new Color(1.55,1.55,1.5)}));face.position.set(0,Y,.022);T.add(face);const ta=tache(3.2,1.6,.6);ta.position.set(0,.02,0);T.add(ta);T.position.set(TAB.x,0,TAB.z);T.rotation.y=TAB.r;G.add(T);
  let doigt=-1;const grain=Array.from({length:420},()=>[Math.random()*CW,Math.random()*CH,60+Math.random()*200,1+Math.random()*3,Math.random()*.02]);
  function peins(){const k=c.getContext('2d'),d=compte(),n=niveau(d),g=grade(n),s=suivant(n);k.setTransform(1,0,0,1,0,0);k.fillStyle='#1d4a47';k.fillRect(0,0,CW,CH);for(const[x,y,w,h,a]of grain){k.fillStyle=`rgba(255,255,255,${a})`;k.fillRect(x,y,w,h)}

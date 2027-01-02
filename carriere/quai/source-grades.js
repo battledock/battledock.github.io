@@ -5,8 +5,9 @@ export const PART=12;
 // etoiles : ce qu'il faut pour que le poste s'ouvre ; x : douziemes gagnes par etoile du tour ; paie : un tres bon tour, au premier grade
 export const POSTES=[
  {cle:'placeur',nom:'Placeur ro-ro',le:'Le placeur',et:0,x:2,paie:64,page:'placeur.html?v=5',mot:'Cinq remorques à ranger dans la cale'},
- {cle:'saisie',nom:'Saisissage',le:'Le saisissage',et:4,x:2,paie:87,page:'saisie.html?v=2',mot:'Quatre remorques à enchaîner dans la cale'},
+ {cle:'saisie',nom:'Saisissage',le:'Le saisissage des remorques',et:4,x:2,paie:87,page:'saisie.html?v=2',mot:'Quatre remorques à enchaîner dans la cale'},
  {cle:'twists',nom:'Les twists',le:'Le poste des twists',et:10,x:3,paie:104,page:'twist.html?v=2',mot:'Six boîtes sous le portique'},
+ {cle:'barres',nom:'Les barres',le:'Le saisissage des conteneurs',et:10,x:3,paie:101,page:'barres.html?v=1',mot:'Quatre croix à serrer au spanner, à bord'},
  {cle:'grue',nom:'Portiqueur',le:'Le portique',et:20,x:4,paie:118,page:'grue.html?v=2',mot:'Cinq conteneurs, trente mètres plus bas'}];
 export const niveau=d=>((d||{}).etoiles||0)+((d||{}).xp||0)/PART,grade=n=>GR.filter(g=>n>=g[0]).pop(),suivant=n=>GR.find(g=>n<g[0]);
 export const ouvert=(d,p)=>niveau(d)>=p.et||!!((d||{}).records||{})[p.cle];
