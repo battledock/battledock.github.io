@@ -31,7 +31,16 @@ export const TENUES=[
  {cle:'cuir',nom:'Blouson de Karim',r:1,prix:1500,et:20,txt:'Il jure que c’est du cuir.'},
  {cle:'capitaine',nom:'Capitaine au long cours',r:2,prix:2800,et:34,txt:'Le navire est resté à quai. L’uniforme, non.'},
  {cle:'costume',nom:'Costume de l’Estaque',r:2,prix:5000,et:52,txt:'Pour signer des papiers sans les lire.',hors:1},
- {cle:'legende',nom:'La Légende',r:2,prix:15000,et:108,txt:'On t’entend arriver sans que tu parles.',hors:1}];
+ {cle:'legende',nom:'La Légende',r:2,prix:15000,et:108,txt:'On t’entend arriver sans que tu parles.',hors:1},
+ // les loufoques : jamais en vente, seulement dans les caisses
+ {cle:'pyjama',nom:'Pyjama de garde',r:1,prix:0,seul:1,txt:'Embauche à six heures, réveil à moins cinq.'},
+ {cle:'touriste',nom:'Touriste perdu',r:1,prix:0,seul:1,txt:'Il cherche la plage depuis mardi.'},
+ {cle:'pasteque',nom:'Pastèque de juillet',r:1,prix:0,seul:1,txt:'Ne reste pas trop longtemps au soleil.'},
+ {cle:'sardine',nom:'Sardine fraîche',r:1,prix:0,seul:1,txt:'Celle qui a bouché le port, c’est toi.'},
+ {cle:'homard',nom:'Homard de la rade',r:2,prix:0,seul:1,txt:'On évite de te parler de cuisson.'},
+ {cle:'disco',nom:'Fièvre du samedi',r:2,prix:0,seul:1,txt:'On te voit depuis le Frioul.'},
+ {cle:'scaphandre',nom:'Scaphandrier',r:2,prix:0,seul:1,txt:'Pour chercher le téléphone tombé à l’eau.'},
+ {cle:'roi',nom:'Roi du port',r:2,prix:0,seul:1,txt:'Élu par lui-même, à l’unanimité.'}];
 export const DECOS=[
  {cle:'glaciere',nom:'Glacière',r:0,prix:150,txt:'Trois glaçons, et beaucoup d’optimisme.'},
  {cle:'chaise',nom:'Chaise de camping',r:0,prix:220,txt:'Interdite sur le quai. Donc confortable.'},

@@ -2,20 +2,20 @@
 import {TOUT,PAQUETS,RARE,trouve,niveau,prixSuivant,possede,range,tire} from './matos.js';
 import {son} from './boutique_son.js';
 const $=i=>document.getElementById(i),C=window.COMPTE,eu=n=>Math.round(n).toLocaleString('fr-FR')+' €',vib=x=>{try{navigator.vibrate&&navigator.vibrate(x)}catch(e){}},J=()=>C.jeu,IM='assets/boutique/';
-const image=o=>IM+(o.genre==='gilets'?'g_':o.genre==='tenues'?'t_':'')+o.cle+'.webp?v=1',etoiles=()=>(J().docker||{}).etoiles||0;
+const image=o=>IM+(o.genre==='gilets'?'g_':o.genre==='tenues'?'t_':'')+o.cle+'.webp?v=2',etoiles=()=>(J().docker||{}).etoiles||0;
 const GR={20:'Chauffeur',34:'Pointeur',52:'Docker mensuel',108:'Chef de service'};
 const CLE={gilets:'gilet',tenues:'tenue',decos:'deco'},porte=o=>J()[CLE[o.genre]]===o.cle,ferme=o=>o.et&&etoiles()<o.et&&!possede(J(),o);
-const pour=o=>o.pour||(o.genre==='decos'?'À côté de toi, au port':'Sur ton docker');
+const pour=o=>o.pour||(o.genre==='decos'?'Posé sur ton accueil':'Sur ton docker, chez toi');
 // ---- une carte, la meme partout
 const face=(o,bas='')=>`<span class="im" style="background-image:url(${image(o)})"></span><span class="tx"><b>${o.nom}</b><small>${bas}</small></span>`;
 const crans=n=>`<i class="cr">${[1,2,3].map(k=>`<u class="${k<=n?'on':''}"></u>`).join('')}</i>`;
-const etat=o=>{if(o.genre==='matos'){const n=niveau(J(),o.cle);return n?crans(n)+(n<3?eu(prixSuivant(o,n)):'Au maximum'):eu(o.prix)}if(o.genre==='coups'){const n=(J().coups||{})[o.cle]||0;return n?n+' en poche':'Dans les caisses'}if(possede(J(),o))return porte(o)?'<em>Porté</em>'.replace('Porté',o.genre==='decos'?'Installé':'Porté'):'À toi';return ferme(o)?'Dès '+GR[o.et].toLowerCase():eu(o.prix)};
+const etat=o=>{if(o.genre==='matos'){const n=niveau(J(),o.cle);return n?crans(n)+(n<3?eu(prixSuivant(o,n)):'Au maximum'):eu(o.prix)}if(o.genre==='coups'){const n=(J().coups||{})[o.cle]||0;return n?n+' en poche':'Dans les caisses'}if(possede(J(),o))return porte(o)?'<em>Porté</em>'.replace('Porté',o.genre==='decos'?'Installé':'Porté'):'À toi';return o.seul?'Dans les caisses':ferme(o)?'Dès '+GR[o.et].toLowerCase():eu(o.prix)};
 const bouton=(o,mur)=>`<button class="carte r${o.r}${mur&&!possede(J(),o)?' dos':''}" data-o="${o.genre}.${o.cle}" type="button">${mur&&!possede(J(),o)?'<span class="ver"></span><span class="tx"><b>?</b><small>'+RARE[o.r]+'</small></span>':face(o,mur?RARE[o.r]:etat(o))}</button>`;
 // ---- les quatre rayons
 const R={
  paquets(){const off=!(J().paquets||{}).offert;return`<div class="paquets">${PAQUETS.map(p=>{const g=off&&p.cle==='quai';return`<div class="pq"><button type="button" class="pi" data-p="${p.cle}" aria-label="${p.nom}"><img src="${IM}p_${p.cle}.webp?v=2" alt="" draggable="false"></button><div><h2>${p.nom}</h2><p>${p.n} cartes${p.sur?', une rare au moins':''}<br>${p.p[1]} % rare, ${p.p[2]} % légendaire</p><button type="button" class="or" data-p="${p.cle}"${!g&&(J().sous||0)<p.prix?' data-pauvre':''}>${g?'Offerte':eu(p.prix)}</button></div></div>`}).join('')}</div>`},
  outils(){return`<div class="grille">${TOUT.filter(o=>o.genre==='matos').map(o=>bouton(o)).join('')}</div>`},
- style(){return['gilets','tenues','decos'].map((g,i)=>`<h2>${['Gilets','Tenues','À tes pieds, sur le quai'][i]}</h2><div class="grille">${TOUT.filter(o=>o.genre===g).map(o=>bouton(o)).join('')}</div>`).join('')},
+ style(){return['gilets','tenues','decos'].map((g,i)=>`<h2>${['Gilets','Tenues','Sur ton accueil'][i]}</h2><div class="grille">${TOUT.filter(o=>o.genre===g).map(o=>bouton(o)).join('')}</div>`).join('')},
  cartes(){const l=[...TOUT].sort((a,b)=>possede(J(),b)-possede(J(),a)||b.r-a.r),n=l.filter(o=>possede(J(),o)).length;return`<h2>${n} carte${n>1?'s':''} sur ${l.length}</h2><div class="grille">${l.map(o=>bouton(o,1)).join('')}</div>`}};
 let ray='paquets';const sous=()=>{$('sous').textContent=eu(J().sous||0)};
 function montre(r,haut){ray=r;sous();document.querySelectorAll('#rayons button').forEach(b=>b.setAttribute('aria-selected',b.dataset.r===r));$('etal').innerHTML=R[r]();$('etal').dataset.r=r;if(haut)$('etal').scrollTop=0}
@@ -25,7 +25,7 @@ function fiche(o){vu=o;const j=J(),n=o.genre==='matos'?niveau(j,o.cle):0,a=posse
  if(o.genre==='matos'){p=o.v.map((v,i)=>`<li class="${i===n-1?'la':i<n?'fait':''}"><span>Niveau ${i+1}</span>${o.dit(v)}</li>`).join('');if(n<3){const x=prixSuivant(o,n);b=(n?'Améliorer, ':'Acheter, ')+eu(x);k=(j.sous||0)<x?'pauvre':'achat'}}
  else if(o.genre==='coups'){const q=(j.coups||{})[o.cle]||0;p=`<li class="la">${o.dit()}</li><li>${q?'Tu en as '+q+'. Ça part tout seul au prochain poste.':'Ça se trouve dans les caisses.'}</li>`}
  else if(a){b=porte(o)?(o.genre==='decos'?'Ranger':'Enlever'):o.genre==='decos'?'Installer':'Porter';k='mettre'}
- else if(ferme(o))p=`<li>S’achète à partir de ${GR[o.et].toLowerCase()}</li>`;else{b='Acheter, '+eu(o.prix);k=(j.sous||0)<o.prix?'pauvre':'achat'}
+ else if(o.seul)p='<li class="la">Ça ne se vend pas. Ça se trouve dans les caisses.</li>';else if(ferme(o))p=`<li>S’achète à partir de ${GR[o.et].toLowerCase()}</li>`;else{b='Acheter, '+eu(o.prix);k=(j.sous||0)<o.prix?'pauvre':'achat'}
  $('fiche').innerHTML=`<div class="feuille r${o.r}" role="dialog" aria-label="${o.nom}"><div class="grand" style="background-image:url(${image(o)})"></div><div class="dit"><small class="ra">${RARE[o.r]}</small><h1>${o.nom}</h1><p class="po">${pour(o)}</p><p>${o.txt||''}</p>${p?`<ul>${p}</ul>`:''}${b?`<button type="button" class="or" id="agir" data-k="${k}">${b}</button>`:''}<p id="manque" aria-live="polite"></p><button type="button" id="ferme">Fermer</button></div></div>`;$('fiche').classList.add('on')}
 const payeSi=(x,f)=>{let ok=false;C.changer(j=>{if((j.sous||0)<x)return;j.sous-=x;f(j);ok=true});return ok};
 const mets=(j,o,oui)=>{const k=CLE[o.genre];j[k]=oui?o.cle:null;if(oui&&k==='gilet')j.tenue=null;if(oui&&k==='tenue')j.gilet=null};
