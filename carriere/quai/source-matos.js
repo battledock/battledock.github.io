@@ -42,8 +42,8 @@ export const TOUT=[...met(MATOS,'matos'),...met(COUPS,'coups'),...met(GILETS,'gi
 export const trouve=(genre,cle)=>TOUT.find(o=>o.genre===genre&&o.cle===cle);
 // chances de chaque carte, dans l'ordre courant, rare, legendaire ; sur : la derniere carte est rare au moins
 export const PAQUETS=[
- {cle:'quai',nom:'Paquet du quai',prix:150,n:3,p:[78,19,3]},
- {cle:'large',nom:'Paquet du large',prix:450,n:5,p:[62,31,7],sur:1}];
+ {cle:'quai',nom:'Caisse du quai',prix:150,n:3,p:[78,19,3]},
+ {cle:'large',nom:'Caisse du large',prix:450,n:5,p:[62,31,7],sur:1}];
 export const RENDU=[20,70,300];
 // prix pour passer au niveau suivant : 1, puis 1,6 fois, puis 2,4 fois
 export const niveau=(j,cle)=>((j||{}).matos||{})[cle]||0;
