@@ -1,6 +1,7 @@
 // LE SAISISSAGE : attacher les remorques dans la cale. Un doigt : accrocher la chaine, la mettre au bon pot, serrer.
 // Deux facons, comme au port : le fusil a la visseuse (m absent), la chaine a l'ancienne a la main puis a la barre (m:1). plat : la batterie lache.
 // Page independante, memes reperes que le placeur : x vers le bord, z vers la porte. L'oeil est dans la travee vide et regarde vers x positif.
+import {solde} from './grades.js';
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,InstancedMesh,Matrix4,Quaternion,Vector3,Vector2,Raycaster,Plane,TextureLoader,NoColorSpace,SRGBColorSpace,CylinderGeometry,TorusGeometry,PlaneGeometry,RingGeometry,SphereGeometry,MeshBasicMaterial,AgXToneMapping,Color} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {creerCale,LU} from './cale.js';
@@ -76,9 +77,7 @@ const bourse=()=>{const b=$('bourse');b.textContent=J.gain+' €';b.classList.re
 function casse(){J.snap++;const c=K();son&&son.casse();tremble([60,40,60]);crie('Elle a pété !');dit(['Doucement, c’est pas un bras de fer.','Tu la paieras pas, mais quand même.','Encore une ? On en a pas mille.'][J.snap%3],2400);J.secoue=.7;const n=J.snap,t=J.tc;prepare();J.snap=n;J.tc=t;J.att=.5}
 function houle(){J.etat='houle';J.t=0;J.moy=Math.round(J.cn.reduce((a,b)=>a+b,0)/J.cn.length);crie('La houle !',1);son&&son.houle();tremble([40,60,40]);guide()}
 function verdict(){J.etat='verdict';J.t=0;const p=J.moy,bo=p>=80;J.serie=bo?J.serie+1:0;const g=bo?2+J.serie:0;J.gain+=g;if(g)bourse();J.notes.push({nom:T().nom,p,n:J.cn.length,casse:J.cass||0});crie(bo?'Elle a pas bougé, + '+g+' €':p>=55?'Elle tient, de justesse':'Elle a glissé !');dit(bo?['Ça, c’est saisi.','Elle bougera pas jusqu’à Bastia.','Du travail de chef.','Même demain elle sera là.'][J.i]:p>=55?'Mouais. Prie pour qu’il fasse beau.':'On la retrouvera en Corse, celle-là.',2200);if(bo)son&&son.gagne(J.serie);else if(p<55)son&&son.pose()}
-const GR=[[0,'Docker occasionnel',1],[4,'Nouveau docker',1.1],[10,'Docker',1.2],[20,'Chauffeur',1.3],[34,'Pointeur',1.4],[52,'Docker mensuel',1.55],[76,'Contremaître',1.7],[108,'Chef de service',1.9],[150,'Directeur du port',2.2],[210,'Légende du port',2.6]],grade=e=>GR.filter(g=>e>=g[0]).pop();
-async function paye(m){const Cc=window.COMPTE,el=$('paie');el.textContent='';if(!Cc)return;await Cc.pret;const d=Cc.jeu.docker||{},e0=d.etoiles||0,e=m>=85?3:m>=65?2:m>=40?1:0,g=grade(e0),s=Math.round(J.gain*g[2]),re={...(d.records||{})},v=re.saisie||{p:0,e:0};re.saisie={p:Math.max(v.p||0,s),e:Math.max(v.e||0,e)};Cc.payer(s,{...d,etoiles:e0+e,shifts:(d.shifts||0)+1,records:re,niveaux:d.niveaux||{}});const n=grade(e0+e);
- el.innerHTML='+ '+s+' € '+[0,1,2].map(k=>`<svg viewBox="0 0 24 24" class="${k<e?'on':''}"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>`).join('')+(n!==g?`<small>Tu passes ${n[1].toLowerCase()} !</small>`:'')}
+const paye=m=>solde('saisie',m,J.gain);
 function bilan(){if(J.etat==='bilan')return;J.etat='bilan';guide();const m=Math.round(J.notes.reduce((a,b)=>a+b.p,0)/J.notes.length);let r=0;try{r=+localStorage.getItem('bd_saisie')||0;if(m>r)localStorage.setItem('bd_saisie',m)}catch(e){}paye(m).catch(e=>console.warn('paie',e));
  $('total').textContent=m+' %';$('record').textContent=m>r&&r?'Nouveau record, avant : '+r+' %':r?'Ton record : '+Math.max(r,m)+' %':'Première cale saisie';$('liste').innerHTML=J.notes.map(n=>`<li><span>${n.nom.replace('&','&amp;')}</span><b>${n.p} %</b><small>${n.n} chaînes, ${n.p>=80?'elle n’a pas bougé':n.p>=55?'elle a tenu de justesse':'elle a glissé'}</small></li>`).join('');$('fin').classList.add('on');$('hud').classList.add('cache')}
 // ---- le doigt

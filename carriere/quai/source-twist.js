@@ -1,6 +1,7 @@
 // LES TWISTS : le poste des dockers sous le Portique 3. Un doigt : tourner la poignee, tirer, lancer au bac, lever le bras.
 // Page independante. Le quai derriere est une vraie vue du jeu prise depuis cet endroit : l'oeil ne bouge pas, il tourne.
 // Repere : l'oeil est en (0,1.55,0) et regarde vers z negatif ; la droite est x positif.
+import {solde} from './grades.js';
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,Vector3,Raycaster,Vector2,Plane,TextureLoader,NoColorSpace,SRGBColorSpace,RepeatWrapping,MeshBasicMaterial,MeshLambertMaterial,PlaneGeometry,CylinderGeometry,SphereGeometry,BoxGeometry,AgXToneMapping,CanvasTexture,DirectionalLight,BufferGeometry,BufferAttribute,Points,PointsMaterial,InstancedMesh,Matrix4,Quaternion} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {mat} from './bateau.js';
@@ -85,9 +86,7 @@ function clac(c){c.e=B().sens==='sort'?'libre':'verrou';son&&son.clac();tremble(
 function signe(){if(J.etat!=='signe'||J.bras)return;J.bras=.01;son&&son.cran();dit(['C’est bon pour moi !','Envoie !','Descends, descends…','Vas-y, pose !','Hisse !','Enlève, c’est bon !'][J.i],1800)}
 function crieStop(){J.ev=3;son&&son.voix();crie('Oh ! Arrête !');dit('Pardon, j’ai éternué sur la manette.',2400);tremble(30)}
 function finit(){const t=J.tb,b=B(),n=b.sens==='sort'?11:12,p=Math.round(borne(0,100,100-Math.max(0,t-n)*2.4-J.rate*16-J.pen));J.serie=p>=80?J.serie+1:0;const sr=J.serie>1?J.serie:0,g=Math.round(p*.14)+sr;J.gain+=g;J.notes.push({nom:b.nom,p,t:Math.round(t),rate:J.rate,g});$('bourse').textContent=J.gain+' €';$('bourse').classList.remove('on');void $('bourse').offsetWidth;$('bourse').classList.add('on');crie('+ '+g+' €'+(sr?', série de '+sr:''),0);son&&son.gagne(J.serie)}
-const GR=[[0,'Docker occasionnel',1],[4,'Nouveau docker',1.1],[10,'Docker',1.2],[20,'Chauffeur',1.3],[34,'Pointeur',1.4],[52,'Docker mensuel',1.55],[76,'Contremaître',1.7],[108,'Chef de service',1.9],[150,'Directeur du port',2.2],[210,'Légende du port',2.6]],grade=e=>GR.filter(g=>e>=g[0]).pop();
-async function paye(m){const C=window.COMPTE,el=$('paie');el.textContent='';if(!C)return;await C.pret;const d=C.jeu.docker||{},e0=d.etoiles||0,e=m>=85?3:m>=65?2:m>=40?1:0,g=grade(e0),s=Math.round(J.gain*g[2]),re={...(d.records||{})},v=re.twists||{p:0,e:0};re.twists={p:Math.max(v.p||0,s),e:Math.max(v.e||0,e)};C.payer(s,{...d,etoiles:e0+e,shifts:(d.shifts||0)+1,records:re,niveaux:d.niveaux||{}});const n=grade(e0+e);
- el.innerHTML='+ '+s+' € '+[0,1,2].map(k=>`<svg viewBox="0 0 24 24" class="${k<e?'on':''}"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>`).join('')+(n!==g?`<small>Tu passes ${n[1].toLowerCase()} !</small>`:'')}
+const paye=m=>solde('twists',m,J.gain);
 function bilan(){if(J.etat==='bilan')return;J.etat='bilan';guide();const m=Math.round(J.notes.reduce((a,b)=>a+b.p,0)/J.notes.length);let r=0;try{r=+localStorage.getItem('bd_twists')||0;if(m>r)localStorage.setItem('bd_twists',m)}catch(e){}paye(m).catch(e=>console.warn('paie',e));
  $('total').textContent=m+' %';$('record').textContent=m>r&&r?'Nouveau record, avant : '+r+' %':r?'Ton record : '+Math.max(r,m)+' %':'Première bordée finie';$('liste').innerHTML=J.notes.map(n=>`<li><span>${n.nom.replace('&','&amp;')}</span><b>${n.p} %</b><small>${n.t} secondes${n.rate?', '+n.rate+' à côté du bac':''}</small></li>`).join('');$('fin').classList.add('on');$('hud').classList.add('cache')}
 // ---- le doigt
